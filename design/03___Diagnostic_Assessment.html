@@ -1,0 +1,508 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>03 — Diagnostic Assessment — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Distraction-free Diagnostic Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">trending_up</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-on-surface leading-tight">BandUp AI</span>
+          <span class="font-label text-label-sm text-on-surface-secondary">Adaptive Diagnostic</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <span id="diag-progress-text" class="font-label text-label-md text-on-surface-secondary tabular-nums">
+          Question 1 of 4 · ~4 min left
+        </span>
+        <button id="view-profile-toggle" type="button" class="shrink-0 px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          Preview Profile
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Diagnostic Workspace -->
+    <main class="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col gap-xl">
+
+      <!-- Segmented Progress Indicator -->
+      <nav aria-label="Diagnostic progress" class="flex flex-col gap-sm">
+        <div class="grid grid-cols-4 gap-sm">
+          <button type="button" data-q-jump="1" class="q-pill h-2 rounded-full bg-primary transition-colors duration-state-change ease-state-change" aria-label="Question 1: Grammar"></button>
+          <button type="button" data-q-jump="2" class="q-pill h-2 rounded-full bg-border transition-colors duration-state-change ease-state-change" aria-label="Question 2: Reading"></button>
+          <button type="button" data-q-jump="3" class="q-pill h-2 rounded-full bg-border transition-colors duration-state-change ease-state-change" aria-label="Question 3: Vocabulary"></button>
+          <button type="button" data-q-jump="4" class="q-pill h-2 rounded-full bg-border transition-colors duration-state-change ease-state-change" aria-label="Question 4: Writing"></button>
+        </div>
+        <div class="hidden sm:grid grid-cols-4 gap-sm">
+          <span class="font-label text-label-sm text-primary">1. Grammar &amp; Cohesion</span>
+          <span class="font-label text-label-sm text-on-surface-secondary">2. Reading Inference</span>
+          <span class="font-label text-label-sm text-on-surface-secondary">3. Lexical Precision</span>
+          <span class="font-label text-label-sm text-on-surface-secondary">4. Quick Writing</span>
+        </div>
+      </nav>
+
+      <!-- Two-Column Grid: Question Card (8 cols) + Initial Learning Profile (4 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+
+        <!-- Left: Active Question / Result Card -->
+        <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lg:col-span-8 bg-surface border border-border rounded-lg p-xl md:p-2xl shadow-sm flex flex-col justify-between gap-xl min-h-[480px]">
+          <!-- QUESTION 1: Grammar & Cohesion -->
+          <div id="q-1" class="q-panel flex flex-col gap-xl">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
+                <span data-design-text-token="label-md">Grammar &amp; Cohesion</span>
+              </span>
+              <button type="button" class="hint-toggle inline-flex items-center gap-xs font-label text-label-md text-on-ai-container bg-ai-container px-md py-xs rounded-full hover:opacity-90">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lightbulb</span>
+                <span>Show AI Hint</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-md">
+              <h1 class="font-headline text-headline-md text-on-surface text-balance">
+                Which revision connects these two ideas most naturally for IELTS Writing Task 2?
+              </h1>
+              <div class="p-lg rounded-md bg-background border border-border">
+                <p class="font-body text-body-lg text-on-surface text-pretty">
+                  &#34;Remote work reduces daily commuting time. <span class="underline decoration-warning decoration-2">On the other hand,</span> it can make spontaneous team collaboration harder.&#34;
+                </p>
+              </div>
+              <div class="hint-box hidden p-md rounded-md bg-ai-container border border-border">
+                <p class="font-body text-body-sm text-on-ai-container">
+                  Hint: Look for a single-sentence concession structure (like &#34;While...&#34;) instead of starting a new sentence with a mechanical linker.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-sm" role="radiogroup" aria-label="Question 1 options">
+              <button type="button" data-q="1" data-correct="false" class="q-option text-left p-md rounded-md border border-border bg-surface hover:border-primary transition-colors duration-state-change ease-state-change font-body text-body-md text-on-surface">
+                A. Remote work reduces commuting; besides, it makes collaboration harder.
+              </button>
+              <button type="button" data-q="1" data-correct="true" class="q-option text-left p-md rounded-md border-2 border-primary bg-primary-container transition-colors duration-state-change ease-state-change font-body text-body-md text-on-surface">
+                B. While remote work reduces daily commuting time, it can make spontaneous collaboration harder.
+              </button>
+              <button type="button" data-q="1" data-correct="false" class="q-option text-left p-md rounded-md border border-border bg-surface hover:border-primary transition-colors duration-state-change ease-state-change font-body text-body-md text-on-surface">
+                C. Remote work reduces commuting, therefore collaboration is harder.
+              </button>
+            </div>
+          </div>
+
+          <!-- QUESTION 2: Reading Inference -->
+          <div id="q-2" class="q-panel hidden flex-col gap-xl">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
+                Reading · True / False / Not Given
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-md">
+              <div class="p-lg rounded-md bg-background border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-on-surface-secondary">Excerpt · Urban Microgrids</span>
+                <p class="font-body text-body-md text-on-surface text-pretty">
+                  &#34;Neighborhood solar microgrids allow surplus electricity to be shared locally during peak demand. Although installation costs remain higher than standard grid hookups, municipal subsidies in three pilot cities reduced payback periods to under six years.&#34;
+                </p>
+              </div>
+              <h1 class="font-headline text-headline-md text-on-surface text-balance">
+                Statement: Pilot cities eliminated all upfront installation costs for residents.
+              </h1>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+              <button type="button" data-q="2" class="q-option p-lg rounded-md border border-border bg-surface hover:border-primary font-title text-title-md text-on-surface text-center">True</button>
+              <button type="button" data-q="2" class="q-option p-lg rounded-md border-2 border-primary bg-primary-container font-title text-title-md text-on-primary-container text-center">False</button>
+              <button type="button" data-q="2" class="q-option p-lg rounded-md border border-border bg-surface hover:border-primary font-title text-title-md text-on-surface text-center">Not Given</button>
+            </div>
+          </div>
+
+          <!-- QUESTION 3: Lexical Precision -->
+          <div id="q-3" class="q-panel hidden flex-col gap-xl">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
+                Lexical Resource · Collocations
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-md">
+              <h1 class="font-headline text-headline-md text-on-surface text-balance">
+                Choose the most natural academic verb to complete the sentence:
+              </h1>
+              <div class="p-lg rounded-md bg-background border border-border">
+                <p class="font-body text-body-lg text-on-surface">
+                  &#34;Expanding affordable rail networks can <span class="px-sm py-xs rounded bg-primary-container text-on-primary-container font-label text-label-lg">______</span> traffic congestion in rapidly growing suburbs.&#34;
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <button type="button" data-q="3" class="q-option text-left p-md rounded-md border-2 border-primary bg-primary-container font-title text-title-md text-on-primary-container">alleviate</button>
+              <button type="button" data-q="3" class="q-option text-left p-md rounded-md border border-border bg-surface hover:border-primary font-title text-title-md text-on-surface">destroy</button>
+              <button type="button" data-q="3" class="q-option text-left p-md rounded-md border border-border bg-surface hover:border-primary font-title text-title-md text-on-surface">shrink</button>
+              <button type="button" data-q="3" class="q-option text-left p-md rounded-md border border-border bg-surface hover:border-primary font-title text-title-md text-on-surface">cancel</button>
+            </div>
+          </div>
+
+          <!-- QUESTION 4: Quick Writing Calibration -->
+          <div id="q-4" class="q-panel hidden flex-col gap-xl">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
+                Writing Calibration · 2–3 sentences
+              </span>
+              <span id="diag-word-count" class="font-label text-label-md text-on-surface-secondary tabular-nums">18 words</span>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <h1 class="font-headline text-headline-md text-on-surface text-balance">
+                In 2–3 sentences, explain one benefit of learning a second language at university.
+              </h1>
+              <p class="font-body text-body-sm text-on-surface-secondary">
+                No need to be perfect—this helps BandUp detect your natural sentence variety and grammar habits.
+              </p>
+            </div>
+
+            <textarea id="diag-writing-input" rows="5" class="w-full rounded-md border border-border bg-background p-lg font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">Learning another language at university broadens career opportunities and helps students collaborate across cultures more confidently.</textarea>
+          </div>
+
+          <!-- COMPLETED STATE: Initial Learning Profile Summary -->
+          <div id="q-result" class="q-panel hidden flex-col gap-xl">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span data-component-id="badge-ai" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-md">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-md">Initial Learning Profile Ready</span>
+              </span>
+              <span class="font-label text-label-md text-on-success-container bg-success-container px-md py-xs rounded-full tabular-nums">
+                Est. Band 6.5 Baseline
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <h1 class="font-headline text-headline-lg text-on-surface text-balance">
+                Strong Reading instincts, clear path in Writing Cohesion
+              </h1>
+              <p class="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
+                Your diagnostic shows solid B2+ comprehension and vocabulary range. Focusing first on complex sentence linking in Task 2 will unlock the fastest jump toward Band 7.5.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="p-lg rounded-md bg-background border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-on-surface-secondary">Top Strength</span>
+                <span class="font-title text-title-md text-on-surface">Reading Inference (Est. 7.0)</span>
+                <span class="font-body text-body-sm text-on-surface-secondary">Accurate paraphrasing &amp; detail spotting</span>
+              </div>
+              <div class="p-lg rounded-md bg-warning-container border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-on-warning-container">Priority Focus</span>
+                <span class="font-title text-title-md text-on-surface">Writing Cohesion (Est. 6.0)</span>
+                <span class="font-body text-body-sm text-on-surface-secondary">Reduce mechanical linkers &amp; agreement slips</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Controls -->
+          <footer class="flex items-center justify-between gap-md pt-lg border-t border-border">
+            <button id="diag-prev-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center gap-sm px-lg py-md rounded bg-surface-subtle border border-border text-on-surface font-label text-label-lg pointer-events-none transition-colors duration-state-change ease-state-change shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg">Back</span>
+            </button>
+
+            <button id="diag-next-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0">
+              <span id="diag-next-label" data-design-text-token="label-lg">Next Question</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </footer>
+        </section>
+
+        <!-- Right: Live Initial Learning Profile Sidebar -->
+        <aside data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex flex-col">
+              <h2 class="font-title text-title-md text-on-surface">Initial Learning Profile</h2>
+              <span class="font-label text-label-sm text-on-surface-secondary">Estimated baseline (non-official)</span>
+            </div>
+            <span class="inline-flex items-center px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md tabular-nums shrink-0">
+              Est. 6.5
+            </span>
+          </div>
+
+          <!-- Skill Calibration Bars -->
+          <div class="flex flex-col gap-md pt-sm border-t border-border">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-on-surface">Grammar &amp; Cohesion</span>
+                <span class="font-label text-label-sm text-on-warning-container tabular-nums">Est. 6.0</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[68%] rounded-full bg-warning"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-on-surface">Reading Inference</span>
+                <span class="font-label text-label-sm text-on-success-container tabular-nums">Est. 7.0</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[86%] rounded-full bg-success"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-on-surface">Lexical Precision</span>
+                <span class="font-label text-label-sm text-primary tabular-nums">Est. 6.5</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[78%] rounded-full bg-primary"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-on-surface">Writing Fluency</span>
+                <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">Calibrating</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[45%] rounded-full bg-ai-accent"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-md rounded-md bg-ai-container border border-border flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[16px] text-on-ai-container" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-md text-on-ai-container">AI Calibration Note</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface text-pretty">
+              Each answer refines your Today Dashboard plan so you never waste time on skills you have already mastered.
+            </p>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var currentQ = 1;
+      var totalQ = 4;
+      var showingResult = false;
+
+      var progressText = document.getElementById("diag-progress-text");
+      var prevBtn = document.getElementById("diag-prev-btn");
+      var nextBtn = document.getElementById("diag-next-btn");
+      var nextLabel = document.getElementById("diag-next-label");
+      var profileToggle = document.getElementById("view-profile-toggle");
+
+      function renderView() {
+        for (var i = 1; i <= totalQ; i++) {
+          var panel = document.getElementById("q-" + i);
+          if (panel) {
+            var active = !showingResult && i === currentQ;
+            panel.classList.toggle("hidden", !active);
+            panel.classList.toggle("flex", active);
+          }
+        }
+        var resPanel = document.getElementById("q-result");
+        if (resPanel) {
+          resPanel.classList.toggle("hidden", !showingResult);
+          resPanel.classList.toggle("flex", showingResult);
+        }
+
+        document.querySelectorAll(".q-pill").forEach(function (pill) {
+          var q = parseInt(pill.getAttribute("data-q-jump"), 10);
+          var filled = showingResult || q <= currentQ;
+          pill.classList.toggle("bg-primary", filled);
+          pill.classList.toggle("bg-border", !filled);
+        });
+
+        if (showingResult) {
+          progressText.textContent = "Complete · Profile ready";
+          nextLabel.textContent = "Go to Today";
+          profileToggle.textContent = "Back to Questions";
+        } else {
+          var minsLeft = 5 - currentQ;
+          progressText.textContent = "Question " + currentQ + " of " + totalQ + " · ~" + minsLeft + " min left";
+          nextLabel.textContent = currentQ === totalQ ? "Finish & View Profile" : "Next Question";
+          profileToggle.textContent = "Preview Profile";
+        }
+
+        if (!showingResult && currentQ === 1) {
+          prevBtn.setAttribute("disabled", "true");
+          prevBtn.classList.add("bg-surface-subtle", "pointer-events-none");
+          prevBtn.classList.remove("bg-surface", "hover:bg-surface-subtle");
+        } else {
+          prevBtn.removeAttribute("disabled");
+          prevBtn.classList.remove("bg-surface-subtle", "pointer-events-none");
+          prevBtn.classList.add("bg-surface", "hover:bg-surface-subtle");
+        }
+      }
+
+      prevBtn.addEventListener("click", function () {
+        if (showingResult) {
+          showingResult = false;
+          currentQ = totalQ;
+          renderView();
+        } else if (currentQ > 1) {
+          currentQ--;
+          renderView();
+        }
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (!showingResult) {
+          if (currentQ < totalQ) {
+            currentQ++;
+          } else {
+            showingResult = true;
+          }
+          renderView();
+        }
+      });
+
+      profileToggle.addEventListener("click", function () {
+        showingResult = !showingResult;
+        renderView();
+      });
+
+      document.querySelectorAll(".q-pill").forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          showingResult = false;
+          currentQ = parseInt(pill.getAttribute("data-q-jump"), 10);
+          renderView();
+        });
+      });
+
+      document.querySelectorAll(".q-option").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var q = btn.getAttribute("data-q");
+          document.querySelectorAll('.q-option[data-q="' + q + '"]').forEach(function (b) {
+            b.classList.remove("border-2", "border-primary", "bg-primary-container", "text-on-primary-container");
+            b.classList.add("border", "border-border", "bg-surface", "text-on-surface");
+          });
+          btn.classList.remove("border", "border-border", "bg-surface", "text-on-surface");
+          btn.classList.add("border-2", "border-primary", "bg-primary-container", "text-on-primary-container");
+        });
+      });
+
+      document.querySelectorAll(".hint-toggle").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var box = btn.closest(".q-panel").querySelector(".hint-box");
+          if (box) box.classList.toggle("hidden");
+        });
+      });
+
+      var writingInput = document.getElementById("diag-writing-input");
+      var wordCountEl = document.getElementById("diag-word-count");
+      if (writingInput && wordCountEl) {
+        writingInput.addEventListener("input", function () {
+          var words = writingInput.value.trim().split(/\s+/).filter(Boolean).length;
+          wordCountEl.textContent = words + (words === 1 ? " word" : " words");
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

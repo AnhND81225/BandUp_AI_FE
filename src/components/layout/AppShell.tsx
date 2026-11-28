@@ -1,0 +1,484 @@
+import React, { useState } from "react";
+import { ASSETS } from "../../data/mockCurriculum";
+import { useAppStore } from "../../store/useAppStore";
+import { AppRoute } from "../../types/bandup";
+import { SafeImage } from "../common/SafeImage";
+
+interface NavItem {
+  route: AppRoute;
+  label: string;
+  icon: string;
+  matchRoutes?: AppRoute[];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { route: "today", label: "Today", icon: "today" },
+  { route: "learning-hub", label: "Learning Hub", icon: "menu_book" },
+  { route: "ai-studio", label: "AI Studio", icon: "auto_awesome" },
+  { route: "knowledge-hub", label: "Knowledge Hub", icon: "style" },
+  {
+    route: "my-progress",
+    label: "My Progress",
+    icon: "account_tree",
+    matchRoutes: ["my-progress", "mistake-dna"],
+  },
+  { route: "exam-center", label: "Exam Center", icon: "assignment_turned_in" },
+  { route: "settings", label: "Settings", icon: "settings" },
+];
+
+export interface CoachQuickAction {
+  label: string;
+  icon?: string;
+  onClick: () => void;
+}
+
+export interface CoachRecentItem {
+  title: string;
+  subtitle: string;
+}
+
+interface AppShellProps {
+  children: React.ReactNode;
+  coachContext: string;
+  coachInsightTitle: string;
+  coachInsightBody: string;
+  coachPlaceholder: string;
+  coachInputLabel?: string;
+  coachQuickActions?: CoachQuickAction[];
+  coachQuickActionsLabel?: string;
+  coachRecentItems?: CoachRecentItem[];
+}
+
+export function AppShell({
+  children,
+  coachContext,
+  coachInsightTitle,
+  coachInsightBody,
+  coachPlaceholder,
+  coachInputLabel = "Ask AI Coach",
+  coachQuickActions,
+  coachQuickActionsLabel = "Quick adjustments",
+  coachRecentItems,
+}: AppShellProps) {
+  const {
+    route,
+    navigate,
+    profile,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    coachOpen,
+    setCoachOpen,
+    coachMessages,
+    sendCoachQuestion,
+    coachLoading,
+  } = useAppStore();
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileCoachOpen, setMobileCoachOpen] = useState(false);
+  const [coachInput, setCoachInput] = useState("");
+
+  const messages = coachMessages[coachContext] ?? [];
+
+  const handleCoachSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!coachInput.trim() || coachLoading) return;
+    const q = coachInput;
+    setCoachInput("");
+    await sendCoachQuestion(coachContext, q);
+  };
+
+  const renderNavLinks = (onAfterSelect?: () => void) => (
+    <nav className="flex flex-col gap-xs">
+      {NAV_ITEMS.map((item) => {
+        const isActive =
+          item.route === route ||
+          (item.matchRoutes ? item.matchRoutes.includes(route) : false);
+        return (
+          <button
+            key={item.route}
+            type="button"
+            onClick={() => {
+              navigate(item.route);
+              onAfterSelect?.();
+            }}
+            aria-current={isActive ? "page" : undefined}
+            className={`flex items-center gap-md px-md py-sm rounded font-label text-label-lg transition-colors duration-150 ease-out text-left whitespace-nowrap shrink-0 ${
+              isActive
+                ? "bg-primary-container text-on-primary-container"
+                : "text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
+            }`}
+          >
+            <span
+              className="material-symbols-outlined text-[20px] shrink-0"
+              style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
+              aria-hidden="true"
+            >
+              {item.icon}
+            </span>
+            {!sidebarCollapsed || onAfterSelect ? (
+              <span className="truncate">{item.label}</span>
+            ) : null}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const renderCoachContent = (onClose: () => void) => (
+    <>
+      <div className="flex flex-col gap-lg overflow-y-auto">
+        <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
+          <div className="flex items-center gap-sm">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container shrink-0">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                auto_awesome
+              </span>
+            </span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-title-md text-on-surface">AI Coach</span>
+              <span className="font-label text-label-sm text-on-surface-secondary truncate">
+                Context: {coachContext}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Collapse AI Coach panel"
+            className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              close
+            </span>
+          </button>
+        </div>
+
+        <div className="p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
+          <span className="font-label text-label-md text-on-ai-container">
+            {coachInsightTitle}
+          </span>
+          <p className="font-body text-body-sm text-on-surface text-pretty">
+            {coachInsightBody}
+          </p>
+        </div>
+
+        {coachQuickActions && coachQuickActions.length > 0 ? (
+          <div className="flex flex-col gap-sm">
+            <span className="font-label text-label-md text-on-surface-secondary">
+              {coachQuickActionsLabel}
+            </span>
+            {coachQuickActions.map((act) => (
+              <button
+                key={act.label}
+                type="button"
+                onClick={act.onClick}
+                className="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-150 flex items-center justify-between gap-sm"
+              >
+                <span className="font-body text-body-sm text-on-surface">{act.label}</span>
+                <span
+                  className="material-symbols-outlined text-[16px] text-on-surface-secondary shrink-0"
+                  aria-hidden="true"
+                >
+                  {act.icon ?? "arrow_forward"}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {coachRecentItems && coachRecentItems.length > 0 ? (
+          <div className="flex flex-col gap-sm">
+            <span className="font-label text-label-md text-on-surface-secondary">
+              Recent studio sessions
+            </span>
+            {coachRecentItems.map((item) => (
+              <div
+                key={item.title}
+                className="p-md rounded-md border border-border bg-background flex flex-col gap-xs"
+              >
+                <span className="font-label text-label-md text-on-surface">
+                  {item.title}
+                </span>
+                <span className="font-body text-body-sm text-on-surface-secondary">
+                  {item.subtitle}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {messages.length > 0 ? (
+          <div className="flex flex-col gap-sm pt-sm border-t border-border">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`p-md rounded-md text-body-sm ${
+                  m.role === "user"
+                    ? "bg-primary-container text-on-primary-container ml-md"
+                    : m.role === "error"
+                    ? "bg-error-container text-on-error-container border border-border"
+                    : "bg-background border border-border text-on-surface"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {coachLoading ? (
+          <div className="p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
+            Thinking...
+          </div>
+        ) : null}
+      </div>
+
+      <form
+        onSubmit={handleCoachSubmit}
+        className="flex flex-col gap-sm pt-md border-t border-border shrink-0"
+      >
+        <label
+          htmlFor={`coach-input-${coachContext}`}
+          className="font-label text-label-sm text-on-surface-secondary"
+        >
+          {coachInputLabel}
+        </label>
+        <div className="flex items-center gap-xs">
+          <input
+            id={`coach-input-${coachContext}`}
+            type="text"
+            value={coachInput}
+            onChange={(e) => setCoachInput(e.target.value)}
+            placeholder={coachPlaceholder}
+            className="flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <button
+            type="submit"
+            disabled={coachLoading}
+            aria-label="Send question to AI Coach"
+            className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              send
+            </span>
+          </button>
+        </div>
+      </form>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
+      {/* Mobile / Tablet Top Bar */}
+      <header className="lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
+        <div className="flex items-center gap-md">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              menu
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("today")}
+            className="flex items-center gap-sm text-left"
+          >
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary text-on-primary">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                trending_up
+              </span>
+            </span>
+            <span className="font-headline text-title-md text-on-surface whitespace-nowrap">
+              BandUp AI
+            </span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileCoachOpen(true)}
+          className="inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
+        >
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            auto_awesome
+          </span>
+          <span>AI Coach</span>
+        </button>
+      </header>
+
+      {/* Mobile Nav Drawer */}
+      {mobileNavOpen ? (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-on-surface/30"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 w-[264px] max-w-[85vw] bg-surface border-r border-border p-lg flex flex-col justify-between min-h-full">
+            <div className="flex flex-col gap-xl">
+              <div className="flex items-center justify-between gap-sm">
+                <div className="flex items-center gap-md">
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary">
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      trending_up
+                    </span>
+                  </span>
+                  <div className="flex flex-col">
+                    <span className="font-headline text-title-md text-on-surface leading-tight">
+                      BandUp AI
+                    </span>
+                    <span className="font-label text-label-sm text-on-surface-secondary">
+                      IELTS Studio
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              </div>
+              {renderNavLinks(() => setMobileNavOpen(false))}
+            </div>
+            <div className="pt-lg border-t border-border flex items-center gap-md">
+              <SafeImage
+                src={ASSETS.learnerAvatar}
+                alt={profile.name}
+                className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
+              />
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-label-lg text-on-surface truncate">
+                  {profile.name}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
+                  Est. {profile.estimatedBand} → Goal {profile.targetBand.replace("Band ", "")}
+                </span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Mobile AI Coach Drawer */}
+      {mobileCoachOpen ? (
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-on-surface/30"
+            onClick={() => setMobileCoachOpen(false)}
+          />
+          <aside className="relative z-10 w-[320px] max-w-[90vw] bg-surface border-l border-border p-lg flex flex-col justify-between gap-lg min-h-full">
+            {renderCoachContent(() => setMobileCoachOpen(false))}
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Desktop Collapsible Left Sidebar */}
+      <aside
+        aria-label="Primary navigation"
+        className={`hidden lg:flex lg:flex-col justify-between shrink-0 min-h-screen bg-surface border-r border-border p-lg transition-[width] duration-200 ease-out sticky top-0 h-screen ${
+          sidebarCollapsed ? "w-[76px]" : "w-[248px]"
+        }`}
+      >
+        <div className="flex flex-col gap-xl">
+          <div className="flex items-center justify-between gap-sm px-xs">
+            <button
+              type="button"
+              onClick={() => navigate("today")}
+              className="flex items-center gap-md min-w-0 text-left"
+            >
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  trending_up
+                </span>
+              </span>
+              {!sidebarCollapsed ? (
+                <div className="flex flex-col min-w-0">
+                  <span className="font-headline text-title-md text-on-surface leading-tight whitespace-nowrap">
+                    BandUp AI
+                  </span>
+                  <span className="font-label text-label-sm text-on-surface-secondary whitespace-nowrap">
+                    IELTS Studio
+                  </span>
+                </div>
+              ) : null}
+            </button>
+            {!sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(true)}
+                aria-label="Collapse sidebar"
+                aria-expanded="true"
+                className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  dock_to_right
+                </span>
+              </button>
+            ) : null}
+          </div>
+
+          {sidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              aria-label="Expand sidebar"
+              aria-expanded="false"
+              className="inline-flex items-center justify-center w-10 h-10 mx-auto rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                dock_to_left
+              </span>
+            </button>
+          ) : null}
+
+          {renderNavLinks()}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate("settings")}
+          className="pt-lg border-t border-border flex items-center gap-md px-xs text-left hover:opacity-90"
+        >
+          <SafeImage
+            src={ASSETS.learnerAvatar}
+            alt={profile.name}
+            className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
+          />
+          {!sidebarCollapsed ? (
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-label-lg text-on-surface truncate">
+                {profile.name}
+              </span>
+              <span className="font-label text-label-sm text-on-surface-secondary tabular-nums whitespace-nowrap">
+                Est. {profile.estimatedBand} → Goal {profile.targetBand.replace("Band ", "")}
+              </span>
+            </div>
+          ) : null}
+        </button>
+      </aside>
+
+      {/* Main Workspace */}
+      <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
+        {children}
+      </main>
+
+      {/* Desktop Collapsible AI Coach Right Panel */}
+      {coachOpen ? (
+        <aside
+          aria-label="Contextual AI Coach"
+          className="hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
+        >
+          {renderCoachContent(() => setCoachOpen(false))}
+        </aside>
+      ) : null}
+    </div>
+  );
+}

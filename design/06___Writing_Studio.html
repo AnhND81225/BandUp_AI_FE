@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06 — Writing Studio — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Studio Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-xl py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#ai-studio" aria-label="Back to AI Studio" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-sm">
+            <h1 class="font-headline text-title-md text-on-surface truncate">Writing Studio · Task 2</h1>
+            <span class="hidden sm:inline-flex items-center px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Goal 7.5</span>
+          </div>
+          <span class="font-label text-label-sm text-on-surface-secondary truncate">Self-correction mode · Progressive AI hints</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-md shrink-0">
+        <div class="inline-flex items-center gap-xs px-md py-sm rounded bg-surface-subtle border border-border font-label text-label-md text-on-surface tabular-nums">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">timer</span>
+          <span id="writing-timer">24:15</span>
+        </div>
+        <button id="check-draft-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-lg">Check Draft</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Three-Column Writing Workspace -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-w-0">
+
+      <!-- LEFT PANEL: Prompt, Brainstorming & Essay Outline (3 cols) -->
+      <aside class="lg:col-span-3 bg-surface border-b lg:border-b-0 lg:border-r border-border p-lg flex flex-col gap-lg">
+        <!-- Prompt -->
+        <section class="flex flex-col gap-sm">
+          <span class="font-label text-label-md text-primary">Task 2 Prompt</span>
+          <div class="p-md rounded-md bg-background border border-border">
+            <p class="font-body text-body-sm text-on-surface text-pretty">
+              Some people believe governments should invest in public transport rather than building wider roads. To what extent do you agree or disagree?
+            </p>
+          </div>
+        </section>
+
+        <!-- Brainstorming Tools -->
+        <section class="flex flex-col gap-sm pt-md border-t border-border">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-md text-on-surface">Brainstorm Ideas</span>
+            <span class="font-label text-label-sm text-on-ai-container">Tap to pin</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <button type="button" class="idea-chip text-left p-sm rounded border border-primary bg-primary-container font-body text-body-sm text-on-surface">
+              + Rail reduces peak-hour emissions per commuter
+            </button>
+            <button type="button" class="idea-chip text-left p-sm rounded border border-border bg-surface hover:border-primary font-body text-body-sm text-on-surface-secondary">
+              + Wider roads induce more private car demand
+            </button>
+            <button type="button" class="idea-chip text-left p-sm rounded border border-border bg-surface hover:border-primary font-body text-body-sm text-on-surface-secondary">
+              + Rural areas still need basic road maintenance
+            </button>
+          </div>
+        </section>
+
+        <!-- Essay Outline -->
+        <section class="flex flex-col gap-sm pt-md border-t border-border">
+          <span class="font-label text-label-md text-on-surface">Essay Outline</span>
+          <ol class="flex flex-col gap-sm">
+            <li class="p-sm rounded bg-background border border-border">
+              <span class="font-label text-label-sm text-on-surface">1. Intro &amp; Thesis</span>
+              <p class="font-body text-body-sm text-on-surface-secondary">Paraphrase + largely agree with transit priority</p>
+            </li>
+            <li class="p-sm rounded bg-background border border-border">
+              <span class="font-label text-label-sm text-on-surface">2. Body 1: Induced Demand</span>
+              <p class="font-body text-body-sm text-on-surface-secondary">Why road widening fails long-term</p>
+            </li>
+            <li class="p-sm rounded bg-background border border-border">
+              <span class="font-label text-label-sm text-on-surface">3. Body 2: Transit Efficiency</span>
+              <p class="font-body text-body-sm text-on-surface-secondary">Concession on rural roads + rail benefits</p>
+            </li>
+          </ol>
+        </section>
+      </aside>
+
+      <!-- CENTER PANEL: Distraction-Free Editor, Word Count & Revision History (6 cols) -->
+      <section class="lg:col-span-6 p-lg md:p-xl flex flex-col gap-lg min-w-0">
+        <!-- Editor Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-md pb-md border-b border-border">
+          <div class="flex items-center gap-sm">
+            <label for="revision-select" class="font-label text-label-sm text-on-surface-secondary">Revision:</label>
+            <select id="revision-select" class="rounded border border-border bg-surface px-md py-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="v2" selected>Draft v2 (Current)</option>
+              <option value="v1">Draft v1 (12m ago)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-md">
+            <span id="word-count-badge" class="font-label text-label-md text-on-surface-secondary tabular-nums">
+              124 / 250 words
+            </span>
+          </div>
+        </div>
+
+        <!-- Distraction-Free Writing Surface -->
+        <div class="flex-1 bg-surface border border-border rounded-lg p-lg md:p-xl shadow-sm flex flex-col gap-md">
+          <label for="essay-editor" class="sr-only">Essay editor</label>
+          <textarea id="essay-editor" rows="14" class="w-full flex-1 border-0 bg-transparent p-0 font-body text-body-lg text-on-surface leading-relaxed focus:ring-0 resize-none">As urban populations continue to expand, city planners face growing pressure to ease traffic congestion. I strongly agree that public funding should prioritize rail and bus networks rather than widening existing highways.
+
+Public transport systems requires substantial initial investment, yet they move far more commuters per square meter than private vehicles. Expanding multi-lane roads often triggers induced demand, meaning newly added lanes fill up again within a few years.
+
+On the other hand, rural communities without dense transit corridors still rely on well-maintained roads for essential deliveries. Nevertheless, concentrating municipal budgets on reliable metro and electric bus lines offers the most sustainable long-term solution for crowded cities.</textarea>
+
+          <div class="pt-md border-t border-border flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-body text-body-sm text-on-surface-secondary">
+              2 phrases flagged in AI Coach · Edit directly above to resolve
+            </span>
+            <span class="font-label text-label-sm text-on-success-container">Auto-saved</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Contextual AI Feedback, Grammar & Progressive Hints (3 cols) -->
+      <aside class="lg:col-span-3 bg-surface border-t lg:border-t-0 lg:border-l border-border p-lg flex flex-col gap-lg">
+        <div class="flex items-center justify-between gap-sm pb-md border-b border-border">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-on-surface">AI Feedback</span>
+              <span class="font-label text-label-sm text-on-surface-secondary">Guided self-correction</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mistake 1 with Progressive Hints -->
+        <article class="p-md rounded-md border border-border bg-background flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Grammar</span>
+            <span class="font-label text-label-sm text-on-surface-secondary">Para 2</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface">
+            &#34;<span class="underline decoration-warning decoration-2">Public transport systems requires</span>&#34;
+          </p>
+          <p class="hint-text font-body text-body-sm text-on-surface-secondary">
+            Hint 1: Check subject-verb agreement before editing.
+          </p>
+          <div class="flex flex-wrap items-center gap-xs pt-xs">
+            <button type="button" class="reveal-hint-btn px-sm py-xs rounded bg-ai-container text-on-ai-container font-label text-label-sm hover:opacity-90" data-hint="Hint 2: &#39;systems&#39; is plural, so the verb should drop the &#39;-s&#39;.">
+              Next Hint
+            </button>
+            <button type="button" class="apply-fix-btn px-sm py-xs rounded bg-surface border border-border text-on-surface font-label text-label-sm hover:bg-surface-subtle" data-find="systems requires" data-replace="systems require">
+              Test My Fix
+            </button>
+          </div>
+        </article>
+
+        <!-- Mistake 2 with Progressive Hints -->
+        <article class="p-md rounded-md border border-border bg-background flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Cohesion</span>
+            <span class="font-label text-label-sm text-on-surface-secondary">Para 3</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface">
+            &#34;<span class="underline decoration-primary decoration-2">On the other hand,</span> rural communities...&#34;
+          </p>
+          <p class="hint-text font-body text-body-sm text-on-surface-secondary">
+            Hint 1: You used this linker in your last 2 essays. Try a concession clause instead.
+          </p>
+          <div class="flex flex-wrap items-center gap-xs pt-xs">
+            <button type="button" class="reveal-hint-btn px-sm py-xs rounded bg-ai-container text-on-ai-container font-label text-label-sm hover:opacity-90" data-hint="Hint 2: Start with &#39;Admittedly, rural communities...&#39; or &#39;While urban areas benefit from rail...&#39;">
+              Next Hint
+            </button>
+          </div>
+        </article>
+
+        <!-- Rubric Snapshot -->
+        <div class="mt-auto p-md rounded-md bg-ai-container border border-border flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-ai-container">Live Criterion Check</span>
+          <p class="font-body text-body-sm text-on-surface text-pretty">
+            Task Response is clear. Fixing the 2 highlighted spots will lift Cohesion toward Band 7.5.
+          </p>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var editor = document.getElementById("essay-editor");
+      var countBadge = document.getElementById("word-count-badge");
+
+      function updateWordCount() {
+        if (!editor || !countBadge) return;
+        var words = editor.value.trim().split(/\s+/).filter(Boolean).length;
+        countBadge.textContent = words + " / 250 words";
+      }
+
+      if (editor) {
+        editor.addEventListener("input", updateWordCount);
+        updateWordCount();
+      }
+
+      document.querySelectorAll(".idea-chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var active = btn.classList.contains("border-primary");
+          btn.classList.toggle("border-primary", !active);
+          btn.classList.toggle("bg-primary-container", !active);
+          btn.classList.toggle("text-on-surface", !active);
+          btn.classList.toggle("border-border", active);
+          btn.classList.toggle("bg-surface", active);
+          btn.classList.toggle("text-on-surface-secondary", active);
+        });
+      });
+
+      document.querySelectorAll(".reveal-hint-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var card = btn.closest("article");
+          var hintEl = card && card.querySelector(".hint-text");
+          if (hintEl) {
+            hintEl.textContent = btn.getAttribute("data-hint");
+            btn.classList.add("hidden");
+          }
+        });
+      });
+
+      document.querySelectorAll(".apply-fix-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!editor) return;
+          var find = btn.getAttribute("data-find");
+          var rep = btn.getAttribute("data-replace");
+          if (editor.value.indexOf(find) > -1) {
+            editor.value = editor.value.replace(find, rep);
+            updateWordCount();
+            btn.textContent = "Fixed";
+            btn.setAttribute("disabled", "true");
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>09 — Listening Studio — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Studio Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-xl py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#learning-hub" aria-label="Back to Learning Hub" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-headline text-title-md text-on-surface truncate">Listening Studio · Part 3</h1>
+          <span class="font-label text-label-sm text-on-surface-secondary truncate">Campus Sustainability Research Tutorial</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Quiz / Dictation / Shadowing -->
+      <div class="flex flex-wrap items-center gap-md shrink-0">
+        <div role="tablist" aria-label="Listening study mode" class="inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border">
+          <button type="button" role="tab" data-lmode="quiz" aria-selected="true" class="lmode-tab px-md py-xs rounded-sm bg-surface text-primary shadow-sm font-label text-label-md">Quiz</button>
+          <button type="button" role="tab" data-lmode="dictation" aria-selected="false" class="lmode-tab px-md py-xs rounded-sm text-on-surface hover:text-primary font-label text-label-md">Dictation</button>
+          <button type="button" role="tab" data-lmode="shadowing" aria-selected="false" class="lmode-tab px-md py-xs rounded-sm text-on-surface hover:text-primary font-label text-label-md">Shadowing</button>
+        </div>
+
+        <button type="button" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0">
+          Check Answers
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-w-0">
+
+      <!-- LEFT/CENTER: Audio Player + Exercises (7 cols) -->
+      <section class="lg:col-span-7 p-lg md:p-xl flex flex-col gap-xl">
+
+        <!-- Interactive Audio Player Card -->
+        <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <button id="audio-play-btn" type="button" aria-label="Play or pause audio" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary text-on-primary hover:opacity-95 shrink-0">
+                <span id="audio-play-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">play_arrow</span>
+              </button>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface">Track 03 · Tutorial Discussion</span>
+                <span id="audio-time-label" class="font-label text-label-sm text-on-surface-secondary tabular-nums">00:42 / 02:45</span>
+              </div>
+            </div>
+
+            <!-- Adjustable Playback Speed -->
+            <div class="inline-flex items-center gap-xs p-xs rounded bg-surface-subtle border border-border">
+              <button type="button" class="speed-btn px-sm py-xs rounded-sm text-on-surface font-label text-label-sm tabular-nums" data-speed="0.8x">0.8x</button>
+              <button type="button" class="speed-btn px-sm py-xs rounded-sm bg-surface text-primary shadow-sm font-label text-label-sm tabular-nums" data-speed="1.0x">1.0x</button>
+              <button type="button" class="speed-btn px-sm py-xs rounded-sm text-on-surface font-label text-label-sm tabular-nums" data-speed="1.25x">1.25x</button>
+              <button type="button" class="speed-btn px-sm py-xs rounded-sm text-on-surface font-label text-label-sm tabular-nums" data-speed="1.5x">1.5x</button>
+            </div>
+          </div>
+
+          <!-- Waveform & Timestamp Scrubber -->
+          <div class="p-md rounded-md bg-background border border-border flex flex-col gap-sm">
+            <div class="flex items-end justify-between gap-xs h-12" aria-hidden="true">
+              <span class="flex-1 h-4 rounded-full bg-primary"></span>
+              <span class="flex-1 h-8 rounded-full bg-primary"></span>
+              <span class="flex-1 h-10 rounded-full bg-primary"></span>
+              <span class="flex-1 h-6 rounded-full bg-primary"></span>
+              <span class="flex-1 h-11 rounded-full bg-ai-accent"></span>
+              <span class="flex-1 h-7 rounded-full bg-primary"></span>
+              <span class="flex-1 h-5 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-9 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-12 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-6 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-8 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-4 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-10 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-7 rounded-full bg-border-strong"></span>
+              <span class="flex-1 h-5 rounded-full bg-border-strong"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-sm pt-xs">
+              <span class="font-label text-label-sm text-on-surface-secondary">Jump to:</span>
+              <button type="button" class="ts-jump px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums" data-ts="00:18">00:18 Intro</button>
+              <button type="button" class="ts-jump px-sm py-xs rounded-full bg-surface border border-border text-on-surface font-label text-label-sm tabular-nums hover:border-primary" data-ts="00:42">00:42 Survey Trap</button>
+              <button type="button" class="ts-jump px-sm py-xs rounded-full bg-surface border border-border text-on-surface font-label text-label-sm tabular-nums hover:border-primary" data-ts="01:18">01:18 Budget</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- MODE 1: Standard Listening Quiz -->
+        <section id="lpanel-quiz" class="lpanel bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-lg text-on-surface">Listening Exercises</h2>
+            <span class="font-label text-label-sm text-on-surface-secondary">Questions 1–2</span>
+          </div>
+
+          <div class="flex flex-col gap-md">
+            <div class="p-md rounded-md bg-background border border-border flex flex-col gap-sm">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-label text-label-md text-primary">1. Note Completion (No more than TWO words)</span>
+                <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">00:42</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface">
+                Liam initially proposed interviewing students at the library, but they agreed to use an
+                <input type="text" value="online survey" aria-label="Question 1 answer" class="inline-block w-40 mx-xs rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                instead.
+              </p>
+            </div>
+
+            <div class="p-md rounded-md bg-background border border-border flex flex-col gap-sm">
+              <span class="font-label text-label-md text-primary">2. Why did Dr. Evans reject the plastic bottle audit?</span>
+              <div class="flex flex-col gap-xs">
+                <button type="button" class="lq-opt text-left p-sm rounded border border-border bg-surface hover:border-primary font-body text-body-sm text-on-surface">
+                  A. Cafeterias had already switched to glass dispensers.
+                </button>
+                <button type="button" class="lq-opt text-left p-sm rounded border-2 border-primary bg-primary-container font-body text-body-sm text-on-surface">
+                  B. Another research group published identical data last semester.
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODE 2: Dictation Mode -->
+        <section id="lpanel-dictation" class="lpanel hidden bg-surface border border-border rounded-lg p-xl shadow-sm flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-lg text-on-surface">Dictation Practice</h2>
+            <span class="px-sm py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-sm">Segment 00:42–00:54</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-secondary">
+            Listen to the 12-second clip at 0.8x or 1.0x speed and type the exact sentence you hear.
+          </p>
+          <textarea rows="3" class="w-full rounded-md border border-border bg-background p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">We originally planned to interview students outside the library, though an online survey will reach far more commuters.</textarea>
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-on-success-container">18 / 18 words matched</span>
+            <button type="button" class="px-md py-sm rounded bg-primary-container text-on-primary-container font-label text-label-md">Replay Clip</button>
+          </div>
+        </section>
+
+        <!-- MODE 3: Shadowing Mode -->
+        <section id="lpanel-shadowing" class="lpanel hidden bg-surface border border-border rounded-lg p-xl shadow-sm flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-lg text-on-surface">Shadowing Mode</h2>
+            <span class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Pacing &amp; Stress</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface leading-relaxed p-lg rounded-md bg-background border border-border">
+            &#34;We <span class="underline decoration-primary decoration-2 font-medium">originally</span> planned to interview students outside the library, <span class="underline decoration-ai-accent decoration-2 font-medium">though</span> an online survey will reach far more commuters.&#34;
+          </p>
+          <div class="flex flex-wrap items-center gap-md">
+            <button type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+              <span>Record Shadowing</span>
+            </button>
+            <span class="font-body text-body-sm text-on-surface-secondary">Focus on linking &#34;planned to&#34; smoothly</span>
+          </div>
+        </section>
+
+      </section>
+
+      <!-- RIGHT PANE: Interactive Timestamped Transcript (5 cols) -->
+      <aside class="lg:col-span-5 bg-surface border-t lg:border-t-0 lg:border-l border-border p-lg md:p-xl flex flex-col gap-lg">
+        <div class="flex items-center justify-between gap-sm pb-md border-b border-border">
+          <div class="flex flex-col">
+            <h2 class="font-title text-title-lg text-on-surface">Interactive Transcript</h2>
+            <span class="font-label text-label-sm text-on-surface-secondary">Tap any line to jump audio</span>
+          </div>
+          <button id="toggle-transcript-btn" type="button" class="px-md py-xs rounded border border-border bg-background font-label text-label-sm text-on-surface hover:bg-surface-subtle">
+            Hide Text
+          </button>
+        </div>
+
+        <div id="transcript-lines" class="flex flex-col gap-md">
+          <button type="button" class="ts-line text-left p-md rounded-md border border-border bg-background hover:border-primary flex flex-col gap-xs" data-ts="00:18">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-primary">Dr. Evans (Tutor)</span>
+              <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">00:18</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">
+              Before you finalize your methodology, how are you gathering student commuting data?
+            </p>
+          </button>
+
+          <button type="button" class="ts-line text-left p-md rounded-md border-2 border-primary bg-primary-container flex flex-col gap-xs" data-ts="00:42">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-on-primary-container">Liam</span>
+              <span class="font-label text-label-sm text-on-primary-container tabular-nums">00:42 · Playing</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">
+              We originally planned to interview students outside the library, though an online survey will reach far more commuters.
+            </p>
+          </button>
+
+          <button type="button" class="ts-line text-left p-md rounded-md border border-border bg-background hover:border-primary flex flex-col gap-xs" data-ts="01:18">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-primary">Dr. Evans (Tutor)</span>
+              <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">01:18</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">
+              Good call. Also skip the plastic bottle audit—another research group published identical data last semester.
+            </p>
+          </button>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var modeTabs = document.querySelectorAll(".lmode-tab");
+      modeTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var mode = tab.getAttribute("data-lmode");
+          modeTabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute("aria-selected", active ? "true" : "false");
+            t.classList.toggle("bg-surface", active);
+            t.classList.toggle("text-primary", active);
+            t.classList.toggle("shadow-sm", active);
+          });
+          ["quiz", "dictation", "shadowing"].forEach(function (m) {
+            var p = document.getElementById("lpanel-" + m);
+            if (p) {
+              p.classList.toggle("hidden", m !== mode);
+              p.classList.toggle("flex", m === mode);
+            }
+          });
+        });
+      });
+
+      var playBtn = document.getElementById("audio-play-btn");
+      var playIcon = document.getElementById("audio-play-icon");
+      var playing = false;
+      if (playBtn) {
+        playBtn.addEventListener("click", function () {
+          playing = !playing;
+          playIcon.textContent = playing ? "pause" : "play_arrow";
+        });
+      }
+
+      document.querySelectorAll(".speed-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".speed-btn").forEach(function (b) {
+            b.classList.remove("bg-surface", "text-primary", "shadow-sm");
+          });
+          btn.classList.add("bg-surface", "text-primary", "shadow-sm");
+        });
+      });
+
+      var timeLabel = document.getElementById("audio-time-label");
+      function jumpTo(ts) {
+        if (timeLabel) timeLabel.textContent = ts + " / 02:45";
+      }
+      document.querySelectorAll(".ts-jump, .ts-line").forEach(function (el) {
+        el.addEventListener("click", function () {
+          jumpTo(el.getAttribute("data-ts"));
+        });
+      });
+
+      var toggleTransBtn = document.getElementById("toggle-transcript-btn");
+      var transLines = document.getElementById("transcript-lines");
+      if (toggleTransBtn && transLines) {
+        toggleTransBtn.addEventListener("click", function () {
+          var hidden = transLines.classList.toggle("hidden");
+          toggleTransBtn.textContent = hidden ? "Show Text" : "Hide Text";
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

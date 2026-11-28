@@ -1,0 +1,632 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today Dashboard — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile / Tablet Top Bar -->
+    <header class="lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md">
+        <button id="mobile-nav-open" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">trending_up</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface">BandUp AI</span>
+        </div>
+      </div>
+      <button id="mobile-coach-open" type="button" class="inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+        <span>AI Coach</span>
+      </button>
+    </header>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="left-sidebar" aria-label="Primary navigation" class="hidden lg:flex lg:flex-col justify-between w-[248px] shrink-0 min-h-screen bg-surface border-r border-border p-lg transition-colors duration-panel-slide ease-panel-slide">
+      <div class="flex flex-col gap-xl">
+        <!-- Brand + Collapse Toggle -->
+        <div class="flex items-center justify-between gap-sm px-xs">
+          <a href="#today" class="flex items-center gap-md min-w-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">trending_up</span>
+            </span>
+            <div class="sidebar-label flex flex-col">
+              <span class="font-headline text-title-md text-on-surface leading-tight">BandUp AI</span>
+              <span class="font-label text-label-sm text-on-surface-secondary">IELTS Studio</span>
+            </div>
+          </a>
+          <button id="sidebar-collapse-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Collapse sidebar" aria-expanded="true" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Primary Nav Items -->
+        <nav class="flex flex-col gap-xs">
+          <a href="#today" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">today</span>
+            <span class="sidebar-label">Today</span>
+          </a>
+          <a href="#learning-hub" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">menu_book</span>
+            <span class="sidebar-label">Learning Hub</span>
+          </a>
+          <a href="#ai-studio" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">auto_awesome</span>
+            <span class="sidebar-label">AI Studio</span>
+          </a>
+          <a href="#knowledge-hub" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">style</span>
+            <span class="sidebar-label">Knowledge Hub</span>
+          </a>
+          <a href="#my-progress" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">account_tree</span>
+            <span class="sidebar-label">My Progress</span>
+          </a>
+          <a href="#exam-center" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">assignment_turned_in</span>
+            <span class="sidebar-label">Exam Center</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-md px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Learner Profile Footer -->
+      <div class="pt-lg border-t border-border flex items-center gap-md px-xs">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD7RDb6z1klyGHm5yM_aObXX1m4NBdTmUVUal99Td2SdJcHoNvGwB0jD9LTVd7lpZVuHdxWaAgNHp1sUpELVkSyJvmIqI7hT07mGKk-tcdl585_KLBIdCX--cYSHYfTfhcFIhg4Gx0gWZ_ck1GWQfPO9Z51KnvbbtuHjBDIC1UD5CL0PRWZR_WsFJcJG3FWnB36r4jVGGzCj8RLKlfOVht4DXl7cGEPBzBgwGWRGRhaEN7Z9TLrEpOEZQ" alt="Maya Lin" class="w-9 h-9 rounded-full object-cover border border-border shrink-0" data-stitch-original-src="3112672f4a54472f===../../images/avatar_learner.jpg">
+        <div class="sidebar-label flex flex-col min-w-0">
+          <span class="font-label text-label-lg text-on-surface truncate">Maya Lin</span>
+          <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">Est. 6.5 → Goal 7.5</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
+
+      <!-- Top Greeting & Goal Header -->
+      <section class="flex flex-col gap-lg">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md tabular-nums shrink-0">
+                <span data-design-text-token="label-md">Est. Band 6.5</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface-secondary tabular-nums">
+                Target Band 7.5 · IELTS Academic in 24 days
+              </span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-on-surface text-balance">
+              Good morning, Maya
+            </h1>
+            <p class="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
+              Pick how much time you have right now, and BandUp will adapt your next focused step.
+            </p>
+          </div>
+
+          <button id="desktop-coach-toggle" data-component-id="button-ai" data-component-type="button" data-component-variant="tertiary" type="button" aria-expanded="true" class="hidden lg:inline-flex items-center gap-sm px-lg py-sm rounded bg-ai-container text-on-ai-container font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-lg">AI Coach</span>
+          </button>
+        </div>
+
+        <!-- Study Time Selector (5, 15, 30, 60 min) -->
+        <div class="flex flex-wrap items-center gap-md">
+          <span class="font-label text-label-md text-on-surface-secondary">Available time:</span>
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="shrink-0">
+            <div role="tablist" aria-label="Study time selector" class="inline-flex items-center gap-xs p-xs rounded-md bg-surface border border-border">
+              <button role="tab" type="button" data-duration="5" aria-selected="false" tabindex="-1" class="duration-tab shrink-0 px-md py-sm rounded-sm font-label text-label-lg text-on-surface-secondary hover:text-on-surface transition-colors duration-state-change ease-state-change tabular-nums">
+                <span data-design-text-token="label-lg">5 min</span>
+              </button>
+              <button role="tab" type="button" data-duration="15" aria-selected="true" tabindex="0" class="duration-tab shrink-0 px-md py-sm rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change tabular-nums">
+                <span data-design-text-token="label-lg">15 min</span>
+              </button>
+              <button role="tab" type="button" data-duration="30" aria-selected="false" tabindex="-1" class="duration-tab shrink-0 px-md py-sm rounded-sm font-label text-label-lg text-on-surface-secondary hover:text-on-surface transition-colors duration-state-change ease-state-change tabular-nums">
+                <span data-design-text-token="label-lg">30 min</span>
+              </button>
+              <button role="tab" type="button" data-duration="60" aria-selected="false" tabindex="-1" class="duration-tab shrink-0 px-md py-sm rounded-sm font-label text-label-lg text-on-surface-secondary hover:text-on-surface transition-colors duration-state-change ease-state-change tabular-nums">
+                <span data-design-text-token="label-lg">60 min</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bento Grid -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-xl items-stretch">
+
+        <!-- Hero Card: Today's Recommended Learning Session (spans 12 cols) -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="xl:col-span-12 bg-surface border border-border rounded-lg p-xl shadow-sm grid grid-cols-1 md:grid-cols-12 gap-xl items-center">
+          <div class="md:col-span-8 flex flex-col gap-lg">
+            <div class="flex flex-wrap items-center gap-sm">
+              <span data-component-id="badge-ai" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-md">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-md">Today&#39;s Recommended Session</span>
+              </span>
+              <span id="session-meta" class="font-label text-label-md text-on-surface-secondary tabular-nums">
+                Writing Studio · 15 min · +0.5 Est. Band impact
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-sm">
+              <h2 id="session-title" class="font-headline text-headline-md text-on-surface text-balance">
+                Task 2: Natural Concession &amp; Paragraph Transitions
+              </h2>
+              <p id="session-desc" class="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
+                Replace repetitive mechanical linkers (&#34;On the other hand&#34;) with concise concession clauses based on your recent urban transport essay.
+              </p>
+            </div>
+
+            <!-- Actionable Step Preview -->
+            <div id="session-steps" class="flex flex-wrap items-center gap-lg pt-xs">
+              <div class="flex items-center gap-sm">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">1</span>
+                <span class="font-body text-body-sm text-on-surface">Spot 3 mechanical linkers</span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">2</span>
+                <span class="font-body text-body-sm text-on-surface">Self-edit 2 topic sentences</span>
+              </div>
+            </div>
+
+            <footer class="flex flex-wrap items-center gap-md pt-sm">
+              <button id="start-learning-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+                <span id="start-learning-label" data-design-text-token="label-lg">Start 15-min Learning</span>
+              </button>
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-md rounded bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Preview Prompt</span>
+              </button>
+            </footer>
+          </div>
+
+          <div class="md:col-span-4 flex justify-center md:justify-end">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCPWJoay3ueB7mml8NHN0fZ6xDGY17-ctL9jt8HtvykVSXdTGMxKYIc8iyTSgKYDnhy0cbfASwd6YaeuqTVsQUHA2M-aAcHTVHJm2B5ET0nMhNTP9JYs2W258J2WKzVEpCCGXKfQQ2QHes7fXywGsDMhKL5_ULQLcPs8PVSxk3ptclVXSEiNimos_SYg3v45BBpu2eghMGJpAlzuU_3Dx0khyK0hkGX8I70-MbhIqbBeovOI7QwkHULsaI0JFis9r415J1n" alt="Adaptive writing session notebook illustration" class="w-full max-w-[280px] h-48 object-cover rounded-md border border-border" data-stitch-original-src="9c45911b7a5ae7b0===../../images/today_session_illustration.jpg">
+          </div>
+        </article>
+
+        <!-- Priority Skills Bento Card (6 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+          <header class="flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Priority Skills</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">
+                Focused on closing your Band 7.5 gap
+              </p>
+            </div>
+            <a href="#my-progress" class="font-label text-label-md text-primary hover:underline shrink-0">
+              Skill Tree
+            </a>
+          </header>
+
+          <div class="flex flex-col gap-lg">
+            <!-- Skill 1 -->
+            <div class="flex flex-col gap-sm p-md rounded-md bg-background border border-border">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">edit_note</span>
+                  <span class="font-title text-title-md text-on-surface">Writing · Coherence</span>
+                </div>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums shrink-0">
+                  Est. 6.0
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[72%] rounded-full bg-primary"></div>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-sm text-on-surface-secondary">Goal 7.5 · Highest band lever</span>
+                <a href="#writing-studio" class="font-label text-label-md text-primary hover:underline shrink-0">Drill now</a>
+              </div>
+            </div>
+
+            <!-- Skill 2 -->
+            <div class="flex flex-col gap-sm p-md rounded-md bg-background border border-border">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-ai-accent shrink-0" aria-hidden="true">mic</span>
+                  <span class="font-title text-title-md text-on-surface">Speaking · Lexical Range</span>
+                </div>
+                <span class="inline-flex items-center px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums shrink-0">
+                  Est. 6.5
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[82%] rounded-full bg-ai-accent"></div>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-sm text-on-surface-secondary">Goal 7.5 · Part 3 collocations</span>
+                <a href="#speaking-studio" class="font-label text-label-md text-primary hover:underline shrink-0">Practice</a>
+              </div>
+            </div>
+
+            <!-- Skill 3 -->
+            <div class="flex flex-col gap-sm p-md rounded-md bg-background border border-border">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-on-success-container shrink-0" aria-hidden="true">article</span>
+                  <span class="font-title text-title-md text-on-surface">Reading · Inference</span>
+                </div>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums shrink-0">
+                  Est. 7.0
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                <div class="h-full w-[90%] rounded-full bg-success"></div>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-sm text-on-surface-secondary">Goal 7.5 · True / False / Not Given</span>
+                <a href="#reading-studio" class="font-label text-label-md text-primary hover:underline shrink-0">Quick set</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Recurring Mistakes (Mistake DNA) Bento Card (6 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+          <header class="flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Recurring Mistakes</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-secondary">
+                Patterns detected across your last 5 sessions
+              </p>
+            </div>
+            <a href="#mistake-dna" class="font-label text-label-md text-primary hover:underline shrink-0">
+              Mistake DNA
+            </a>
+          </header>
+
+          <div class="flex flex-col gap-md">
+            <!-- Mistake 1 (Interactive progressive disclosure) -->
+            <div class="rounded-md border border-border bg-surface overflow-hidden">
+              <button type="button" class="mistake-toggle w-full p-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change" aria-expanded="true">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <div class="flex items-center gap-sm">
+                    <span class="font-label text-label-md text-on-warning-container bg-warning-container px-sm py-xs rounded-full tabular-nums">4x</span>
+                    <span class="font-title text-title-md text-on-surface truncate">Subject-Verb Agreement</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-secondary">Grammar · Collective &amp; uncountable nouns</span>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-on-surface-secondary shrink-0" aria-hidden="true">expand_less</span>
+              </button>
+              <div class="mistake-detail px-md pb-md pt-xs border-t border-border bg-background flex flex-col gap-sm">
+                <p class="font-body text-body-sm text-on-surface">
+                  Your draft: <span class="text-error line-through">&#34;Public transport systems requires...&#34;</span> → <span class="text-on-success-container font-medium">&#34;require&#34;</span>
+                </p>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-on-surface-secondary">Last seen: Yesterday</span>
+                  <button type="button" class="font-label text-label-md text-primary hover:underline">Fix 3 examples</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mistake 2 -->
+            <div class="rounded-md border border-border bg-surface overflow-hidden">
+              <button type="button" class="mistake-toggle w-full p-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change" aria-expanded="false">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <div class="flex items-center gap-sm">
+                    <span class="font-label text-label-md text-on-warning-container bg-warning-container px-sm py-xs rounded-full tabular-nums">3x</span>
+                    <span class="font-title text-title-md text-on-surface truncate">Overused Transition Phrases</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-secondary">Coherence · &#34;On the other hand&#34; in Task 2</span>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-on-surface-secondary shrink-0" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="mistake-detail hidden px-md pb-md pt-xs border-t border-border bg-background flex flex-col gap-sm">
+                <p class="font-body text-body-sm text-on-surface">
+                  Try replacing <span class="text-error line-through">&#34;On the other hand, cars...&#34;</span> with <span class="text-on-success-container font-medium">&#34;While private vehicles offer flexibility...&#34;</span>
+                </p>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-on-surface-secondary">Included in today&#39;s 15-min session</span>
+                  <button type="button" class="font-label text-label-md text-primary hover:underline">Open drill</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mistake 3 -->
+            <div class="rounded-md border border-border bg-surface overflow-hidden">
+              <button type="button" class="mistake-toggle w-full p-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change" aria-expanded="false">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <div class="flex items-center gap-sm">
+                    <span class="font-label text-label-md text-on-primary-container bg-primary-container px-sm py-xs rounded-full tabular-nums">3x</span>
+                    <span class="font-title text-title-md text-on-surface truncate">Short vs. Long Vowel Contrast</span>
+                  </div>
+                  <span class="font-body text-body-sm text-on-surface-secondary">Pronunciation · /ɪ/ vs /iː/ in Speaking Part 2</span>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-on-surface-secondary shrink-0" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="mistake-detail hidden px-md pb-md pt-xs border-t border-border bg-background flex flex-col gap-sm">
+                <p class="font-body text-body-sm text-on-surface">
+                  Detected in <span class="font-medium">&#34;live&#34;</span> vs <span class="font-medium">&#34;leave&#34;</span> during your 2-minute cue card response.
+                </p>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-on-surface-secondary">2-min shadowing exercise</span>
+                  <button type="button" class="font-label text-label-md text-primary hover:underline">Shadow audio</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </main>
+
+    <!-- Contextual Collapsible AI Coach Right Panel -->
+    <aside id="ai-coach-panel" aria-label="Contextual AI Coach" class="hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen bg-surface border-l border-border p-lg gap-lg">
+      <div class="flex flex-col gap-lg">
+        <!-- Coach Header -->
+        <div class="flex items-center justify-between gap-sm pb-md border-b border-border">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-on-surface">AI Coach</span>
+              <span class="font-label text-label-sm text-on-surface-secondary">Context: Today&#39;s Plan</span>
+            </div>
+          </div>
+          <button id="coach-close-btn" type="button" aria-label="Collapse AI Coach panel" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Contextual Insight Card -->
+        <div class="p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
+          <span class="font-label text-label-md text-on-ai-container">Why this session today?</span>
+          <p class="font-body text-body-sm text-on-surface text-pretty">
+            Your Reading and Listening are already near Band 7.0, but Writing Coherence dropped to 6.0 in your last two drafts. Fixing paragraph transitions gives you the fastest path to 7.5.
+          </p>
+        </div>
+
+        <!-- Quick Contextual Actions -->
+        <div class="flex flex-col gap-sm">
+          <span class="font-label text-label-md text-on-surface-secondary">Quick adjustments</span>
+          <button type="button" class="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change flex items-center justify-between gap-sm">
+            <span class="font-body text-body-sm text-on-surface">Swap to Speaking Part 2 instead</span>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">swap_horiz</span>
+          </button>
+          <button type="button" class="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change flex items-center justify-between gap-sm">
+            <span class="font-body text-body-sm text-on-surface">Explain my 4 agreement errors</span>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contextual Prompt Input -->
+      <form class="flex flex-col gap-sm pt-md border-t border-border" onsubmit="return false;">
+        <label for="coach-input" class="font-label text-label-sm text-on-surface-secondary">Ask about today&#39;s plan</label>
+        <div class="flex items-center gap-xs">
+          <input id="coach-input" type="text" placeholder="e.g., Why is Coherence 6.0?" class="flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:ring-1 focus:ring-primary">
+          <button type="submit" aria-label="Send question to AI Coach" class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 transition-opacity duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+          </button>
+        </div>
+      </form>
+    </aside>
+
+  </div>
+
+  <script>
+    (function () {
+      var sessionPresets = {
+        "5": {
+          meta: "Knowledge Hub · 5 min · Quick micro-drill",
+          title: "Fix 4 Subject-Verb Agreement Patterns",
+          desc: "Rapidly self-correct 4 sentences pulled from your recent Task 2 essay before your commute.",
+          steps: ["1. Spot collective noun traps", "2. Lock in 4 quick rewrites"],
+          cta: "Start 5-min Learning"
+        },
+        "15": {
+          meta: "Writing Studio · 15 min · +0.5 Est. Band impact",
+          title: "Task 2: Natural Concession & Paragraph Transitions",
+          desc: "Replace repetitive mechanical linkers (\"On the other hand\") with concise concession clauses based on your recent urban transport essay.",
+          steps: ["1. Spot 3 mechanical linkers", "2. Self-edit 2 topic sentences"],
+          cta: "Start 15-min Learning"
+        },
+        "30": {
+          meta: "Writing + Speaking · 30 min · +0.5 Est. Band impact",
+          title: "Task 2 Paragraph Rewrite & Part 3 Follow-Up",
+          desc: "Refine your body paragraph cohesion, then defend your argument aloud with the AI Speaking Examiner.",
+          steps: ["1. Revise 2 body paragraphs", "2. Answer 3 Part 3 follow-ups"],
+          cta: "Start 30-min Learning"
+        },
+        "60": {
+          meta: "Exam Center · 60 min · Full diagnostic block",
+          title: "Timed Writing Task 1 + Task 2 Simulation",
+          desc: "Complete a full 60-minute Academic Writing block with progressive AI feedback and Mistake DNA tagging.",
+          steps: ["1. Task 1 chart (20 min)", "2. Task 2 essay + review (40 min)"],
+          cta: "Start 60-min Learning"
+        }
+      };
+
+      var tabs = document.querySelectorAll(".duration-tab");
+      var metaEl = document.getElementById("session-meta");
+      var titleEl = document.getElementById("session-title");
+      var descEl = document.getElementById("session-desc");
+      var stepsEl = document.getElementById("session-steps");
+      var ctaEl = document.getElementById("start-learning-label");
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var dur = tab.getAttribute("data-duration");
+          var preset = sessionPresets[dur];
+          if (!preset) return;
+
+          tabs.forEach(function (t) {
+            t.setAttribute("aria-selected", "false");
+            t.setAttribute("tabindex", "-1");
+            t.classList.remove("bg-primary-container", "text-on-primary-container");
+            t.classList.add("text-on-surface-secondary");
+          });
+          tab.setAttribute("aria-selected", "true");
+          tab.setAttribute("tabindex", "0");
+          tab.classList.add("bg-primary-container", "text-on-primary-container");
+          tab.classList.remove("text-on-surface-secondary");
+
+          metaEl.textContent = preset.meta;
+          titleEl.textContent = preset.title;
+          descEl.textContent = preset.desc;
+          ctaEl.textContent = preset.cta;
+
+          stepsEl.innerHTML = preset.steps.map(function (step, idx) {
+            var num = step.split(".")[0];
+            var text = step.slice(num.length + 2);
+            return '<div class="flex items-center gap-sm">' +
+              '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">' + num + '</span>' +
+              '<span class="font-body text-body-sm text-on-surface">' + text + '</span>' +
+              '</div>';
+          }).join("");
+        });
+      });
+
+      // Progressive disclosure for Recurring Mistakes
+      document.querySelectorAll(".mistake-toggle").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var expanded = btn.getAttribute("aria-expanded") === "true";
+          var detail = btn.parentElement.querySelector(".mistake-detail");
+          var icon = btn.querySelector(".material-symbols-outlined");
+          btn.setAttribute("aria-expanded", expanded ? "false" : "true");
+          if (detail) detail.classList.toggle("hidden", expanded);
+          if (icon) icon.textContent = expanded ? "expand_more" : "expand_less";
+        });
+      });
+
+      // Collapsible Left Sidebar
+      var sidebar = document.getElementById("left-sidebar");
+      var collapseBtn = document.getElementById("sidebar-collapse-btn");
+      if (sidebar && collapseBtn) {
+        collapseBtn.addEventListener("click", function () {
+          var isExpanded = collapseBtn.getAttribute("aria-expanded") === "true";
+          collapseBtn.setAttribute("aria-expanded", isExpanded ? "false" : "true");
+          sidebar.classList.toggle("w-[248px]", !isExpanded);
+          sidebar.classList.toggle("w-[76px]", isExpanded);
+          sidebar.querySelectorAll(".sidebar-label").forEach(function (el) {
+            el.classList.toggle("hidden", isExpanded);
+          });
+        });
+      }
+
+      // Collapsible AI Coach Panel
+      var coachPanel = document.getElementById("ai-coach-panel");
+      var desktopCoachToggle = document.getElementById("desktop-coach-toggle");
+      var coachCloseBtn = document.getElementById("coach-close-btn");
+
+      function toggleCoach() {
+        if (!coachPanel) return;
+        var isHidden = coachPanel.classList.contains("lg:hidden");
+        coachPanel.classList.toggle("lg:hidden", !isHidden);
+        coachPanel.classList.toggle("lg:flex", isHidden);
+        if (desktopCoachToggle) {
+          desktopCoachToggle.setAttribute("aria-expanded", isHidden ? "true" : "false");
+        }
+      }
+
+      if (desktopCoachToggle) desktopCoachToggle.addEventListener("click", toggleCoach);
+      if (coachCloseBtn) coachCloseBtn.addEventListener("click", toggleCoach);
+    })();
+  </script>
+
+
+</body></html>

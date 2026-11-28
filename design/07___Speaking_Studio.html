@@ -1,0 +1,323 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>07 — Speaking Studio — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Studio Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-xl py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#ai-studio" aria-label="Back to AI Studio" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-headline text-title-md text-on-surface truncate">Speaking Studio</h1>
+          <span class="font-label text-label-sm text-on-surface-secondary truncate">Part 2 &amp; Part 3 · Urban Living</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Guided Practice vs Exam Simulation -->
+      <div class="flex flex-wrap items-center gap-md shrink-0">
+        <div role="tablist" aria-label="Speaking mode" class="inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border">
+          <button type="button" role="tab" data-mode="guided" aria-selected="true" class="mode-tab px-md py-xs rounded-sm bg-surface text-primary shadow-sm font-label text-label-md">
+            Guided Practice
+          </button>
+          <button type="button" role="tab" data-mode="exam" aria-selected="false" class="mode-tab px-md py-xs rounded-sm text-on-surface hover:text-primary font-label text-label-md">
+            Exam Simulation
+          </button>
+        </div>
+
+        <button type="button" class="px-lg py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0">
+          End Session
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Zone Voice Environment -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-w-0">
+
+      <!-- LEFT/CENTER: AI Examiner Stage & Recording Controls (7 cols) -->
+      <section class="lg:col-span-7 p-lg md:p-2xl flex flex-col justify-between gap-xl">
+
+        <!-- Examiner + Current Question Card -->
+        <div class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-xl">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAEiF_09AzFn7DuZFXxqsn8j3V0Ob9fT4NJcSEwVX2bdQslodiII6bUc0zb8ZHEPGnBLszWKX2hxCsJWHipqykzHkqE_ZK0QgT0GElrBcNi3PqFYxvSjkbFTRb4bimGba5AbhnVzvX59NF87M8zAzYI5aYMI7mqbbdffXz3HLKHmhrZRW4LafwUU41gydKnpdewIEPB5ePwUT7HHKms9rqIM2PUAYR2Cxg_Ldfth9J6fzD_5J6sl6y9Ug" alt="AI Speaking Examiner" class="w-14 h-14 rounded-full object-cover border border-border shrink-0" data-stitch-original-src="5b7f555d35e1c7ed===../../images/examiner_avatar.jpg">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface">Oliver · AI Examiner</span>
+                <span class="font-label text-label-sm text-on-surface-secondary">Listening to your response</span>
+              </div>
+            </div>
+
+            <div class="inline-flex items-center gap-xs px-md py-sm rounded-full bg-primary-container text-on-primary-container font-label text-label-md tabular-nums shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+              <span id="speaking-timer">01:18 / 02:00</span>
+            </div>
+          </div>
+
+          <!-- Part 2 Cue Card Prompt -->
+          <div class="p-lg rounded-md bg-background border border-border flex flex-col gap-sm">
+            <span class="font-label text-label-md text-primary">Part 2 Cue Card</span>
+            <h2 class="font-headline text-headline-md text-on-surface text-balance">
+              Describe a public place in your city that you enjoy visiting.
+            </h2>
+            <ul class="font-body text-body-sm text-on-surface-secondary flex flex-col gap-xs pt-xs">
+              <li>• Where it is and what it looks like</li>
+              <li>• How often you go there and what you do</li>
+              <li>• Why this place feels important to local residents</li>
+            </ul>
+          </div>
+
+          <!-- Audio Waveform Visualizer -->
+          <div class="p-lg rounded-md bg-surface-subtle border border-border flex flex-col gap-md items-center">
+            <div class="flex items-center justify-center gap-xs h-12" aria-hidden="true">
+              <span class="w-1.5 h-4 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-8 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-11 rounded-full bg-ai-accent"></span>
+              <span class="w-1.5 h-6 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-10 rounded-full bg-ai-accent"></span>
+              <span class="w-1.5 h-12 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-7 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-9 rounded-full bg-ai-accent"></span>
+              <span class="w-1.5 h-5 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-10 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-6 rounded-full bg-ai-accent"></span>
+              <span class="w-1.5 h-8 rounded-full bg-primary"></span>
+              <span class="w-1.5 h-4 rounded-full bg-primary"></span>
+            </div>
+            <span id="mic-status" class="font-label text-label-md text-on-surface">
+              Microphone active · Speak naturally
+            </span>
+          </div>
+
+          <!-- Recording Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-md">
+            <button id="mic-toggle-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-sm px-xl py-md rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change ease-state-change">
+              <span id="mic-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">pause</span>
+              <span id="mic-label" data-design-text-token="label-lg">Pause Recording</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center gap-sm px-lg py-md rounded-full bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">skip_next</span>
+              <span>Next Question</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guided Practice Hint Strip (Hidden in Exam Simulation mode) -->
+        <div id="guided-hint-strip" class="p-lg rounded-lg bg-ai-container border border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+          <div class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[20px] text-on-ai-container shrink-0" aria-hidden="true">auto_awesome</span>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-on-ai-container">Guided Practice Cue</span>
+              <p class="font-body text-body-sm text-on-surface">
+                You have 42 seconds left—wrap up with why the park matters to the community. Try using &#34;shared green space&#34;.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT PANEL: Real-Time Transcript & Conversation History (5 cols) -->
+      <aside class="lg:col-span-5 bg-surface border-t lg:border-t-0 lg:border-l border-border p-lg md:p-xl flex flex-col gap-lg">
+        <div class="flex items-center justify-between gap-sm pb-md border-b border-border">
+          <div class="flex flex-col">
+            <h2 class="font-title text-title-lg text-on-surface">Live Transcript</h2>
+            <span class="font-label text-label-sm text-on-surface-secondary">Real-time speech &amp; inline notes</span>
+          </div>
+          <span class="px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            132 wpm · Clear pace
+          </span>
+        </div>
+
+        <!-- Conversation History -->
+        <div class="flex flex-col gap-md">
+          <!-- Examiner Turn -->
+          <div class="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-primary">Examiner (Oliver)</span>
+              <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">00:00</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">
+              Now I&#39;d like you to describe a public place in your city that you enjoy visiting. You have up to two minutes.
+            </p>
+          </div>
+
+          <!-- Learner Turn (Live) -->
+          <div class="p-md rounded-md bg-primary-container border border-border flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-on-primary-container">You (Maya)</span>
+              <span class="font-label text-label-sm text-on-primary-container tabular-nums">00:08 · Live</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface text-pretty leading-relaxed">
+              &#34;I&#39;d like to talk about Riverside Park, which is just ten minutes from where I <span class="underline decoration-warning decoration-2">live</span>. It&#39;s a peaceful waterfront promenade lined with old trees and small cafes. I usually go there on Sunday mornings to read and unwind after a busy week...&#34;
+            </p>
+            <div class="flex flex-wrap gap-xs pt-xs">
+              <span class="px-sm py-xs rounded-full bg-surface font-label text-label-sm text-on-success-container">
+                + &#34;waterfront promenade&#34;
+              </span>
+              <span class="px-sm py-xs rounded-full bg-warning-container font-label text-label-sm text-on-warning-container">
+                Check /ɪ/ vowel in &#34;live&#34;
+              </span>
+            </div>
+          </div>
+
+          <!-- Earlier Part 1 Turn -->
+          <div class="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-on-surface-secondary">Earlier · Part 1</span>
+              <span class="font-label text-label-sm text-on-surface-secondary">3 turns saved</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-secondary">
+              &#34;Do you prefer studying in libraries or cafes?&#34; — Answered in 34s with strong lexical variety.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var modeTabs = document.querySelectorAll(".mode-tab");
+      var hintStrip = document.getElementById("guided-hint-strip");
+
+      modeTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var mode = tab.getAttribute("data-mode");
+          modeTabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute("aria-selected", active ? "true" : "false");
+            t.classList.toggle("bg-surface", active);
+            t.classList.toggle("text-primary", active);
+            t.classList.toggle("shadow-sm", active);
+            t.classList.toggle("text-on-surface-secondary", !active);
+          });
+          if (hintStrip) {
+            hintStrip.classList.toggle("hidden", mode === "exam");
+          }
+        });
+      });
+
+      var micBtn = document.getElementById("mic-toggle-btn");
+      var micIcon = document.getElementById("mic-icon");
+      var micLabel = document.getElementById("mic-label");
+      var micStatus = document.getElementById("mic-status");
+      var recording = true;
+
+      if (micBtn) {
+        micBtn.addEventListener("click", function () {
+          recording = !recording;
+          micIcon.textContent = recording ? "pause" : "mic";
+          micLabel.textContent = recording ? "Pause Recording" : "Resume Recording";
+          micStatus.textContent = recording ? "Microphone active · Speak naturally" : "Recording paused";
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

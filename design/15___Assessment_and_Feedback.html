@@ -1,0 +1,274 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>15 — Assessment and Feedback — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#exam-center" aria-label="Back to Exam Center" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-headline text-title-md text-on-surface truncate">Assessment &amp; Feedback</h1>
+          <span class="font-label text-label-sm text-on-surface-secondary truncate">Writing Task 2 · Urban Transport Essay</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-md shrink-0">
+        <button type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-subtle shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+          <span>Retry Exercise</span>
+        </button>
+        <button type="button" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0">
+          Start Cohesion Drill
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Assessment Workspace -->
+    <main class="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col gap-xl">
+
+      <!-- Overall Estimated Band & Criterion Breakdown -->
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-xl">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-md pb-lg border-b border-border">
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface-secondary">Estimated Practice Score (Non-official)</span>
+            <div class="flex items-baseline gap-md">
+              <span class="font-display text-display-md text-primary tabular-nums">Est. Band 6.5</span>
+              <span class="font-body text-body-md text-on-surface-secondary">Target: Band 7.5</span>
+            </div>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-secondary max-w-md text-pretty">
+            Your argument structure is clear and well-supported. Resolving two agreement slips and diversifying paragraph linkers will move this draft to Band 7.0+.
+          </p>
+        </div>
+
+        <!-- 4 IELTS Criteria Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-md">
+          <button type="button" data-crit="tr" class="crit-card text-left p-md rounded-md border border-border bg-background hover:border-primary flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-secondary">Task Response</span>
+            <span class="font-headline text-headline-md text-on-success-container tabular-nums">7.0</span>
+          </button>
+          <button type="button" data-crit="cc" class="crit-card text-left p-md rounded-md border-2 border-primary bg-primary-container flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-primary-container">Coherence &amp; Cohesion</span>
+            <span class="font-headline text-headline-md text-on-primary-container tabular-nums">6.0</span>
+          </button>
+          <button type="button" data-crit="lr" class="crit-card text-left p-md rounded-md border border-border bg-background hover:border-primary flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-secondary">Lexical Resource</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">6.5</span>
+          </button>
+          <button type="button" data-crit="gra" class="crit-card text-left p-md rounded-md border border-border bg-background hover:border-primary flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-secondary">Grammar &amp; Accuracy</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">6.5</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Highlighted Evidence & Personalized Explanations -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+
+        <!-- Left: Submission with Highlighted Evidence (7 cols) -->
+        <article class="lg:col-span-7 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-lg text-on-surface">Highlighted Evidence</h2>
+            <span class="font-label text-label-sm text-on-surface-secondary">Your submitted draft</span>
+          </div>
+
+          <div class="flex flex-col gap-md font-body text-body-md text-on-surface leading-relaxed">
+            <p>
+              As urban populations continue to expand, city planners face growing pressure to ease traffic congestion. I strongly agree that public funding should prioritize rail and bus networks rather than widening existing highways.
+            </p>
+            <p>
+              <span class="px-xs rounded bg-warning-container">Public transport systems requires</span> substantial initial investment, yet they move far more commuters per square meter than private vehicles. Expanding multi-lane roads often triggers <span class="px-xs rounded bg-success-container">induced demand</span>, meaning newly added lanes fill up again within a few years.
+            </p>
+            <p>
+              <span class="px-xs rounded bg-primary-container">On the other hand,</span> rural communities without dense transit corridors still rely on well-maintained roads for essential deliveries.
+            </p>
+          </div>
+        </article>
+
+        <!-- Right: Personalized Explanations & Improvement Suggestions (5 cols) -->
+        <aside class="lg:col-span-5 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <h2 id="crit-panel-title" class="font-title text-title-lg text-on-surface">Coherence &amp; Cohesion (6.0)</h2>
+          </div>
+
+          <div id="crit-explanation" class="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface">Why this score?</span>
+            <p class="font-body text-body-sm text-on-surface-secondary text-pretty">
+              Your paragraphing is logical, but starting Paragraph 3 with &#34;On the other hand&#34; feels mechanical and mirrors patterns from your previous two essays.
+            </p>
+          </div>
+
+          <div id="crit-suggestion" class="p-md rounded-md bg-ai-container border border-border flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-ai-container">How to improve to 7.0+</span>
+            <p class="font-body text-body-sm text-on-surface text-pretty">
+              Use a concession clause (&#34;While urban areas benefit from rail...&#34;) or &#34;Admittedly,&#34; to link your counterpoint smoothly to Paragraph 2.
+            </p>
+          </div>
+
+          <button type="button" class="w-full py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95">
+            Retry Exercise
+          </button>
+        </aside>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var details = {
+        tr: {
+          title: "Task Response (7.0)",
+          why: "You take a clear position in the introduction and support both arguments with relevant urban transport examples.",
+          how: "Add one brief sentence in the conclusion summarizing why rural road maintenance remains secondary."
+        },
+        cc: {
+          title: "Coherence & Cohesion (6.0)",
+          why: "Your paragraphing is logical, but starting Paragraph 3 with \"On the other hand\" feels mechanical and mirrors patterns from your previous two essays.",
+          how: "Use a concession clause (\"While urban areas benefit from rail...\") or \"Admittedly,\" to link your counterpoint smoothly to Paragraph 2."
+        },
+        lr: {
+          title: "Lexical Resource (6.5)",
+          why: "Strong domain terms like \"induced demand\" and \"dense transit corridors\" raise precision.",
+          how: "Swap \"growing pressure\" for a sharper collocation such as \"mounting pressure\" or \"acute congestion\"."
+        },
+        gra: {
+          title: "Grammar & Accuracy (6.5)",
+          why: "Good mix of complex clauses, held back by a subject-verb agreement slip in \"systems requires\".",
+          how: "Proofread plural noun phrases before submitting—run the 5-minute Agreement drill in Mistake DNA."
+        }
+      };
+
+      var titleEl = document.getElementById("crit-panel-title");
+      var whyEl = document.querySelector("#crit-explanation p");
+      var howEl = document.querySelector("#crit-suggestion p");
+
+      document.querySelectorAll(".crit-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          var key = card.getAttribute("data-crit");
+          var d = details[key];
+          if (!d) return;
+
+          document.querySelectorAll(".crit-card").forEach(function (c) {
+            c.classList.remove("border-2", "border-primary", "bg-primary-container");
+            c.classList.add("border", "border-border", "bg-background");
+          });
+          card.classList.remove("border", "border-border", "bg-background");
+          card.classList.add("border-2", "border-primary", "bg-primary-container");
+
+          if (titleEl) titleEl.textContent = d.title;
+          if (whyEl) whyEl.textContent = d.why;
+          if (howEl) howEl.textContent = d.how;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

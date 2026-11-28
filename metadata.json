@@ -1,0 +1,6 @@
+{
+  "name": "BandUp AI — IELTS Studio",
+  "description": "Adaptive IELTS preparation workspace with AI Coaching, Writing, Speaking, Reading, and Listening Studios, Mistake DNA, and Spaced Repetition.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

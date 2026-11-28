@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>14 — Learning Session — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Distraction-Free Guided Session Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#today" aria-label="Exit learning session" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline text-title-md text-on-surface truncate">Concession Clauses &amp; Paragraph Flow</span>
+          <span class="font-label text-label-sm text-on-surface-secondary tabular-nums">Activity 2 of 4 · 15-min session</span>
+        </div>
+      </div>
+
+      <button id="session-hint-btn" type="button" class="inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md hover:opacity-90 shrink-0">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lightbulb</span>
+        <span>Hint</span>
+      </button>
+    </header>
+
+    <!-- Main Centered Single-Activity Workspace -->
+    <main class="flex-1 w-full max-w-3xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl">
+
+      <!-- Segmented Session Progress -->
+      <div class="grid grid-cols-4 gap-sm" aria-label="Session progress">
+        <div class="h-2 rounded-full bg-primary"></div>
+        <div class="h-2 rounded-full bg-primary"></div>
+        <div class="h-2 rounded-full bg-border"></div>
+        <div class="h-2 rounded-full bg-border"></div>
+      </div>
+
+      <!-- Single Focused Activity Card -->
+      <section class="bg-surface border border-border rounded-lg p-xl md:p-2xl shadow-sm flex flex-col gap-xl">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <span class="px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
+            Guided Self-Correction
+          </span>
+          <span class="font-label text-label-sm text-on-surface-secondary">Coherence &amp; Cohesion</span>
+        </div>
+
+        <div class="flex flex-col gap-md">
+          <h1 class="font-headline text-headline-md text-on-surface text-balance">
+            Rewrite this transition without using &#34;On the other hand&#34;
+          </h1>
+          <div class="p-lg rounded-md bg-background border border-border">
+            <p class="font-body text-body-lg text-on-surface text-pretty">
+              &#34;<span class="underline decoration-warning decoration-2">On the other hand,</span> rural communities without dense transit corridors still rely on well-maintained roads.&#34;
+            </p>
+          </div>
+        </div>
+
+        <!-- Progressive Hint Box -->
+        <div id="session-hint-box" class="hidden p-md rounded-md bg-ai-container border border-border flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[18px] text-on-ai-container shrink-0" aria-hidden="true">auto_awesome</span>
+          <p class="font-body text-body-sm text-on-ai-container">
+            Try opening with &#34;Admittedly,&#34; or linking the previous idea with a subordinate &#34;While...&#34; clause.
+          </p>
+        </div>
+
+        <!-- Learner Self-Correction Input -->
+        <div class="flex flex-col gap-sm">
+          <label for="revision-input" class="font-label text-label-md text-on-surface">Your revision</label>
+          <textarea id="revision-input" rows="3" class="w-full rounded-md border border-border bg-background p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">Admittedly, rural communities without dense transit corridors still rely on well-maintained roads.</textarea>
+        </div>
+
+        <!-- Immediate Feedback Banner -->
+        <div id="session-feedback" class="p-md rounded-md bg-success-container border border-border flex items-start gap-md">
+          <span class="material-symbols-outlined text-[20px] text-on-success-container shrink-0" aria-hidden="true">check_circle</span>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-success-container">Natural concession achieved</span>
+            <p class="font-body text-body-sm text-on-surface">
+              &#34;Admittedly&#34; signals a nuanced counterpoint without sounding mechanical. Ready for Activity 3.
+            </p>
+          </div>
+        </div>
+
+        <!-- Clear Next-Step Footer -->
+        <footer class="flex flex-wrap items-center justify-between gap-md pt-lg border-t border-border">
+          <button id="check-revision-btn" type="button" class="px-lg py-md rounded bg-surface border border-border text-on-surface font-label text-label-lg hover:bg-surface-subtle shrink-0">
+            Check My Revision
+          </button>
+          <button type="button" class="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0">
+            <span>Continue to Step 3</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </footer>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var hintBtn = document.getElementById("session-hint-btn");
+      var hintBox = document.getElementById("session-hint-box");
+      if (hintBtn && hintBox) {
+        hintBtn.addEventListener("click", function () {
+          hintBox.classList.toggle("hidden");
+        });
+      }
+
+      var checkBtn = document.getElementById("check-revision-btn");
+      var revInput = document.getElementById("revision-input");
+      var feedback = document.getElementById("session-feedback");
+      if (checkBtn && revInput && feedback) {
+        checkBtn.addEventListener("click", function () {
+          feedback.classList.remove("hidden");
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

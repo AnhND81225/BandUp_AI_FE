@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>08 — Reading Studio — BandUp AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="56ca24ae6c273828===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#1D00A5',
+        'ai-accent': '#8B5CF6',
+        'on-ai-accent': '#0F0F0F',
+        'ai-container': '#F5F3FF',
+        'on-ai-container': '#3C0091',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-secondary': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-slide': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Studio Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-xl py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <a href="#learning-hub" aria-label="Back to Learning Hub" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-sm">
+            <h1 class="font-headline text-title-md text-on-surface truncate">Reading Studio · Passage 2</h1>
+            <span class="hidden sm:inline-flex items-center px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Band 7.0+</span>
+          </div>
+          <span class="font-label text-label-sm text-on-surface-secondary truncate">Click highlighted words for definitions &amp; evidence</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-md shrink-0">
+        <div class="inline-flex items-center gap-xs px-md py-sm rounded bg-surface-subtle border border-border font-label text-label-md text-on-surface tabular-nums">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-secondary" aria-hidden="true">timer</span>
+          <span>18:40</span>
+        </div>
+        <button id="check-reading-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change ease-state-change shrink-0">
+          <span data-design-text-token="label-lg">Check Answers</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Split-Screen Reading Workspace -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-w-0">
+
+      <!-- LEFT PANE: Reading Passage with Vocab Highlights, Popover & Evidence (7 cols) -->
+      <section class="lg:col-span-7 bg-surface border-b lg:border-b-0 lg:border-r border-border p-lg md:p-2xl flex flex-col gap-xl relative">
+        <div class="max-w-prose flex flex-col gap-lg">
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-primary">Academic Reading · Urban Engineering</span>
+            <h2 class="font-headline text-headline-lg text-on-surface text-balance">
+              The Architecture of Urban Microgrids
+            </h2>
+          </div>
+
+          <!-- Paragraph A -->
+          <div class="flex gap-md items-start">
+            <span class="font-label text-label-md text-on-primary-container bg-primary-container w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0">A</span>
+            <p class="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
+              For over a century, metropolitan electricity relied on distant power stations feeding sprawling transmission lines. While centralized grids achieved economies of scale, extreme weather increasingly exposes their fragility. Localized microgrids offer a resilient alternative by generating and storing energy close to where it is consumed, helping cities
+              <button type="button" class="vocab-trigger px-xs rounded bg-ai-container text-on-ai-container font-medium underline decoration-ai-accent decoration-2" data-word="mitigate" data-phonetic="/ˈmɪt.ɪ.ɡeɪt/" data-def="To make something less severe, harmful, or painful." data-collocation="mitigate risks / mitigate outages">mitigate</button>
+              widespread blackouts.
+            </p>
+          </div>
+
+          <!-- Paragraph B (Contains Q1 Evidence) -->
+          <div class="flex gap-md items-start">
+            <span class="font-label text-label-md text-on-primary-container bg-primary-container w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0">B</span>
+            <p class="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
+              Neighborhood solar microgrids allow surplus electricity to be shared locally during peak afternoon demand.
+              <span id="evidence-q1" class="transition-colors duration-state-change ease-state-change px-xs rounded bg-warning-container text-on-surface">
+                Although installation costs remain higher than standard grid hookups, municipal subsidies in three pilot cities reduced payback periods to under six years.
+              </span>
+              Critics nevertheless note that
+              <button type="button" class="vocab-trigger px-xs rounded bg-ai-container text-on-ai-container font-medium underline decoration-ai-accent decoration-2" data-word="intermittent" data-phonetic="/ˌɪn.təˈmɪt.ənt/" data-def="Occurring at irregular intervals; not continuous or steady." data-collocation="intermittent supply / intermittent renewable power">intermittent</button>
+              sunlight still requires battery reserves.
+            </p>
+          </div>
+
+          <!-- Paragraph C (Contains Q2 Evidence) -->
+          <div class="flex gap-md items-start">
+            <span class="font-label text-label-md text-on-primary-container bg-primary-container w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0">C</span>
+            <p class="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
+              <span id="evidence-q2" class="transition-colors duration-state-change ease-state-change px-xs rounded">
+                Beyond emergency backup, smart controllers balance household appliances automatically when wholesale tariffs spike.
+              </span>
+              Early adopters in Copenhagen reported a 14% drop in annual utility bills, though engineers caution that older apartment blocks require costly rewiring before joining a shared loop.
+            </p>
+          </div>
+        </div>
+
+        <!-- Contextual Dictionary Popover Card (Interactive) -->
+        <aside id="vocab-popover" aria-label="Contextual dictionary" class="max-w-md bg-surface border-2 border-ai-accent rounded-lg p-lg shadow-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-baseline gap-sm">
+              <span id="pop-word" class="font-headline text-title-lg text-on-surface">mitigate</span>
+              <span id="pop-phonetic" class="font-body text-body-sm text-on-surface-secondary">/ˈmɪt.ɪ.ɡeɪt/</span>
+            </div>
+            <button id="pop-close" type="button" aria-label="Close definition" class="text-on-surface-secondary hover:text-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <p id="pop-def" class="font-body text-body-sm text-on-surface">
+            To make something less severe, harmful, or painful.
+          </p>
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-border">
+            <span id="pop-collocation" class="font-label text-label-sm text-on-ai-container">Collocation: mitigate risks</span>
+            <button id="save-vocab-btn" type="button" class="px-md py-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm hover:opacity-90">
+              Save to Knowledge Hub
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- RIGHT PANE: Interactive Questions, Evidence & Paraphrasing (5 cols) -->
+      <aside class="lg:col-span-5 p-lg md:p-xl flex flex-col gap-lg">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-lg text-on-surface">Questions 1–2</h2>
+          <span class="font-label text-label-sm text-on-surface-secondary">True / False / Not Given &amp; MCQ</span>
+        </div>
+
+        <!-- Question 1 -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-md text-primary">Question 1 · T / F / NG</span>
+            <button type="button" class="evidence-btn font-label text-label-sm text-on-ai-container bg-ai-container px-sm py-xs rounded-full" data-target="evidence-q1">
+              Highlight Evidence
+            </button>
+          </div>
+          <p class="font-body text-body-md text-on-surface">
+            Pilot cities eliminated all upfront installation costs for solar microgrids.
+          </p>
+          <div class="grid grid-cols-3 gap-sm">
+            <button type="button" data-rq="1" class="rq-opt py-sm rounded border border-border bg-surface font-label text-label-md text-on-surface hover:border-primary">True</button>
+            <button type="button" data-rq="1" class="rq-opt py-sm rounded border-2 border-primary bg-primary-container font-label text-label-md text-on-primary-container">False</button>
+            <button type="button" data-rq="1" class="rq-opt py-sm rounded border border-border bg-surface font-label text-label-md text-on-surface hover:border-primary">Not Given</button>
+          </div>
+
+          <!-- Paraphrasing Explanation -->
+          <div class="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-ai-container">Paraphrasing Breakdown (Para B)</span>
+            <p class="font-body text-body-sm text-on-surface-secondary">
+              &#34;Eliminated all costs&#34; contradicts <span class="text-on-surface font-medium">&#34;installation costs remain higher... reduced payback periods&#34;</span>.
+            </p>
+          </div>
+        </article>
+
+        <!-- Question 2 -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-md text-primary">Question 2 · Multiple Choice</span>
+            <button type="button" class="evidence-btn font-label text-label-sm text-on-ai-container bg-ai-container px-sm py-xs rounded-full" data-target="evidence-q2">
+              Highlight Evidence
+            </button>
+          </div>
+          <p class="font-body text-body-md text-on-surface">
+            How do smart controllers help households outside of power outages?
+          </p>
+          <div class="flex flex-col gap-xs">
+            <button type="button" data-rq="2" class="rq-opt text-left p-md rounded border-2 border-primary bg-primary-container font-body text-body-sm text-on-surface">
+              A. They adjust appliance usage when electricity prices surge.
+            </button>
+            <button type="button" data-rq="2" class="rq-opt text-left p-md rounded border border-border bg-surface hover:border-primary font-body text-body-sm text-on-surface">
+              B. They rewire older apartment buildings automatically.
+            </button>
+            <button type="button" data-rq="2" class="rq-opt text-left p-md rounded border border-border bg-surface hover:border-primary font-body text-body-sm text-on-surface">
+              C. They replace municipal subsidies in Copenhagen.
+            </button>
+          </div>
+        </article>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var popover = document.getElementById("vocab-popover");
+      var popWord = document.getElementById("pop-word");
+      var popPhon = document.getElementById("pop-phonetic");
+      var popDef = document.getElementById("pop-def");
+      var popCol = document.getElementById("pop-collocation");
+      var saveBtn = document.getElementById("save-vocab-btn");
+
+      document.querySelectorAll(".vocab-trigger").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          popWord.textContent = btn.getAttribute("data-word");
+          popPhon.textContent = btn.getAttribute("data-phonetic");
+          popDef.textContent = btn.getAttribute("data-def");
+          popCol.textContent = "Collocation: " + btn.getAttribute("data-collocation");
+          saveBtn.textContent = "Save to Knowledge Hub";
+          popover.classList.remove("hidden");
+        });
+      });
+
+      var closeBtn = document.getElementById("pop-close");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", function () {
+          popover.classList.add("hidden");
+        });
+      }
+
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function () {
+          saveBtn.textContent = "Saved";
+        });
+      }
+
+      document.querySelectorAll(".evidence-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetId = btn.getAttribute("data-target");
+          ["evidence-q1", "evidence-q2"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) {
+              el.classList.toggle("bg-warning-container", id === targetId);
+            }
+          });
+        });
+      });
+
+      document.querySelectorAll(".rq-opt").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var q = btn.getAttribute("data-rq");
+          document.querySelectorAll('.rq-opt[data-rq="' + q + '"]').forEach(function (b) {
+            b.classList.remove("border-2", "border-primary", "bg-primary-container", "text-on-primary-container");
+            b.classList.add("border", "border-border", "bg-surface", "text-on-surface");
+          });
+          btn.classList.remove("border", "border-border", "bg-surface", "text-on-surface");
+          btn.classList.add("border-2", "border-primary", "bg-primary-container", "text-on-primary-container");
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

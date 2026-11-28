@@ -1,0 +1,76 @@
+using this architechture
+
+bandup-ai-frontend/
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── router/
+│   │   ├── providers/
+│   │   ├── config/
+│   │   └── App.tsx
+│   │
+│   ├── layouts/
+│   │   ├── AuthLayout.tsx
+│   │   ├── DashboardLayout.tsx
+│   │   ├── LearningLayout.tsx
+│   │   ├── ExamLayout.tsx
+│   │   └── AdminLayout.tsx
+│   │
+│   ├── features/
+│   │   ├── auth/
+│   │   ├── onboarding/
+│   │   ├── dashboard/
+│   │   ├── diagnostic/
+│   │   ├── learning/
+│   │   ├── writing/
+│   │   ├── speaking/
+│   │   ├── reading/
+│   │   ├── listening/
+│   │   ├── vocabulary/
+│   │   ├── grammar/
+│   │   ├── assessment/
+│   │   ├── mistakes/
+│   │   ├── skill-tree/
+│   │   ├── study-plan/
+│   │   ├── exam/
+│   │   ├── ai-coach/
+│   │   ├── subscription/
+│   │   ├── settings/
+│   │   └── admin/
+│   │
+│   ├── shared/
+│   │   ├── components/
+│   │   │   ├── ui/
+│   │   │   ├── feedback/
+│   │   │   ├── visualization/
+│   │   │   └── learning/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   │   ├── api/
+│   │   │   ├── auth/
+│   │   │   ├── audio/
+│   │   │   └── storage/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   └── constants/
+│   │
+│   ├── stores/
+│   ├── assets/
+│   ├── styles/
+│   ├── locales/
+│   │   ├── en.json
+│   │   └── vi.json
+│   └── main.tsx
+│
+├── tests/
+│   ├── integration/
+│   └── e2e/
+├── .storybook/
+├── .agents/skills/
+├── .github/workflows/
+├── AGENTS.md
+├── README.md
+├── .env.example
+├── vite.config.ts
+├── tsconfig.json
+└── package.json You can hotlink images from the html

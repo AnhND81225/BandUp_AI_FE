@@ -97,10 +97,9 @@ export function SkillTreeView() {
   const handleSaveOfficial = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = officialInput.trim();
-    updateProfile({
-      officialScore: trimmed || "None recorded",
-    });
-    setEditingOfficial(false);
+    // Account changes are saved by the versioned Settings form.
+    updateProfile({ officialScore: trimmed || "None recorded" });
+    navigate("settings");
   };
 
   return (

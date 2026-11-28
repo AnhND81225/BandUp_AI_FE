@@ -119,3 +119,12 @@ git diff --check
 ```
 
 Repository có unit tests cho logic Admin; kiểm tra UI dưới đây vẫn cần chạy trên trình duyệt. Với thay đổi UI, kiểm tra thêm trên trình duyệt: điều hướng bằng bàn phím, bố cục mobile, bản nháp sau reload, đáp án trống/sai/đúng và trạng thái lỗi khi AI chưa được cấu hình.
+
+
+## Java backend integration branch
+
+The `codex/backend-integration` branch uses Keycloak/BFF authentication and server-owned profile/preferences from BandUp_AI_BE. Use `npm ci --ignore-scripts`, `npm run lint`, `npm run build`, `npm run test:admin` and `npm run test:api`. npm package-lock.json is authoritative for this branch; the pre-existing Bun v2 lockfile is not consumed by CI.
+
+The FE server streams `/api/v1/*`, `/oauth2/*`, and `/login/*` to `BANDUP_GATEWAY_URL` (default local port 8080). It does not load an env file or receive AI provider keys. The four legacy `/api/ai/*` routes return 410 and the Gemini dependency is removed. Onboarding and Settings persist to the authenticated account; unimplemented learning screens retain their design with an explicit preview notice.
+
+For isolated end-to-end verification, keep both checkouts adjacent and run `python3 scripts/local-check.py --frontend` from the BE repo. That starts only a disposable test stack and shuts it down afterward. Normal persistent usage requires operator-supplied backend runtime configuration and matching public callback origin; do not put provider credentials in FE or Vite variables.

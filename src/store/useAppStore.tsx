@@ -1,4 +1,6 @@
 import { useSavedDraft } from "../hooks/useSavedDraft";
+import { api } from "../services/api";
+import { displayProfile, preferenceBody, type Preferences } from "../services/profile";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   DEFAULT_CRITERIA_DETAILS,
@@ -30,6 +32,9 @@ interface AppContextValue {
   navigate: (route: AppRoute) => void;
   profile: LearnerProfile;
   updateProfile: (patch: Partial<LearnerProfile>) => void;
+  saveProfile: (patch?: Partial<LearnerProfile>) => Promise<void>;
+  completeOnboarding: () => Promise<void>;
+  logout: () => Promise<void>;
   selectedDuration: StudyDuration;
   setSelectedDuration: (d: StudyDuration) => void;
   sidebarCollapsed: boolean;
@@ -87,14 +92,9 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
-  const [profile, setProfile] = useState<LearnerProfile>(() => {
-    try {
-      const saved = localStorage.getItem("bandup_profile");
-      return saved ? { ...DEFAULT_PROFILE, ...JSON.parse(saved) } : DEFAULT_PROFILE;
-    } catch {
-      return DEFAULT_PROFILE;
-    }
-  });
+  const [profile, setProfile] = useState<LearnerProfile>({ ...DEFAULT_PROFILE, name: "Learner", estimatedBand: "Not assessed", officialScore: "None recorded", examDate: "", daysUntilExam: 0, interests: [] });
+  const [savedPreferences, setSavedPreferences] = useState<Preferences | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const [selectedDuration, setSelectedDuration] = useState<StudyDuration>("15");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -128,15 +128,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateProfile = (patch: Partial<LearnerProfile>) => {
-    setProfile((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem("bandup_profile", JSON.stringify(next));
-      } catch {
-        // ignore storage quota
-      }
-      return next;
-    });
+    setProfile(prev => ({ ...prev, ...patch }));
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<Preferences>("/profile/me", { signal: controller.signal }).then(p => {
+      setSavedPreferences(p);
+      setProfile({ ...displayProfile(p), name: p.name || "Learner" });
+      const next = sessionStorage.getItem("bandup_return_hash");
+      sessionStorage.removeItem("bandup_return_hash");
+      if (!p.onboardingCompletedAt) window.location.hash = "#onboarding";
+      else if (next && VALID_ROUTES.includes(next.replace(/^#\/?/, "") as AppRoute)) window.location.hash = next;
+    }).catch(error => { if (!controller.signal.aborted) setProfileError(error instanceof Error ? error.message : "Unable to load profile."); });
+    return () => controller.abort();
+  }, []);
+
+  const saveProfile = async (patch: Partial<LearnerProfile> = {}) => {
+    if (!savedPreferences) throw new Error("Profile is not loaded.");
+    const next = await api<Preferences>("/profile/preferences", { method: "PATCH", body: JSON.stringify(preferenceBody({ ...profile, ...patch }, savedPreferences)) });
+    setSavedPreferences(next);
+    setProfile(displayProfile(next));
+  };
+  const completeOnboarding = async () => {
+    await saveProfile();
+    const next = await api<Preferences>("/profile/onboarding/complete", { method: "POST" });
+    setSavedPreferences(next);
+  };
+  const logout = async () => {
+    const csrf = await api<{token:string;headerName:string}>("/auth/csrf");
+    // Browser navigation follows the IdP logout redirect, unlike an API fetch.
+    const form = document.createElement("form");
+    form.method = "POST"; form.action = "/api/v1/auth/logout";
+    const input = document.createElement("input"); input.type = "hidden"; input.name = "_csrf"; input.value = csrf.token;
+    form.append(input); document.body.append(form); form.submit();
   };
 
   const saveFlashcard = (card: Omit<FlashcardItem, "id" | "interval">): boolean => {
@@ -217,6 +242,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  if (!savedPreferences) return <main className="p-xl" role="status">{profileError ?? "Loading your profile…"}{profileError ? <button type="button" onClick={() => window.location.reload()}>Retry</button> : null}</main>;
   return (
     <AppContext.Provider
       value={{
@@ -224,6 +250,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         navigate,
         profile,
         updateProfile,
+        saveProfile,
+        completeOnboarding,
+        logout,
         selectedDuration,
         setSelectedDuration,
         sidebarCollapsed,

@@ -5,6 +5,7 @@ export type AppRoute =
   | "learning-hub"
   | "ai-studio"
   | "writing-studio"
+  | "writing-task1"
   | "speaking-studio"
   | "reading-studio"
   | "listening-studio"

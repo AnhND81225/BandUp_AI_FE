@@ -1,31 +1,37 @@
 import { useEffect, useState } from "react";
-import {
-  DEFAULT_ESSAY_V1,
-  DEFAULT_ESSAY_V2,
-} from "../../data/mockCurriculum";
+import { DEFAULT_ESSAY_V1 } from "../../data/mockCurriculum";
+import { useSavedDraft } from "../../hooks/useSavedDraft";
+import { WRITING_TASKS, TASK1_TRANSPORT_DATA } from "../../data/writingTasks";
+import { WritingIssue } from "../../types/bandup";
 import { useAppStore } from "../../store/useAppStore";
-
-const BRAINSTORM_IDEAS = [
-  "+ Rail reduces peak-hour emissions per commuter",
-  "+ Wider roads induce more private car demand",
-  "+ Rural areas still need basic road maintenance",
-];
 
 export function WritingStudioView() {
   const {
     profile,
     navigate,
-    essayDraft,
-    setEssayDraft,
-    writingIssues,
-    setWritingIssues,
+    route,
+    essayDraft: task2Draft,
+    setEssayDraft: setTask2Draft,
+    draftSaveStatus: task2SaveStatus,
+    writingIssues: task2Issues,
+    setWritingIssues: setTask2Issues,
     setAssessment,
   } = useAppStore();
 
+  const isTask1 = route === "writing-task1";
+  const task = isTask1 ? WRITING_TASKS.task1 : WRITING_TASKS.task2;
+  const task1Draft = useSavedDraft("bandup_draft_task1_v1", "");
+  const [task1Issues, setTask1Issues] = useState<WritingIssue[]>([]);
+  const essayDraft = isTask1 ? task1Draft.text : task2Draft;
+  const setEssayDraft = isTask1 ? task1Draft.setText : setTask2Draft;
+  const saveStatus = isTask1 ? task1Draft.saveStatus : task2SaveStatus;
+  const writingIssues = isTask1 ? task1Issues : task2Issues;
+  const setWritingIssues = isTask1 ? setTask1Issues : setTask2Issues;
+
   const [revision, setRevision] = useState<"v2" | "v1">("v2");
-  const [pinnedIdeas, setPinnedIdeas] = useState<string[]>([BRAINSTORM_IDEAS[0]]);
+  const [pinnedIdeas, setPinnedIdeas] = useState<string[]>([task.ideas[0]]);
   const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>({});
-  const [secondsLeft, setSecondsLeft] = useState(24 * 60 + 15);
+  const [secondsLeft, setSecondsLeft] = useState(task.minutes * 60);
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [checkSuccess, setCheckSuccess] = useState<string | null>(null);
@@ -61,6 +67,10 @@ export function WritingStudioView() {
   };
 
   const handleCheckDraft = async () => {
+    if (!activeText.trim()) {
+      setCheckError("Write a draft before requesting feedback.");
+      return;
+    }
     setChecking(true);
     setCheckError(null);
     setCheckSuccess(null);
@@ -69,8 +79,8 @@ export function WritingStudioView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt:
-            "Some people believe governments should invest in public transport rather than building wider roads. To what extent do you agree or disagree?",
+          prompt: task.prompt + (isTask1 ? " Data: Car 60% to 45%, Bus 20% to 25%, Rail 15% to 20%, Bicycle 5% to 10% (2010 to 2020)." : ""),
+          taskType: task.number,
           essay: activeText,
           targetBand: profile.targetBand,
         }),
@@ -80,7 +90,7 @@ export function WritingStudioView() {
         throw new Error(data.error || "Unable to evaluate essay right now.");
       }
 
-      if (Array.isArray(data.issues) && data.issues.length > 0) {
+      if (Array.isArray(data.issues)) {
         setWritingIssues(
           data.issues.map(
             (
@@ -112,11 +122,11 @@ export function WritingStudioView() {
         estimatedBand: data.estimatedBand || "6.5",
         summary: data.summary || "Draft evaluated across all 4 IELTS criteria.",
         essayText: activeText,
-        title: "Writing Task 2 · Urban Transport Essay",
+        title: task.title,
         criteria: {
           tr: {
             key: "tr",
-            label: "Task Response",
+            label: isTask1 ? "Task Achievement" : "Task Response",
             score: data.taskResponse?.score || "7.0",
             why: data.taskResponse?.why || "",
             how: data.taskResponse?.how || "",
@@ -173,7 +183,7 @@ export function WritingStudioView() {
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-sm">
               <h1 className="font-headline text-title-md text-on-surface truncate">
-                Writing Studio · Task 2
+                Writing Studio · Task {task.number}
               </h1>
               <span className="hidden sm:inline-flex items-center px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">
                 Goal {profile.targetBand.replace("Band ", "")}
@@ -200,13 +210,14 @@ export function WritingStudioView() {
           <button
             type="button"
             onClick={() => navigate("assessment")}
+            disabled={!checkSuccess}
             className="hidden sm:inline-flex items-center gap-xs px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle whitespace-nowrap"
           >
             Full Feedback
           </button>
           <button
             type="button"
-            disabled={checking}
+            disabled={checking || !activeText.trim()}
             onClick={handleCheckDraft}
             className="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0 whitespace-nowrap"
           >
@@ -223,13 +234,22 @@ export function WritingStudioView() {
         <aside className="lg:col-span-3 bg-surface border-b lg:border-b-0 lg:border-r border-border p-lg flex flex-col gap-lg">
           <section className="flex flex-col gap-sm">
             <span className="font-label text-label-md text-primary">
-              Task 2 Prompt
+              Task {task.number} Prompt
             </span>
             <div className="p-md rounded-md bg-background border border-border">
               <p className="font-body text-body-sm text-on-surface text-pretty">
-                Some people believe governments should invest in public transport rather than building wider roads. To what extent do you agree or disagree?
+                {task.prompt}
               </p>
             </div>
+            {isTask1 ? (
+              <table className="w-full text-body-sm border-collapse">
+                <caption className="text-left font-label text-label-sm py-sm">Commuters by transport mode (%)</caption>
+                <thead><tr><th scope="col" className="text-left">Mode</th><th scope="col">2010</th><th scope="col">2020</th></tr></thead>
+                <tbody>{TASK1_TRANSPORT_DATA.map(([mode, before, after]) => (
+                  <tr key={mode} className="border-t border-border"><th scope="row" className="text-left py-sm">{mode}</th><td className="text-center">{before}%</td><td className="text-center">{after}%</td></tr>
+                ))}</tbody>
+              </table>
+            ) : null}
           </section>
 
           <section className="flex flex-col gap-sm pt-md border-t border-border">
@@ -242,7 +262,7 @@ export function WritingStudioView() {
               </span>
             </div>
             <div className="flex flex-col gap-xs">
-              {BRAINSTORM_IDEAS.map((idea) => {
+              {task.ideas.map((idea) => {
                 const active = pinnedIdeas.includes(idea);
                 return (
                   <button
@@ -267,30 +287,12 @@ export function WritingStudioView() {
               Essay Outline
             </span>
             <ol className="flex flex-col gap-sm">
-              <li className="p-sm rounded bg-background border border-border">
-                <span className="font-label text-label-sm text-on-surface">
-                  1. Intro & Thesis
-                </span>
-                <p className="font-body text-body-sm text-on-surface-secondary">
-                  Paraphrase + largely agree with transit priority
-                </p>
-              </li>
-              <li className="p-sm rounded bg-background border border-border">
-                <span className="font-label text-label-sm text-on-surface">
-                  2. Body 1: Induced Demand
-                </span>
-                <p className="font-body text-body-sm text-on-surface-secondary">
-                  Why road widening fails long-term
-                </p>
-              </li>
-              <li className="p-sm rounded bg-background border border-border">
-                <span className="font-label text-label-sm text-on-surface">
-                  3. Body 2: Transit Efficiency
-                </span>
-                <p className="font-body text-body-sm text-on-surface-secondary">
-                  Concession on rural roads + rail benefits
-                </p>
-              </li>
+              {task.outline.map(([title, detail]) => (
+                <li key={title} className="p-sm rounded bg-background border border-border">
+                  <span className="font-label text-label-sm text-on-surface">{title}</span>
+                  <p className="font-body text-body-sm text-on-surface-secondary">{detail}</p>
+                </li>
+              ))}
             </ol>
           </section>
         </aside>
@@ -312,24 +314,23 @@ export function WritingStudioView() {
                 className="rounded border border-border bg-surface px-md py-xs font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
               >
                 <option value="v2">Draft v2 (Current)</option>
-                <option value="v1">Draft v1 (12m ago)</option>
+                {!isTask1 ? <option value="v1">Sample original draft (read-only)</option> : null}
               </select>
               {revision === "v1" ? (
                 <button
                   type="button"
                   onClick={() => {
-                    setEssayDraft(DEFAULT_ESSAY_V2);
                     setRevision("v2");
                   }}
                   className="font-label text-label-sm text-primary hover:underline"
                 >
-                  Restore v2
+                  Return to current draft
                 </button>
               ) : null}
             </div>
 
             <span className="font-label text-label-md text-on-surface-secondary tabular-nums">
-              {wordCount} / 250 words
+              {wordCount} / {task.minWords} words
             </span>
           </div>
 
@@ -380,8 +381,8 @@ export function WritingStudioView() {
               <span className="font-body text-body-sm text-on-surface-secondary">
                 {writingIssues.filter((i) => !i.resolved).length} phrases flagged in AI Coach · Edit directly above to resolve
               </span>
-              <span className="font-label text-label-sm text-on-success-container">
-                Auto-saved
+              <span role="status" className="font-label text-label-sm text-on-surface-secondary">
+                {saveStatus}
               </span>
             </div>
           </div>
@@ -481,7 +482,7 @@ export function WritingStudioView() {
               Live Criterion Check
             </span>
             <p className="font-body text-body-sm text-on-surface text-pretty">
-              Task Response is clear. Fixing the highlighted spots will lift Cohesion toward Band 7.5.
+              {isTask1 ? "Summarise the main trends, compare the figures accurately and include a clear overview." : "Use precise topic sentences and natural transitions. Request Check Draft for feedback on your current text."}
             </p>
           </div>
         </aside>

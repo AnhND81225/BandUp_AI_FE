@@ -31,11 +31,10 @@ export function ListeningStudioView() {
   const [speed, setSpeed] = useState("1.0x");
   const [activeTs, setActiveTs] = useState("00:42");
   const [showTranscript, setShowTranscript] = useState(true);
-  const [q1Input, setQ1Input] = useState("online survey");
-  const [q2Choice, setQ2Choice] = useState<"A" | "B">("B");
-  const [dictationText, setDictationText] = useState(TARGET_DICTATION);
+  const [q1Input, setQ1Input] = useState("");
+  const [q2Choice, setQ2Choice] = useState<"A" | "B" | null>(null);
+  const [dictationText, setDictationText] = useState("");
   const [checkedMsg, setCheckedMsg] = useState<string | null>(null);
-  const [shadowRecording, setShadowRecording] = useState(false);
 
   useEffect(() => {
     setMode(listeningStartMode);
@@ -81,6 +80,17 @@ export function ListeningStudioView() {
   const matchedWords = targetWords.filter((w, idx) => userWords[idx] === w).length;
 
   const handleCheck = () => {
+    if (mode === "shadowing") return;
+    if (mode === "dictation") {
+      setCheckedMsg(dictationText.trim()
+        ? `Dictation: ${matchedWords} / ${targetWords.length} words matched.`
+        : "Type what you hear before checking your dictation.");
+      return;
+    }
+    if (!q1Input.trim() || !q2Choice) {
+      setCheckedMsg("Answer both questions before checking your score.");
+      return;
+    }
     const q1Ok = q1Input.trim().toLowerCase() === "online survey";
     const q2Ok = q2Choice === "B";
     setCheckedMsg(
@@ -117,11 +127,11 @@ export function ListeningStudioView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-md shrink-0">
+        <div className="flex flex-wrap items-center gap-md min-w-0 max-w-full">
           <div
             role="tablist"
             aria-label="Listening study mode"
-            className="inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border"
+            className="inline-flex flex-wrap items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border"
           >
             {(["quiz", "dictation", "shadowing"] as const).map((m) => (
               <button
@@ -129,7 +139,7 @@ export function ListeningStudioView() {
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
-                onClick={() => setMode(m)}
+                onClick={() => { setMode(m); setCheckedMsg(null); }}
                 className={`px-md py-xs rounded-sm font-label text-label-md capitalize whitespace-nowrap ${
                   mode === m
                     ? "bg-surface text-primary shadow-sm"
@@ -144,9 +154,10 @@ export function ListeningStudioView() {
           <button
             type="button"
             onClick={handleCheck}
-            className="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
+            disabled={mode === "shadowing"}
+            className="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-50 shrink-0 whitespace-nowrap"
           >
-            Check Answers
+            {mode === "dictation" ? "Check Dictation" : "Check Answers"}
           </button>
         </div>
       </header>
@@ -272,7 +283,7 @@ export function ListeningStudioView() {
                     <input
                       type="text"
                       value={q1Input}
-                      onChange={(e) => setQ1Input(e.target.value)}
+                      onChange={(e) => { setQ1Input(e.target.value); setCheckedMsg(null); }}
                       aria-label="Question 1 answer"
                       className="inline-block w-40 mx-xs rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     />{" "}
@@ -298,7 +309,8 @@ export function ListeningStudioView() {
                       <button
                         key={opt.key}
                         type="button"
-                        onClick={() => setQ2Choice(opt.key)}
+                        aria-pressed={q2Choice === opt.key}
+                        onClick={() => { setQ2Choice(opt.key); setCheckedMsg(null); }}
                         className={`text-left p-sm rounded font-body text-body-sm text-on-surface ${
                           q2Choice === opt.key
                             ? "border-2 border-primary bg-primary-container"
@@ -330,7 +342,8 @@ export function ListeningStudioView() {
               <textarea
                 rows={3}
                 value={dictationText}
-                onChange={(e) => setDictationText(e.target.value)}
+                aria-label="Dictation answer"
+                onChange={(e) => { setDictationText(e.target.value); setCheckedMsg(null); }}
                 className="w-full rounded-md border border-border bg-background p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
               />
               <div className="flex items-center justify-between gap-sm">
@@ -372,20 +385,19 @@ export function ListeningStudioView() {
               <div className="flex flex-wrap items-center gap-md">
                 <button
                   type="button"
-                  onClick={() => setShadowRecording((r) => !r)}
-                  className="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md whitespace-nowrap"
+                  disabled
+                  aria-describedby="shadowing-unavailable"
+                  className="inline-flex items-center gap-xs px-lg py-sm rounded bg-primary text-on-primary font-label text-label-md disabled:opacity-50 whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {shadowRecording ? "stop" : "mic"}
+                    mic_off
                   </span>
                   <span>
-                    {shadowRecording ? "Stop Shadowing" : "Record Shadowing"}
+                    Recording unavailable
                   </span>
                 </button>
-                <span className="font-body text-body-sm text-on-surface-secondary">
-                  {shadowRecording
-                    ? "Listening... Match stress on 'originally' and 'though'"
-                    : 'Focus on linking "planned to" smoothly'}
+                <span id="shadowing-unavailable" className="font-body text-body-sm text-on-surface-secondary">
+                  Recording and pronunciation scoring are not available yet. Listen to the model and practise aloud on your own.
                 </span>
               </div>
             </section>

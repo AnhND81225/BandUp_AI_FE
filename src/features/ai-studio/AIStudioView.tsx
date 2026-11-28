@@ -249,7 +249,7 @@ export function AIStudioView() {
                 Shadowing Studio
               </h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Mirror native rhythm, sentence stress, and /ɪ/ vs /iː/ vowel contrasts with instant waveform feedback.
+                Listen to model sentences and practise rhythm, stress, and vowel contrasts aloud. Recording and pronunciation scoring are coming soon.
               </p>
             </div>
           </div>

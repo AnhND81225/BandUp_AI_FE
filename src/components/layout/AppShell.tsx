@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ASSETS } from "../../data/mockCurriculum";
 import { useAppStore } from "../../store/useAppStore";
 import { AppRoute } from "../../types/bandup";
+import { MobileDrawer } from "../common/MobileDrawer";
 import { SafeImage } from "../common/SafeImage";
 
 interface NavItem {
@@ -101,6 +102,8 @@ export function AppShell({
               navigate(item.route);
               onAfterSelect?.();
             }}
+            aria-label={item.label}
+            title={sidebarCollapsed && !onAfterSelect ? item.label : undefined}
             aria-current={isActive ? "page" : undefined}
             className={`flex items-center gap-md px-md py-sm rounded font-label text-label-lg transition-colors duration-150 ease-out text-left whitespace-nowrap shrink-0 ${
               isActive
@@ -276,6 +279,8 @@ export function AppShell({
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open navigation menu"
+            aria-haspopup="dialog"
+            aria-expanded={mobileNavOpen}
             className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -301,6 +306,8 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMobileCoachOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={mobileCoachOpen}
           className="inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -312,12 +319,8 @@ export function AppShell({
 
       {/* Mobile Nav Drawer */}
       {mobileNavOpen ? (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-on-surface/30"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          <aside className="relative z-10 w-[264px] max-w-[85vw] bg-surface border-r border-border p-lg flex flex-col justify-between min-h-full">
+        <MobileDrawer label="Navigation menu" onClose={() => setMobileNavOpen(false)}>
+          <aside className="relative z-10 w-[264px] max-w-[85vw] bg-surface border-r border-border p-lg flex flex-col justify-between h-full overflow-y-auto">
             <div className="flex flex-col gap-xl">
               <div className="flex items-center justify-between gap-sm">
                 <div className="flex items-center gap-md">
@@ -364,20 +367,16 @@ export function AppShell({
               </div>
             </div>
           </aside>
-        </div>
+        </MobileDrawer>
       ) : null}
 
       {/* Mobile AI Coach Drawer */}
       {mobileCoachOpen ? (
-        <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
-          <div
-            className="fixed inset-0 bg-on-surface/30"
-            onClick={() => setMobileCoachOpen(false)}
-          />
-          <aside className="relative z-10 w-[320px] max-w-[90vw] bg-surface border-l border-border p-lg flex flex-col justify-between gap-lg min-h-full">
+        <MobileDrawer label="AI Coach" onClose={() => setMobileCoachOpen(false)} right>
+          <aside className="relative z-10 w-[320px] max-w-[90vw] bg-surface border-l border-border p-lg flex flex-col justify-between gap-lg h-full">
             {renderCoachContent(() => setMobileCoachOpen(false))}
           </aside>
-        </div>
+        </MobileDrawer>
       ) : null}
 
       {/* Desktop Collapsible Left Sidebar */}
@@ -392,6 +391,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => navigate("today")}
+              aria-label="BandUp AI — Today"
               className="flex items-center gap-md min-w-0 text-left"
             >
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">

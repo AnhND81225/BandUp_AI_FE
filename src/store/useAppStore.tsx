@@ -1,3 +1,4 @@
+import { useSavedDraft } from "../hooks/useSavedDraft";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   DEFAULT_CRITERIA_DETAILS,
@@ -41,6 +42,7 @@ interface AppContextValue {
   flashcards: FlashcardItem[];
   saveFlashcard: (card: Omit<FlashcardItem, "id" | "interval">) => boolean;
   essayDraft: string;
+  draftSaveStatus: string;
   setEssayDraft: (val: string) => void;
   writingIssues: WritingIssue[];
   setWritingIssues: React.Dispatch<React.SetStateAction<WritingIssue[]>>;
@@ -59,6 +61,7 @@ const VALID_ROUTES: AppRoute[] = [
   "learning-hub",
   "ai-studio",
   "writing-studio",
+  "writing-task1",
   "speaking-studio",
   "reading-studio",
   "listening-studio",
@@ -98,7 +101,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [coachLoading, setCoachLoading] = useState(false);
   const [coachMessages, setCoachMessages] = useState<Record<string, CoachMessage[]>>({});
   const [flashcards, setFlashcards] = useState<FlashcardItem[]>(INITIAL_FLASHCARDS);
-  const [essayDraft, setEssayDraft] = useState(DEFAULT_ESSAY_V2);
+  const { text: essayDraft, setText: setEssayDraft, saveStatus: draftSaveStatus } = useSavedDraft("bandup_draft_task2_v1", DEFAULT_ESSAY_V2);
   const [writingIssues, setWritingIssues] = useState<WritingIssue[]>(DEFAULT_WRITING_ISSUES);
   const [selectedAIStudio, setSelectedAIStudio] = useState("Writing Coach");
   const [listeningStartMode, setListeningStartMode] = useState<"quiz" | "dictation" | "shadowing">("quiz");
@@ -232,6 +235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         flashcards,
         saveFlashcard,
         essayDraft,
+        draftSaveStatus,
         setEssayDraft,
         writingIssues,
         setWritingIssues,

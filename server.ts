@@ -71,10 +71,11 @@ Learner question: ${question.trim()}`,
 
 app.post("/api/ai/writing-check", async (req, res) => {
   try {
-    const { prompt, essay, targetBand } = req.body as {
+    const { prompt, essay, targetBand, taskType } = req.body as {
       prompt?: string;
       essay?: string;
       targetBand?: string;
+      taskType?: number;
     };
     if (!essay || !essay.trim()) {
       res.status(400).json({ error: "Essay text cannot be empty." });
@@ -85,12 +86,12 @@ app.post("/api/ai/writing-check", async (req, res) => {
     const response = await ai.models.generateContent({
       model: "gemini-4-hydrogen",
       contents: `Target Band: ${targetBand ?? "7.5"}
-Task 2 Prompt: ${prompt ?? ""}
+Task ${taskType === 1 ? 1 : 2} Prompt: ${prompt ?? ""}
 Learner Essay:
 ${essay}`,
       config: {
         systemInstruction:
-          "You are an IELTS Writing Task 2 coach using guided self-correction. Evaluate the draft across the 4 official IELTS criteria (Task Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy). Provide realistic estimated practice bands (0.5 increments), concise criterion notes, and 2-3 specific guided self-correction hints.",
+          `You are an IELTS Academic Writing Task ${taskType === 1 ? 1 : 2} coach using guided self-correction. Evaluate the draft across the 4 IELTS criteria (${taskType === 1 ? "Task Achievement: accurate data comparisons and a clear overview, minimum 150 words" : "Task Response: a clear position and developed arguments, minimum 250 words"}, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy). Return the task criterion in the taskResponse field. Provide realistic estimated practice bands (0.5 increments), concise criterion notes, and 2-3 specific guided self-correction hints.`,
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,

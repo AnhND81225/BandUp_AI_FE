@@ -30,7 +30,8 @@ function BandUpRouter() {
     case "ai-studio":
       return <AIStudioView />;
     case "writing-studio":
-      return <WritingStudioView />;
+    case "writing-task1":
+      return <WritingStudioView key={route} />;
     case "speaking-studio":
       return <SpeakingStudioView />;
     case "reading-studio":

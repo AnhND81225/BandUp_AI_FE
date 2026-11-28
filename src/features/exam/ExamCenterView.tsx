@@ -88,11 +88,11 @@ export function ExamCenterView() {
   const selectedExam =
     EXAM_OPTIONS.find((e) => e.id === selectedExamId) ?? EXAM_OPTIONS[0];
 
-  const handleStartMock = () => {
+  const handleOpenPractice = () => {
     if (selectedExam.targetRoute === "listening-studio") {
       setListeningStartMode("quiz");
     }
-    navigate(selectedExam.targetRoute);
+    if (selectedExam.id !== "full") navigate(selectedExam.targetRoute);
   };
 
   const handleViewAnalysis = (item: (typeof MOCK_HISTORY)[number]) => {
@@ -110,7 +110,7 @@ export function ExamCenterView() {
     <AppShell
       coachContext="Exam Center"
       coachInsightTitle="Mock strategy"
-      coachInsightBody="Try a 60-minute Writing Mock this weekend after finishing your Concession Clauses drill to verify your progress under exam timing."
+      coachInsightBody="Timed mocks are not available yet. Use individual practice studios to prepare; practice is not a full IELTS examination."
       coachPlaceholder="e.g., Am I ready for 7.5?"
       coachInputLabel="Ask about exam readiness"
       coachQuickActions={[
@@ -142,7 +142,7 @@ export function ExamCenterView() {
             Exam Center
           </h1>
           <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-            Timed mock examinations under authentic IELTS conditions, with criterion-level post-exam analysis.
+            Prepare with individual practice studios. Full timed examinations are coming soon.
           </p>
         </div>
 
@@ -163,10 +163,10 @@ export function ExamCenterView() {
       <section className="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
         <div className="flex flex-col gap-xs">
           <h2 className="font-title text-title-lg text-on-surface">
-            Launch Timed Simulation
+            Timed Examinations · Coming Soon
           </h2>
           <p className="font-body text-body-sm text-on-surface-secondary">
-            Select a full mock or an individual timed section
+            Preview the planned formats. Timed exam sessions are not available yet.
           </p>
         </div>
 
@@ -210,21 +210,31 @@ export function ExamCenterView() {
           </span>
           <button
             type="button"
-            onClick={handleStartMock}
-            className="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
+            disabled
+            aria-describedby="mock-unavailable"
+            className="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg disabled:opacity-50 shrink-0 whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               play_arrow
             </span>
-            <span>Start Timed Mock</span>
+            <span>Timed Mock Unavailable</span>
           </button>
         </footer>
+        <p id="mock-unavailable" className="text-body-sm text-on-surface-secondary">
+          These exam formats are not implemented yet. Practice studios have their own exercises and timers; they do not simulate the selected examination.
+        </p>
+        {selectedExam.id !== "full" ? (
+          <button type="button" onClick={handleOpenPractice}
+            className="self-start px-lg py-sm rounded border border-border text-primary font-label text-label-md">
+            Open {selectedExam.title} Practice Instead
+          </button>
+        ) : null}
       </section>
 
       {/* Practice History & Post-Exam Analysis */}
       <section className="flex flex-col gap-md">
         <h2 className="font-title text-title-lg text-on-surface">
-          Practice History &amp; Post-Exam Analysis
+          Sample Practice History &amp; Analysis
         </h2>
 
         <div className="flex flex-col gap-md">

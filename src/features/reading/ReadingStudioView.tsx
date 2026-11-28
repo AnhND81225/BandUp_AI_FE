@@ -39,8 +39,8 @@ export function ReadingStudioView() {
   const [activeWord, setActiveWord] = useState<string | null>("mitigate");
   const [savedWords, setSavedWords] = useState<Record<string, boolean>>({});
   const [highlightedEvidence, setHighlightedEvidence] = useState<"q1" | "q2">("q1");
-  const [q1Answer, setQ1Answer] = useState<"True" | "False" | "Not Given">("False");
-  const [q2Answer, setQ2Answer] = useState<string>("A");
+  const [q1Answer, setQ1Answer] = useState<"True" | "False" | "Not Given" | null>(null);
+  const [q2Answer, setQ2Answer] = useState<string | null>(null);
   const [checkedResult, setCheckedResult] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +72,10 @@ export function ReadingStudioView() {
   };
 
   const handleCheckAnswers = () => {
+    if (!q1Answer || !q2Answer) {
+      setCheckedResult("Answer both questions before checking your score.");
+      return;
+    }
     const score = (q1Answer === "False" ? 1 : 0) + (q2Answer === "A" ? 1 : 0);
     setCheckedResult(
       `Score: ${score} / 2 · ${
@@ -303,7 +307,8 @@ export function ReadingStudioView() {
                   <button
                     key={opt}
                     type="button"
-                    onClick={() => setQ1Answer(opt)}
+                    aria-pressed={selected}
+                    onClick={() => { setQ1Answer(opt); setCheckedResult(null); }}
                     className={`py-sm rounded font-label text-label-md ${
                       selected
                         ? "border-2 border-primary bg-primary-container text-on-primary-container"
@@ -367,7 +372,8 @@ export function ReadingStudioView() {
                   <button
                     key={opt.key}
                     type="button"
-                    onClick={() => setQ2Answer(opt.key)}
+                    aria-pressed={selected}
+                    onClick={() => { setQ2Answer(opt.key); setCheckedResult(null); }}
                     className={`text-left p-md rounded font-body text-body-sm text-on-surface ${
                       selected
                         ? "border-2 border-primary bg-primary-container"

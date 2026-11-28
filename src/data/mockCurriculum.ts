@@ -200,11 +200,11 @@ export const LIBRARY_LESSONS: LessonItem[] = [
   {
     id: "writing-task1",
     category: "Writing",
-    meta: "25 min · C1",
+    meta: "20 min · C1",
     title: "Task 1 Data Trends & Comparisons",
     description: "Group key chart features and write crisp overview paragraphs without listing numbers.",
     progress: 30,
-    route: "writing-studio",
+    route: "writing-task1",
   },
   {
     id: "speaking-part2",

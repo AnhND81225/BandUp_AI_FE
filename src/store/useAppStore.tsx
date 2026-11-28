@@ -72,6 +72,7 @@ const VALID_ROUTES: AppRoute[] = [
   "learning-session",
   "assessment",
   "settings",
+  "admin",
 ];
 
 function parseHashRoute(): AppRoute {

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { ClickEffectLayer } from "./components/common/ClickEffectLayer";
 import { AIStudioView } from "./features/ai-studio/AIStudioView";
 import { AssessmentFeedbackView } from "./features/assessment/AssessmentFeedbackView";
@@ -16,6 +17,10 @@ import { SkillTreeView } from "./features/skill-tree/SkillTreeView";
 import { SpeakingStudioView } from "./features/speaking/SpeakingStudioView";
 import { WritingStudioView } from "./features/writing/WritingStudioView";
 import { AppProvider, useAppStore } from "./store/useAppStore";
+
+const AdminConsoleView = lazy(() =>
+  import("./features/admin/AdminConsoleView").then((module) => ({ default: module.AdminConsoleView }))
+);
 
 function BandUpRouter() {
   const { route } = useAppStore();
@@ -50,6 +55,12 @@ function BandUpRouter() {
       return <LearningSessionView />;
     case "assessment":
       return <AssessmentFeedbackView />;
+    case "admin":
+      return (
+        <Suspense fallback={<p role="status" className="p-xl">Loading Admin Console...</p>}>
+          <AdminConsoleView />
+        </Suspense>
+      );
     case "settings":
       return <SettingsView />;
     case "today":

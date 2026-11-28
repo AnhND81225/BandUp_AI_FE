@@ -15,7 +15,8 @@ export type AppRoute =
   | "exam-center"
   | "learning-session"
   | "assessment"
-  | "settings";
+  | "settings"
+  | "admin";
 
 export type StudyDuration = "5" | "15" | "30" | "60";
 

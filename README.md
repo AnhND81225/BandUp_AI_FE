@@ -52,17 +52,29 @@ Model Gemini được khai báo trong `server.ts`. Tài khoản/API key cần c�
 | Listening | Phát câu mẫu bằng speech synthesis của trình duyệt, Quiz và Dictation |
 | Speaking & AI Coach | Gửi nội dung đến API Gemini để nhận phản hồi; cần cấu hình AI |
 | Knowledge Hub & Progress | Flashcards, thông tin tiến độ và phân tích dựa trên dữ liệu mẫu/trạng thái phiên |
+| Admin Console (Demo) | Theo dõi token/chi phí mẫu, lọc job, mô phỏng quota, xử lý lỗi và thử ma trận quyền |
 | Settings & Onboarding | Thiết lập mục tiêu và hồ sơ học tập |
 
 **Chưa hỗ trợ:** phiên thi Full Mock hoặc từng section theo điều kiện thi thật; ghi âm và chấm phát âm Shadowing. Các chức năng này được ghi rõ là chưa khả dụng trên UI. Exam Center có lối vào bài luyện riêng cho từng kỹ năng.
 
 Hồ sơ và bản nháp Writing Task 1/Task 2 được lưu bằng `localStorage`, riêng theo trình duyệt và địa chỉ truy cập. Flashcards cùng các trạng thái phiên khác chưa có đồng bộ lên server. Xóa dữ liệu website sẽ xóa các bản nháp đã lưu; ứng dụng hiển thị lỗi lưu nếu browser storage không khả dụng.
 
+## Admin Console
+
+Mở **Admin Console · Demo** trong menu hoặc truy cập `/#admin`. Console được tải riêng khi mở, gồm Tokens/Cost, AI Jobs, Quotas, Errors và Permissions.
+
+- Toàn bộ số liệu, mức giá, email, job và role trong Console là dữ liệu mẫu. Đây không phải báo cáo sử dụng hoặc hóa đơn OpenAI/Gemini thực tế.
+- Retry, Cancel, quota, budget và provider routing chỉ cập nhật mô phỏng trong phiên trang; rời Console hoặc reload sẽ khôi phục dữ liệu mẫu. Retry chuyển job lỗi về queued, không chạy request AI.
+- **Simulate role** dùng để xem trước quyền thao tác. Nó không xác thực người dùng và không phải rào bảo mật; không dùng giao diện này để quản trị dữ liệu thật trước khi có authentication, phân quyền server và API quản trị.
+- Quyền xem token ledger được áp dụng trong demo; các thao tác chỉnh sửa bị khóa theo role. Bộ lọc Jobs đồng bộ với inspector; Errors có thể mở đúng job liên quan.
+- Backend AI hiện vẫn dùng Gemini như phần cấu hình ở trên. Các tên model OpenAI trong Console chỉ thuộc dữ liệu mẫu; Console không chuyển provider thật.
+
 ## Lệnh phát triển
 
 | Lệnh | Công dụng |
 | --- | --- |
 | `npm run dev` | Chạy Express và Vite middleware cùng cổng |
+| `npm run test:admin` | Chạy unit tests cho logic Admin Console |
 | `npm run lint` | Kiểm tra TypeScript bằng `tsc --noEmit` |
 | `npm run build` | Build frontend vào `dist/` |
 | `npm start` | Chạy `server.ts` bằng Node.js; cần runtime hỗ trợ chạy TypeScript trực tiếp |
@@ -100,9 +112,10 @@ design/              # HTML tham chiếu giao diện
 ## Kiểm tra trước khi gửi thay đổi
 
 ```bash
+npm run test:admin
 npm run lint
 npm run build
 git diff --check
 ```
 
-Repository chưa có bộ automated test. Với thay đổi UI, kiểm tra thêm trên trình duyệt: điều hướng bằng bàn phím, bố cục mobile, bản nháp sau reload, đáp án trống/sai/đúng và trạng thái lỗi khi AI chưa được cấu hình.
+Repository có unit tests cho logic Admin; kiểm tra UI dưới đây vẫn cần chạy trên trình duyệt. Với thay đổi UI, kiểm tra thêm trên trình duyệt: điều hướng bằng bàn phím, bố cục mobile, bản nháp sau reload, đáp án trống/sai/đúng và trạng thái lỗi khi AI chưa được cấu hình.

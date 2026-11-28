@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { route: "exam-center", label: "Exam Center", icon: "assignment_turned_in" },
   { route: "settings", label: "Settings", icon: "settings" },
+  { route: "admin", label: "Admin Console · Demo", icon: "admin_panel_settings" },
 ];
 
 export interface CoachQuickAction {

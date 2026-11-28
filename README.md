@@ -119,3 +119,8 @@ git diff --check
 ```
 
 Repository có unit tests cho logic Admin; kiểm tra UI dưới đây vẫn cần chạy trên trình duyệt. Với thay đổi UI, kiểm tra thêm trên trình duyệt: điều hướng bằng bàn phím, bố cục mobile, bản nháp sau reload, đáp án trống/sai/đúng và trạng thái lỗi khi AI chưa được cấu hình.
+
+
+## M0 safety baseline
+
+The M0 branch blocks all four legacy `/api/ai/*` routes with HTTP 410 before provider execution; frontend views/auth/local state are otherwise unchanged. `npm ci --ignore-scripts`, `npm run lint`, `npm run build`, `npm run test:admin`, and `npm run test:legacy` verify this branch. The npm lockfile is authoritative for the reproducible baseline; the existing Bun v2 lockfile remains historical. Provider keys are not required for the safety test, which explicitly points dotenv at /dev/null and never reads an existing env file. No Java/BFF authentication or backend integration is included in M0.

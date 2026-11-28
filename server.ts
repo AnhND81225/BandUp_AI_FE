@@ -10,6 +10,13 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
+// M0: disable anonymous paid-provider routes until authenticated Java cutover.
+app.all("/api/ai/*", (_req, res) => {
+  res.status(410).type("application/problem+json").json({
+    type: "about:blank", title: "Legacy AI endpoint disabled", status: 410,
+  });
+});
+
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {

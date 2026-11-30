@@ -1,6 +1,7 @@
 import express from "express";
 import path from "node:path";
 import http from "node:http";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const app = express();
@@ -19,7 +20,15 @@ app.use((req, res, next) => {
   upstream.on("timeout", () => upstream.destroy(new Error("Gateway timeout")));
   upstream.on("error", () => {
     if (res.headersSent) return res.destroy();
-    res.status(503).type("application/problem+json").json({ type: "about:blank", title: "Backend unavailable", status: 503 });
+    const traceId = randomUUID();
+    const read = ["GET", "HEAD", "OPTIONS"].includes(req.method);
+    res.setHeader("X-Request-Id",traceId);
+    res.status(503).type("application/problem+json").json({
+      type: "urn:bandup:error:service-temporarily-unavailable", title: "Backend unavailable", status: 503,
+      code: "SERVICE_TEMPORARILY_UNAVAILABLE", traceId, instance: req.path,
+      detail: read ? "The backend is unavailable. Check the connection and retry this read." : "The backend is unavailable. Check the current state before retrying this change.",
+      action: read ? "RETRY_REQUEST" : "CHECK_CURRENT_STATE", retryable: read,
+    });
   });
   req.on("aborted", () => upstream.destroy());
   req.pipe(upstream);

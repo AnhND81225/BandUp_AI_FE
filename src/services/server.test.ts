@@ -31,7 +31,14 @@ test("FE server disables legacy paid routes and streams API status/body from the
     await new Promise<void>(r=>upstream.close(()=>r()));
     const failed=await fetch(`${base}/api/v1/profile/me`);
     assert.equal(failed.status,503);
-    assert.equal((await failed.json()).title,"Backend unavailable");
+    const unavailable=await failed.json();
+    assert.equal(unavailable.title,"Backend unavailable");
+    assert.equal(unavailable.code,"SERVICE_TEMPORARILY_UNAVAILABLE");
+    assert.ok(unavailable.traceId); assert.equal(unavailable.retryable,true);
+    const mutation=await fetch(`${base}/api/v1/profile/preferences`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"});
+    assert.equal(mutation.status,503);
+    const uncertain=await mutation.json();
+    assert.equal(uncertain.action,"CHECK_CURRENT_STATE"); assert.equal(uncertain.retryable,false);
   } finally {
     child.kill("SIGTERM");
     await new Promise<void>(r=>upstream.close(()=>r()));

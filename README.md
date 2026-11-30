@@ -123,7 +123,7 @@ Repository có unit tests cho logic Admin; kiểm tra UI dưới đây vẫn c�
 
 ## Java backend integration branch
 
-The `codex/backend-integration` branch uses Keycloak/BFF authentication and server-owned profile/preferences from BandUp_AI_BE. Use `npm ci --ignore-scripts`, `npm run lint`, `npm run build`, `npm run test:admin` and `npm run test:api`. npm package-lock.json is authoritative for this branch; the pre-existing Bun v2 lockfile is not consumed by CI.
+The `backend-integration` branch uses Keycloak/BFF authentication and server-owned profile/preferences from BandUp_AI_BE. Use `npm ci --ignore-scripts`, `npm run lint`, `npm run build`, `npm run test:admin` and `npm run test:api`. npm package-lock.json is authoritative for this branch; the pre-existing Bun v2 lockfile is not consumed by CI.
 
 The FE server streams `/api/v1/*`, `/oauth2/*`, and `/login/*` to `BANDUP_GATEWAY_URL` (default local port 8080). It does not load an env file or receive AI provider keys. The four legacy `/api/ai/*` routes return 410 and the Gemini dependency is removed. Onboarding and Settings persist to the authenticated account; unimplemented learning screens retain their design with an explicit preview notice.
 

@@ -1,22 +1,48 @@
+export interface ApiProblem {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  code?: string;
+  traceId?: string;
+  action?: string;
+  retryable?: boolean;
+  fieldErrors?: Array<{ field: string; code: string; message: string }>;
+}
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public problem: ApiProblem = {}) { super(message); }
+}
+
+async function readResponse<T>(response: Response, recovery: string): Promise<T> {
+  let data: unknown;
+  try { data = response.status === 204 ? undefined : await response.json(); }
+  catch {
+    if (response.ok) throw new Error(`The response could not be read. ${recovery}`);
+  }
+  if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event("bandup:session-expired"));
+    const problem = data && typeof data === "object" ? data as ApiProblem : {};
+    const detail = typeof problem.detail === "string" ? problem.detail : recovery;
+    const fields = Array.isArray(problem.fieldErrors) ? problem.fieldErrors.slice(0,5)
+      .filter(e => typeof e?.field === "string" && typeof e?.message === "string")
+      .map(e => `${e.field}: ${e.message}`) : [];
+    throw new ApiError(response.status, [detail,...fields].join(" "), problem);
+  }
+  return data as T;
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = init.method ?? "GET";
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
-  if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
+  const read = ["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
+  if (!read) {
     const response = await fetch("/api/v1/auth/csrf", { credentials: "same-origin", signal: init.signal });
-    if (!response.ok) throw new ApiError(response.status, "Unable to establish a secure session.");
-    const csrf = await response.json() as { token: string; headerName: string };
+    const csrf = await readResponse<{ token: string; headerName: string }>(response, "Refresh the page or sign in again before submitting this change.");
     headers.set(csrf.headerName, csrf.token);
   }
+  // Native network errors propagate separately; never invent an HTTP status or retry a mutation.
   const response = await fetch(`/api/v1${path}`, { ...init, headers, credentials: "same-origin" });
-  const data = response.status === 204 ? undefined : await response.json();
-  if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event("bandup:session-expired"));
-    throw new ApiError(response.status, data?.detail ?? data?.title ?? "Request failed. Please try again.");
-  }
-  return data as T;
+  return readResponse<T>(response, read ? "Unable to load the requested data. Check your connection and retry the read." : "Unable to confirm this change. Check its current state before retrying.");
 }

@@ -468,6 +468,7 @@ export function AppShell({
 
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
+        {route !== "settings" ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
         {children}
       </main>
 

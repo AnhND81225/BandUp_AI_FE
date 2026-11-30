@@ -60,9 +60,11 @@ const INTEREST_TOPICS = [
 ];
 
 export function OnboardingView() {
-  const { profile, updateProfile, navigate } = useAppStore();
+  const { profile, updateProfile, completeOnboarding, navigate } = useAppStore();
   const [step, setStep] = useState(1);
-  const [dateLabel, setDateLabel] = useState("Dec 21, 2026");
+  const [dateLabel, setDateLabel] = useState(profile.examDate || "Not booked yet");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const nextLabels: Record<number, string> = {
     1: "Next Step",
@@ -80,11 +82,14 @@ export function OnboardingView() {
     updateProfile({ interests: updated });
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < 5) {
       setStep((s) => s + 1);
     } else {
-      navigate("diagnostic");
+      setSaving(true); setError(null);
+      try { await completeOnboarding(); navigate("diagnostic"); }
+      catch (error) { setError(error instanceof Error ? error.message : "Unable to save onboarding."); }
+      finally { setSaving(false); }
     }
   };
 
@@ -122,7 +127,8 @@ export function OnboardingView() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl">
+      <main className="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl" aria-busy={saving}>
+        {error ? <p role="alert">{error}</p> : null}
         {/* Progress Step Bar */}
         <nav aria-label="Onboarding steps" className="flex flex-col gap-sm">
           <div className="grid grid-cols-5 gap-sm">
@@ -370,7 +376,15 @@ export function OnboardingView() {
                         <button
                           key={preset}
                           type="button"
-                          onClick={() => setDateLabel(preset)}
+                          onClick={() => {
+                            setDateLabel(preset);
+                            if (preset === "Not booked yet") { updateProfile({ examDate: "" }); return; }
+                            const date = new Date();
+                            if (preset === "In 3–4 weeks") date.setDate(date.getDate() + 28);
+                            else date.setMonth(date.getMonth() + (preset === "In 2 months" ? 2 : 3));
+                            const local = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+                            updateProfile({ examDate: local });
+                          }}
                           className={`px-md py-sm rounded-full font-label text-label-md whitespace-nowrap ${
                             active
                               ? "border border-primary bg-primary-container text-on-primary-container"

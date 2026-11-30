@@ -17,6 +17,7 @@ import { SkillTreeView } from "./features/skill-tree/SkillTreeView";
 import { SpeakingStudioView } from "./features/speaking/SpeakingStudioView";
 import { WritingStudioView } from "./features/writing/WritingStudioView";
 import { AppProvider, useAppStore } from "./store/useAppStore";
+import { AuthGate } from "./features/auth/AuthGate";
 
 const AdminConsoleView = lazy(() =>
   import("./features/admin/AdminConsoleView").then((module) => ({ default: module.AdminConsoleView }))
@@ -71,9 +72,9 @@ function BandUpRouter() {
 
 export default function App() {
   return (
-    <AppProvider>
+    <AuthGate><AppProvider>
       <ClickEffectLayer />
       <BandUpRouter />
-    </AppProvider>
+    </AppProvider></AuthGate>
   );
 }

@@ -12,7 +12,7 @@ const TARGET_BANDS = ["Band 6.5", "Band 7.0", "Band 7.5", "Band 8.0", "Band 8.5"
 const COMMITMENTS = ["5 min / day", "15 min / day", "30 min / day", "60 min / day"];
 
 export function SettingsView() {
-  const { profile, updateProfile, navigate, coachOpen, setCoachOpen } = useAppStore();
+  const { profile, saveProfile, logout, navigate, coachOpen, setCoachOpen } = useAppStore();
 
   const [name, setName] = useState(profile.name);
   const [currentLevel, setCurrentLevel] = useState(profile.currentLevel);
@@ -24,16 +24,19 @@ export function SettingsView() {
   const [examDate, setExamDate] = useState(profile.examDate);
   const [officialScore, setOfficialScore] = useState(profile.officialScore);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetMs = new Date(examDate).getTime();
     const days = Number.isFinite(targetMs)
       ? Math.max(1, Math.ceil((targetMs - Date.now()) / (1000 * 60 * 60 * 24)))
       : profile.daysUntilExam;
 
-    updateProfile({
-      name: name.trim() || "Maya Lin",
+    setSaving(true); setSavedNotice(false); setError(null);
+    try { await saveProfile({
+      name: name.trim(),
       currentLevel,
       examTrack,
       targetBand,
@@ -43,7 +46,8 @@ export function SettingsView() {
       officialScore: officialScore.trim() || "None recorded",
     });
     setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
+    } catch (error) { setError(error instanceof Error ? error.message : "Unable to save preferences."); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -194,6 +198,7 @@ export function SettingsView() {
             />
           </div>
 
+          {error ? <p role="alert">{error}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-md pt-md border-t border-border">
             {savedNotice ? (
               <span className="px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
@@ -201,19 +206,21 @@ export function SettingsView() {
               </span>
             ) : (
               <span className="font-body text-body-sm text-on-surface-secondary">
-                Saved locally to your browser session.
+                Preferences are saved securely to your account.
               </span>
             )}
             <button
               type="submit"
+              disabled={saving}
               className="px-xl py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 whitespace-nowrap shrink-0"
             >
-              Save Changes
+              {saving ? "Saving…" : "Save Changes"}
             </button>
           </div>
         </form>
 
         <aside className="xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
+          <button type="button" onClick={() => { void logout().catch(error => setError(error.message)); }}>Sign out</button>
           <h2 className="font-title text-title-lg text-on-surface">
             Setup &amp; Calibration
           </h2>

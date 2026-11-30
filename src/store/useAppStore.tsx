@@ -1,6 +1,6 @@
 import { useSavedDraft } from "../hooks/useSavedDraft";
-import { api } from "../services/api";
-import { displayProfile, preferenceBody, type Preferences } from "../services/profile";
+import { api, stopSessionRequests, sessionSignal } from "../services/api";
+import { displayProfile, preferenceBody, legacyPreferences, type Preferences } from "../services/profile";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   DEFAULT_CRITERIA_DETAILS,
@@ -34,6 +34,10 @@ interface AppContextValue {
   updateProfile: (patch: Partial<LearnerProfile>) => void;
   saveProfile: (patch?: Partial<LearnerProfile>) => Promise<void>;
   completeOnboarding: () => Promise<void>;
+  skipOnboarding: () => Promise<void>;
+  importLegacyProfile: () => Promise<void>;
+  onboardingIncomplete: boolean;
+  examDateStatus: Preferences["examDateStatus"];
   logout: () => Promise<void>;
   selectedDuration: StudyDuration;
   setSelectedDuration: (d: StudyDuration) => void;
@@ -138,7 +142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setProfile({ ...displayProfile(p), name: p.name || "Learner" });
       const next = sessionStorage.getItem("bandup_return_hash");
       sessionStorage.removeItem("bandup_return_hash");
-      if (!p.onboardingCompletedAt) window.location.hash = "#onboarding";
+      if (!p.onboardingCompletedAt && !p.onboardingSkippedAt) window.location.hash = "#onboarding";
       else if (next && VALID_ROUTES.includes(next.replace(/^#\/?/, "") as AppRoute)) window.location.hash = next;
     }).catch(error => { if (!controller.signal.aborted) setProfileError(error instanceof Error ? error.message : "Unable to load profile."); });
     return () => controller.abort();
@@ -155,13 +159,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const next = await api<Preferences>("/profile/onboarding/complete", { method: "POST" });
     setSavedPreferences(next);
   };
+  const skipOnboarding = async () => {
+    const next = await api<Preferences>("/profile/onboarding/skip", { method: "POST" });
+    setSavedPreferences(next); setProfile({ ...displayProfile(next), name: next.name || "Learner" });
+  };
+  const importLegacyProfile = async () => {
+    if (!savedPreferences) throw new Error("Profile is not loaded.");
+    const raw = localStorage.getItem("bandup_profile");
+    if (!raw || raw.length > 16000) throw new Error("No supported legacy profile was found in this browser.");
+    const preferences = legacyPreferences(raw, savedPreferences);
+    const next = await api<Preferences>("/profile/imports", { method: "POST", body: JSON.stringify({ source: "bandup_profile", schemaVersion: 1, consent: true, preferences }) });
+    setSavedPreferences(next); setProfile(displayProfile(next));
+  };
   const logout = async () => {
     const csrf = await api<{token:string;headerName:string}>("/auth/csrf");
     // Browser navigation follows the IdP logout redirect, unlike an API fetch.
     const form = document.createElement("form");
     form.method = "POST"; form.action = "/api/v1/auth/logout";
     const input = document.createElement("input"); input.type = "hidden"; input.name = "_csrf"; input.value = csrf.token;
-    form.append(input); document.body.append(form); form.submit();
+    form.append(input); document.body.append(form);
+    stopSessionRequests(); window.dispatchEvent(new Event("bandup:session-expired")); form.submit();
   };
 
   const saveFlashcard = (card: Omit<FlashcardItem, "id" | "interval">): boolean => {
@@ -198,6 +215,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCoachLoading(true);
     try {
       const res = await fetch("/api/ai/coach", {
+        signal: sessionSignal(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -252,6 +270,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateProfile,
         saveProfile,
         completeOnboarding,
+        skipOnboarding,
+        importLegacyProfile,
+        onboardingIncomplete: savedPreferences.onboardingStatus === "INCOMPLETE",
+        examDateStatus: savedPreferences.examDateStatus,
         logout,
         selectedDuration,
         setSelectedDuration,

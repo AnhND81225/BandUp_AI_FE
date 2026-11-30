@@ -1,3 +1,4 @@
+import { sessionSignal } from "../../services/api";
 import { useEffect, useState } from "react";
 import { DEFAULT_ESSAY_V1 } from "../../data/mockCurriculum";
 import { useSavedDraft } from "../../hooks/useSavedDraft";
@@ -76,6 +77,7 @@ export function WritingStudioView() {
     setCheckSuccess(null);
     try {
       const res = await fetch("/api/ai/writing-check", {
+        signal: sessionSignal(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

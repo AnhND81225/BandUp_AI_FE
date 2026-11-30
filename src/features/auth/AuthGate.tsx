@@ -1,18 +1,30 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../../services/api";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { api, startSessionRequests, stopSessionRequests } from "../../services/api";
+
+const SubjectContext = createContext("");
+export function useSessionSubject() {
+  const subject = useContext(SubjectContext);
+  if (!subject) throw new Error("An authenticated session is required for account storage.");
+  return subject;
+}
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<"loading" | "ready" | "anonymous" | "error">("loading");
+  const [subject, setSubject] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    api<{ authenticated: boolean }>("/auth/session", { signal: controller.signal })
-      .then(s => setStatus(s.authenticated ? "ready" : "anonymous"))
+    api<{ authenticated: boolean; subject?: string }>("/auth/session", { signal: controller.signal })
+      .then(s => {
+        if (controller.signal.aborted) return;
+        if (s.authenticated && s.subject) { startSessionRequests(); setSubject(s.subject); setStatus("ready"); }
+        else setStatus("anonymous");
+      })
       .catch(() => { if (!controller.signal.aborted) setStatus("error"); });
-    const expired = () => setStatus("anonymous");
+    const expired = () => { stopSessionRequests(); setSubject(""); setStatus("anonymous"); };
     window.addEventListener("bandup:session-expired", expired);
     return () => { controller.abort(); window.removeEventListener("bandup:session-expired", expired); };
   }, []);
-  if (status === "ready") return children;
+  if (status === "ready") return <SubjectContext.Provider key={subject} value={subject}>{children}</SubjectContext.Provider>;
   const login = () => {
     sessionStorage.setItem("bandup_return_hash", window.location.hash);
     window.location.assign("/oauth2/authorization/bandup");

@@ -1,3 +1,4 @@
+import { sessionSignal } from "../../services/api";
 import { useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 
@@ -123,6 +124,7 @@ export function LearningSessionView() {
     setApiError(null);
     try {
       const res = await fetch("/api/ai/revision-check", {
+        signal: sessionSignal(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

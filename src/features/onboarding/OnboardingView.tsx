@@ -60,7 +60,7 @@ const INTEREST_TOPICS = [
 ];
 
 export function OnboardingView() {
-  const { profile, updateProfile, completeOnboarding, navigate } = useAppStore();
+  const { profile, updateProfile, completeOnboarding, skipOnboarding, navigate } = useAppStore();
   const [step, setStep] = useState(1);
   const [dateLabel, setDateLabel] = useState(profile.examDate || "Not booked yet");
   const [saving, setSaving] = useState(false);
@@ -119,7 +119,13 @@ export function OnboardingView() {
           </span>
           <button
             type="button"
-            onClick={() => navigate("today")}
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true); setError(null);
+              try { await skipOnboarding(); navigate("today"); }
+              catch (error) { setError(error instanceof Error ? error.message : "Unable to skip setup."); }
+              finally { setSaving(false); }
+            }}
             className="shrink-0 px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-150 whitespace-nowrap"
           >
             Skip setup
@@ -458,6 +464,7 @@ export function OnboardingView() {
 
               <button
                 type="button"
+                disabled={saving}
                 onClick={handleNext}
                 className="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0 whitespace-nowrap"
               >
@@ -548,7 +555,7 @@ export function OnboardingView() {
                 Next up after setup
               </span>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                A 5-minute adaptive Diagnostic Assessment to pinpoint your exact Writing, Speaking, Reading, and Listening baseline.
+                Diagnostic assessment is a preview until the practice milestone. Your baseline has not been assessed.
               </p>
             </div>
           </aside>

@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 
 const LEVELS = [
+  "Not sure yet",
   "Intermediate (B1)",
   "Upper-Intermediate (B2)",
   "Advanced (C1)",
 ];
 
-const TARGET_BANDS = ["Band 6.5", "Band 7.0", "Band 7.5", "Band 8.0", "Band 8.5"];
+const TARGET_BANDS = Array.from({ length: 19 }, (_, i) => `Band ${(i / 2).toFixed(1)}`);
 const COMMITMENTS = ["5 min / day", "15 min / day", "30 min / day", "60 min / day"];
 
 export function SettingsView() {
-  const { profile, saveProfile, logout, navigate, coachOpen, setCoachOpen } = useAppStore();
+  const { profile, saveProfile, logout, importLegacyProfile, examDateStatus, navigate, coachOpen, setCoachOpen } = useAppStore();
 
   const [name, setName] = useState(profile.name);
   const [currentLevel, setCurrentLevel] = useState(profile.currentLevel);
@@ -23,16 +24,20 @@ export function SettingsView() {
   const [dailyCommitment, setDailyCommitment] = useState(profile.dailyCommitment);
   const [examDate, setExamDate] = useState(profile.examDate);
   const [officialScore, setOfficialScore] = useState(profile.officialScore);
+  const [importConsent, setImportConsent] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setName(profile.name); setCurrentLevel(profile.currentLevel); setExamTrack(profile.examTrack);
+    setTargetBand(profile.targetBand); setDailyCommitment(profile.dailyCommitment);
+    setExamDate(profile.examDate); setOfficialScore(profile.officialScore);
+  }, [profile]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetMs = new Date(examDate).getTime();
-    const days = Number.isFinite(targetMs)
-      ? Math.max(1, Math.ceil((targetMs - Date.now()) / (1000 * 60 * 60 * 24)))
-      : profile.daysUntilExam;
 
     setSaving(true); setSavedNotice(false); setError(null);
     try { await saveProfile({
@@ -42,7 +47,6 @@ export function SettingsView() {
       targetBand,
       dailyCommitment,
       examDate,
-      daysUntilExam: days,
       officialScore: officialScore.trim() || "None recorded",
     });
     setSavedNotice(true);
@@ -93,6 +97,7 @@ export function SettingsView() {
               <input
                 id="set-name"
                 type="text"
+                disabled={saving}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
@@ -104,6 +109,7 @@ export function SettingsView() {
                 Current CEFR Level
               </label>
               <select
+                disabled={saving}
                 id="set-level"
                 value={currentLevel}
                 onChange={(e) => setCurrentLevel(e.target.value)}
@@ -122,6 +128,7 @@ export function SettingsView() {
                 IELTS Exam Track
               </label>
               <select
+                disabled={saving}
                 id="set-track"
                 value={examTrack}
                 onChange={(e) =>
@@ -139,6 +146,7 @@ export function SettingsView() {
                 Target Band
               </label>
               <select
+                disabled={saving}
                 id="set-target"
                 value={targetBand}
                 onChange={(e) => setTargetBand(e.target.value)}
@@ -157,6 +165,7 @@ export function SettingsView() {
                 Daily Commitment
               </label>
               <select
+                disabled={saving}
                 id="set-commit"
                 value={dailyCommitment}
                 onChange={(e) => setDailyCommitment(e.target.value)}
@@ -177,6 +186,7 @@ export function SettingsView() {
               <input
                 id="set-date"
                 type="date"
+                disabled={saving}
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
                 className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
@@ -186,11 +196,12 @@ export function SettingsView() {
 
           <div className="flex flex-col gap-xs">
             <label htmlFor="set-official" className="font-label text-label-md text-on-surface">
-              Official IELTS Score (Optional)
+              Official IELTS Score (self-reported, optional)
             </label>
             <input
               id="set-official"
               type="text"
+                disabled={saving}
               value={officialScore}
               onChange={(e) => setOfficialScore(e.target.value)}
               placeholder="None recorded"
@@ -220,6 +231,20 @@ export function SettingsView() {
         </form>
 
         <aside className="xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
+          <a href="/oauth2/authorization/bandup?action=password">Change password securely</a>
+          <p>{examDateStatus === "EXPIRED" ? "Your saved exam date has passed. Update it or clear it when ready." : examDateStatus === "NOT_BOOKED" ? "Exam not booked." : "Exam scheduled."}</p>
+          <fieldset disabled={saving} className="flex flex-col gap-sm">
+            <legend>Import an old profile from this browser</legend>
+            <p>This replaces your account's editable preferences and self-reported score. Progress, estimated scores, roles and drafts are excluded. The original stays in this browser.</p>
+            <label><input type="checkbox" checked={importConsent} onChange={e => setImportConsent(e.target.checked)} /> I confirm this browser profile belongs to me and consent to import it into this account.</label>
+            <button type="button" disabled={!importConsent || saving} onClick={async () => {
+              setSaving(true); setError(null); setImportNotice("");
+              try { await importLegacyProfile(); setImportNotice("Import recorded. The account preferences are shown above."); }
+              catch (error) { setError(error instanceof Error ? error.message : "Unable to import preferences."); }
+              finally { setSaving(false); }
+            }}>Import preferences</button>
+            <p role="status">{importNotice}</p>
+          </fieldset>
           <button type="button" onClick={() => { void logout().catch(error => setError(error.message)); }}>Sign out</button>
           <h2 className="font-title text-title-lg text-on-surface">
             Setup &amp; Calibration

@@ -66,6 +66,7 @@ export function AppShell({
     route,
     navigate,
     profile,
+    onboardingIncomplete,
     sidebarCollapsed,
     setSidebarCollapsed,
     coachOpen,
@@ -469,6 +470,7 @@ export function AppShell({
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
         {route !== "settings" ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
+        {onboardingIncomplete ? <p role="status" className="border border-border rounded p-md">Setup incomplete. Your baseline has not been assessed. <button type="button" onClick={() => navigate("onboarding")}>Continue setup</button></p> : null}
         {children}
       </main>
 

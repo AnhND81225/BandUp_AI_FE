@@ -1,3 +1,8 @@
+let protectedRequests = new AbortController();
+export function startSessionRequests() { protectedRequests = new AbortController(); }
+export function sessionSignal() { return protectedRequests.signal; }
+export function stopSessionRequests() { protectedRequests.abort(); }
+
 export interface ApiProblem {
   type?: string;
   title?: string;
@@ -33,16 +38,18 @@ async function readResponse<T>(response: Response, recovery: string): Promise<T>
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const signal = path === "/auth/session" ? init.signal : init.signal
+    ? AbortSignal.any([init.signal, protectedRequests.signal]) : protectedRequests.signal;
   const method = init.method ?? "GET";
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
   const read = ["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
   if (!read) {
-    const response = await fetch("/api/v1/auth/csrf", { credentials: "same-origin", signal: init.signal });
+    const response = await fetch("/api/v1/auth/csrf", { credentials: "same-origin", signal });
     const csrf = await readResponse<{ token: string; headerName: string }>(response, "Refresh the page or sign in again before submitting this change.");
     headers.set(csrf.headerName, csrf.token);
   }
   // Native network errors propagate separately; never invent an HTTP status or retry a mutation.
-  const response = await fetch(`/api/v1${path}`, { ...init, headers, credentials: "same-origin" });
+  const response = await fetch(`/api/v1${path}`, { ...init, signal, headers, credentials: "same-origin" });
   return readResponse<T>(response, read ? "Unable to load the requested data. Check your connection and retry the read." : "Unable to confirm this change. Check its current state before retrying.");
 }

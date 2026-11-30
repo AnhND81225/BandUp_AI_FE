@@ -16,4 +16,5 @@ jobs:
       - run: npm run build
       - run: npm run test:admin
       - run: npm run test:api
+      - run: npm run test:legacy
       - run: npm audit --audit-level=critical

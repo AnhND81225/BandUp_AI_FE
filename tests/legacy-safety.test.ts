@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+
+test("M0 disables every anonymous paid AI route without calling a provider", async () => {
+  const probe=createServer(); probe.listen(0,"127.0.0.1"); await once(probe,"listening");
+  const port=(probe.address() as {port:number}).port;
+  await new Promise<void>(resolve=>probe.close(()=>resolve()));
+  const server=spawn(process.execPath,["--import","tsx","server.ts"],{
+    env:{PATH:process.env.PATH,NODE_ENV:"production",PORT:String(port),DOTENV_CONFIG_PATH:"/dev/null"},stdio:"ignore",
+  });
+  try {
+    let ready=false;
+    for(let i=0;i<50;i++) {
+      try { await fetch(`http://127.0.0.1:${port}`);ready=true;break; } catch { await new Promise(r=>setTimeout(r,100)); }
+    }
+    assert.ok(ready,"Prototype did not start");
+    for(const route of ["coach","writing-check","speaking-reply","revision-check"]) {
+      const response=await fetch(`http://127.0.0.1:${port}/api/ai/${route}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:"test",essay:"test",learnerTurn:"test",revision:"test"}),
+      });
+      assert.equal(response.status,410);
+      assert.equal(response.headers.get("content-type")?.split(";")[0],"application/problem+json");
+      assert.equal((await response.json()).title,"Legacy AI endpoint disabled");
+    }
+  } finally { server.kill("SIGTERM"); }
+});

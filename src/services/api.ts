@@ -53,3 +53,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/v1${path}`, { ...init, signal, headers, credentials: "same-origin" });
   return readResponse<T>(response, read ? "Unable to load the requested data. Check your connection and retry the read." : "Unable to confirm this change. Check its current state before retrying.");
 }
+
+export async function logoutSession() {
+  const csrf = await api<{token:string;headerName:string}>("/auth/csrf");
+  const form = document.createElement("form");
+  form.method = "POST"; form.action = "/api/v1/auth/logout";
+  const input = document.createElement("input"); input.type = "hidden"; input.name = "_csrf"; input.value = csrf.token;
+  form.append(input); document.body.append(form);
+  stopSessionRequests(); window.dispatchEvent(new Event("bandup:session-expired")); form.submit();
+}

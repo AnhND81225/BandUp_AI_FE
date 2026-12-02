@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawn } from "node:child_process";
@@ -26,4 +27,13 @@ test("M0 disables every anonymous paid AI route without calling a provider", asy
       assert.equal((await response.json()).title,"Legacy AI endpoint disabled");
     }
   } finally { server.kill("SIGTERM"); }
+});
+
+test("production JavaScript excludes Admin mock operations and role simulator", () => {
+  const scripts = readdirSync("dist/assets").filter(file => file.endsWith(".js"));
+  assert.ok(scripts.length > 0, "Run the production build first");
+  const bundle = scripts.map(file => readFileSync(`dist/assets/${file}`, "utf8")).join("\n");
+  assert.ok(!bundle.includes("simulate-role"));
+  assert.ok(!bundle.includes("Demo workspace."));
+  assert.ok(bundle.includes("/admin/me/permissions"));
 });

@@ -1,5 +1,5 @@
 import { useSavedDraft } from "../hooks/useSavedDraft";
-import { api, stopSessionRequests, sessionSignal } from "../services/api";
+import { api, logoutSession, sessionSignal } from "../services/api";
 import { displayProfile, preferenceBody, legacyPreferences, type Preferences } from "../services/profile";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
@@ -171,15 +171,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const next = await api<Preferences>("/profile/imports", { method: "POST", body: JSON.stringify({ source: "bandup_profile", schemaVersion: 1, consent: true, preferences }) });
     setSavedPreferences(next); setProfile(displayProfile(next));
   };
-  const logout = async () => {
-    const csrf = await api<{token:string;headerName:string}>("/auth/csrf");
-    // Browser navigation follows the IdP logout redirect, unlike an API fetch.
-    const form = document.createElement("form");
-    form.method = "POST"; form.action = "/api/v1/auth/logout";
-    const input = document.createElement("input"); input.type = "hidden"; input.name = "_csrf"; input.value = csrf.token;
-    form.append(input); document.body.append(form);
-    stopSessionRequests(); window.dispatchEvent(new Event("bandup:session-expired")); form.submit();
-  };
+  const logout = logoutSession;
 
   const saveFlashcard = (card: Omit<FlashcardItem, "id" | "interval">): boolean => {
     const exists = flashcards.some(

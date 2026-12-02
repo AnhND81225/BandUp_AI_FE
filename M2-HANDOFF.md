@@ -11,3 +11,5 @@ M1 FE PR #4 was merged with owner approval (`26c0b5f`). Current M2 is on `m2-aut
 Normal UI/routes/design and explicitly labeled Admin demo remain; role preview cannot grant backend access. Actual admin workflows are later milestones. No env rules/files or provider keys are changed, and legacy paid routes remain 410. Real staging SMTP/TLS is not certified by local acceptance.
 
 Verification: lint/build PASS; API/profile/server 9, Admin 7 and legacy safety 1 tests PASS; npm audit zero vulnerabilities. Paired BE `python3 scripts/local-check.py --frontend` passed actual Chrome signup/email verification/password/reset/logout, expiry refresh, Gateway restart, account-switch essay isolation and disabled-account UI clearing. Source scan found zero Critical vulnerabilities/secrets. Remote exact-head CI is attached to paired PRs. This milestone is not merged or deployed.
+
+v4 completion (02/12/2026): see M2-V4-HANDOFF.md for verified Admin access, production-preview exclusion and19-test evidence. Previous results remain historical. M2 merge/deploy and M3 require owner approval.

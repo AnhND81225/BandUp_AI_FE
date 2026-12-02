@@ -1,3 +1,4 @@
+import { useAdminAccess } from "../../features/auth/AuthGate";
 import React, { useState } from "react";
 import { ASSETS } from "../../data/mockCurriculum";
 import { useAppStore } from "../../store/useAppStore";
@@ -25,7 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { route: "exam-center", label: "Exam Center", icon: "assignment_turned_in" },
   { route: "settings", label: "Settings", icon: "settings" },
-  { route: "admin", label: "Admin Console · Demo", icon: "admin_panel_settings" },
+  { route: "admin", label: "Admin Console", icon: "admin_panel_settings" },
 ];
 
 export interface CoachQuickAction {
@@ -76,6 +77,7 @@ export function AppShell({
     coachLoading,
   } = useAppStore();
 
+  const adminAccess = useAdminAccess();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileCoachOpen, setMobileCoachOpen] = useState(false);
   const [coachInput, setCoachInput] = useState("");
@@ -92,7 +94,7 @@ export function AppShell({
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
     <nav className="flex flex-col gap-xs">
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter(item => item.route !== "admin" || adminAccess).map((item) => {
         const isActive =
           item.route === route ||
           (item.matchRoutes ? item.matchRoutes.includes(route) : false);

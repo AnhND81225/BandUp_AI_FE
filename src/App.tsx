@@ -15,7 +15,7 @@ import { LearningSessionView } from "./features/session/LearningSessionView";
 import { SettingsView } from "./features/settings/SettingsView";
 import { SkillTreeView } from "./features/skill-tree/SkillTreeView";
 import { SpeakingStudioView } from "./features/speaking/SpeakingStudioView";
-import { WritingStudioView } from "./features/writing/WritingStudioView";
+import { CatalogWritingView } from "./features/writing/CatalogWritingView";
 import { AppProvider, useAppStore } from "./store/useAppStore";
 import { AdminAccessView } from "./features/admin/AdminAccessView";
 import { AuthGate } from "./features/auth/AuthGate";
@@ -34,7 +34,7 @@ function BandUpRouter() {
       return <AIStudioView />;
     case "writing-studio":
     case "writing-task1":
-      return <WritingStudioView key={route} />;
+      return <CatalogWritingView key={route} />;
     case "speaking-studio":
       return <SpeakingStudioView />;
     case "reading-studio":

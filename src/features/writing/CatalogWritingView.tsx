@@ -1,3 +1,4 @@
+import { lastAttemptKey } from "../../services/ai";
 import { useEffect, useRef, useState } from "react";
 import { catalogItem, type CatalogItem } from "../../services/content";
 import { ApiError } from "../../services/api";
@@ -38,7 +39,7 @@ function PracticeEditor({item}:{item:CatalogItem}){
     try{localStorage.setItem(bufferKey(id),JSON.stringify({text:value,revision}));return true;}catch{return false;}
   }
   function adopt(next:Attempt,retainLocal=false){
-    remote.current=next;setAttempt(next);
+    remote.current=next;setAttempt(next);sessionStorage.setItem(lastAttemptKey(subject),next.id);
     if(!retainLocal){editor.current=next.text;setText(next.text);}
   }
   useEffect(()=>{
@@ -145,8 +146,8 @@ function PracticeEditor({item}:{item:CatalogItem}){
         {conflict?<section className="border border-border p-md"><h2>Server draft for comparison</h2><pre className="whitespace-pre-wrap break-words">{remote.current?.text}</pre><button type="button" disabled={!conflictReady} onClick={chooseServer}>Use server version</button><button type="button" disabled={!conflictReady} onClick={chooseLocal}>Keep my text and save against latest revision</button></section>:null}
         <div className="flex flex-wrap gap-md"><button type="button" disabled={busy} onClick={checkServer}>Check saved status</button>{attempt.state==="DRAFT"?<><button type="button" disabled={busy||conflict} onClick={()=>{void flush().catch(()=>{});}}>Save draft</button><button type="button" disabled={busy||conflict||!!problem||!text.trim()} onClick={submit}>Submit response</button></>:<button type="button" disabled={busy} onClick={reattempt}>Start linked reattempt</button>}</div>
       </section>
-      <aside className="lg:col-span-3 p-lg bg-surface border-l border-border"><h2>Assessment</h2>
-        {attempt.state==="SUBMITTED"&&attempt.publicationStatus==="FAILED"?<p role="alert">Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.</p>:null}<p>{attempt.state==="SUBMITTED"?"Your response is submitted and read-only. Assessment is pending; no score is available yet.":"Save and submit your response. Assessment and AI hints become available in a later milestone."}</p></aside>
+      <aside className="lg:col-span-3 p-lg bg-surface border-l border-border"><h2>Assessment</h2><button type="button" onClick={()=>navigate("assessment")}>Open saved assessment</button>
+        {attempt.state==="SUBMITTED"&&attempt.publicationStatus==="FAILED"?<p role="alert">Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.</p>:null}<p>{attempt.state==="SUBMITTED"?"Your response is submitted and read-only. Open saved assessment to check the worker status and feedback.":"Save and submit your response. AI feedback requires eligible reviewed knowledge and available quota."}</p></aside>
     </main>
   </div>;
 }

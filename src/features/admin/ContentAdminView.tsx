@@ -5,6 +5,7 @@ interface Revision {id:string;item_id?:string;document_id?:string;title:string;s
 interface Source {id:string;title:string;rights_status:string;revision:number;author:string;uri:string;attribution:string;license:string;terms:string;reviewer_id:string;created_by:string;permission_ref:string;allowed_uses:string[]}
 export function ContentAdminView({permissions}: {permissions:string[]}) {
   const [sources,setSources]=useState<Source[]>([]);const [items,setItems]=useState<Revision[]>([]);const [knowledge,setKnowledge]=useState<Revision[]>([]);
+  const [ingest,setIngest]=useState<{id:string;state:string;version:number;error_code:string|null}[]>([]);
   const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [attempt,setAttempt]=useState(0);
   const [preview,setPreview]=useState("");const [evidence,setEvidence]=useState("");
   const [sourceId,setSourceId]=useState("");const [title,setTitle]=useState("");const [prompt,setPrompt]=useState("");const [reviewer,setReviewer]=useState("");
@@ -13,8 +14,8 @@ export function ContentAdminView({permissions}: {permissions:string[]}) {
   const canAuthor=permissions.includes("content:author"),canReview=permissions.includes("content:review"),canPublish=permissions.includes("content:publish");
   useEffect(()=>{
     const controller=new AbortController();setBusy(true);setMessage("");
-    Promise.all([api<Source[]>("/admin/content/knowledge/sources",{signal:controller.signal}),api<Revision[]>("/admin/content/items",{signal:controller.signal}),api<Revision[]>("/admin/content/knowledge/documents",{signal:controller.signal})])
-      .then(([s,i,k])=>{if(!controller.signal.aborted){setSources(s);setItems(i);setKnowledge(k);}})
+    Promise.all([api<Source[]>("/admin/content/knowledge/sources",{signal:controller.signal}),api<Revision[]>("/admin/content/items",{signal:controller.signal}),api<Revision[]>("/admin/content/knowledge/documents",{signal:controller.signal}),canPublish?api<{id:string;state:string;version:number;error_code:string|null}[]>("/admin/content/knowledge/ingestion-jobs",{signal:controller.signal}):Promise.resolve([])])
+      .then(([s,i,k,j])=>{if(!controller.signal.aborted){setSources(s);setItems(i);setKnowledge(k);setIngest(j);}})
       .catch(reason=>{if(!controller.signal.aborted)setMessage(reason.message || "Unable to load content governance.");})
       .finally(()=>{if(!controller.signal.aborted)setBusy(false);});return()=>controller.abort();
   },[attempt]);
@@ -40,7 +41,8 @@ export function ContentAdminView({permissions}: {permissions:string[]}) {
           {canAuthor&&row.state==="DRAFT"?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+"/submit",{expectedVersion:row.version,reason:evidence})}>Submit for review</button>:null}
           {canReview&&["IN_REVIEW","PENDING_REVIEW"].includes(row.state)?<>{[true,false].map(approved=><button key={String(approved)} type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+"/review",{expectedVersion:row.version,approved,evidence})}>{approved?"Approve revision":"Reject revision"}</button>)}</>:null}
           {canPublish&&kind==="content"&&["APPROVED","PUBLISHED"].includes(row.state)?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+(row.state==="APPROVED"?"/publish":"/retire"),{expectedVersion:row.version,reason:evidence})}>{row.state==="APPROVED"?"Publish revision":"Retire revision"}</button>:null}
-        </div>{kind==="knowledge"?<><p>Not indexed · unavailable for RAG.</p><a className="text-primary underline" href={`${base}/markdown`} target="_blank" rel="noreferrer">Open versioned Markdown</a></>:null}</article>;
+        {canPublish&&kind==="knowledge"&&["APPROVED","INDEXING"].includes(row.state)?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+(row.state==="APPROVED"?"/index":"/publish"),{expectedVersion:row.version,reason:evidence})}>{row.state==="APPROVED"?"Index reviewed knowledge":"Publish complete index"}</button>:null}
+        </div>{kind==="knowledge"?<><p>{row.state==="PUBLISHED"?"Published index · source rights still enforced":row.state==="INDEXING"?"Indexing · unavailable until explicit publication":"Not indexed · unavailable for RAG."}</p><a className="text-primary underline" href={`${base}/markdown`} target="_blank" rel="noreferrer">Open versioned Markdown</a></>:null}</article>;
     });
   }
   const inputClass="w-full p-sm border border-border rounded bg-surface";
@@ -51,8 +53,10 @@ export function ContentAdminView({permissions}: {permissions:string[]}) {
     {message?<p role="alert">{message}</p>:null}{busy?<p role="status">Processing content request…</p>:null}
     <button type="button" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh content</button>
     {preview?<section className="p-lg bg-background whitespace-pre-wrap" aria-label="Revision preview">{preview}</section>:null}
+    {canPublish?<section><h3>Ingestion jobs</h3>{ingest.map(job=><article key={job.id} className="border border-border p-md"><p>{job.id} · {job.state} · {job.error_code}</p>{["FAILED","CANCELLED"].includes(job.state)?<button disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`,{expectedVersion:job.version,reason:evidence})}>Retry ingestion</button>:null}</article>)}</section>:null}
     <h3>Sources</h3>{!sources.length?<p>No sources registered.</p>:sources.map(source=><article key={source.id} className="p-lg border border-border rounded">
       <h4>{source.title} · {source.rights_status}</h4><p>{source.author} · {source.permission_ref}</p><p className="break-all">Provenance: {source.uri}</p><p>Attribution: {source.attribution}</p><p>License: {source.license}</p><p>Terms: {source.terms}</p><p>Requested uses: {source.allowed_uses.join(", ")}</p><p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
+      {canPublish&&source.rights_status==="VERIFIED"?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/sources/${source.id}/revoke`,{expectedVersion:source.revision,reason:evidence})}>Revoke source rights</button>:null}
       {canReview&&source.rights_status==="UNKNOWN"?<div className="flex gap-md">{[true,false].map(approved=><button key={String(approved)} type="button" disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/sources/${source.id}/review`,{expectedVersion:source.revision,approved,evidence})}>{approved?"Verify source rights":"Reject source rights"}</button>)}</div>:null}
     </article>)}
     {canAuthor?<>

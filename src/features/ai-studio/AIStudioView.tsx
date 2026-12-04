@@ -1,3 +1,4 @@
+import { OwnedConversation } from "./OwnedConversation";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 import { AppRoute } from "../../types/bandup";
@@ -9,7 +10,7 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
   },
   "Speaking Examiner": {
     route: "speaking-studio",
-    subtitle: "Begin a live Part 2 & Part 3 interview with Oliver, your AI Examiner.",
+    subtitle: "Practise typed turns around your selected guided task. Audio comes later.",
   },
   "AI Roleplay": {
     route: "speaking-studio",
@@ -54,17 +55,9 @@ export function AIStudioView() {
       coachInsightBody="If you have 15 minutes, open Writing Coach to revise your paragraph transitions. Short on energy? Try a 5-minute Shadowing Studio vowel drill."
       coachPlaceholder="e.g., How does Shadowing work?"
       coachInputLabel="Ask about a studio"
-      coachRecentItems={[
-        {
-          title: "Writing Coach · Task 2",
-          subtitle: "238 words · 2 hints remaining",
-        },
-        {
-          title: "Speaking Examiner · Part 2",
-          subtitle: "Est. 6.5 · Transcript saved",
-        },
-      ]}
+
     >
+      <OwnedConversation/>
       {/* Page Header */}
       <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
         <div className="flex flex-col gap-xs">
@@ -72,7 +65,7 @@ export function AIStudioView() {
             AI Studio
           </h1>
           <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-            Interactive practice rooms where BandUp coaches you in real time with hints, voice feedback, and guided self-correction.
+            Guided writing feedback and saved text conversations grounded in reviewed knowledge.
           </p>
         </div>
 
@@ -129,7 +122,7 @@ export function AIStudioView() {
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
             <span className="font-label text-label-sm text-on-surface-secondary">
-              Last draft: 2 days ago
+              Open your saved writing attempt
             </span>
             <button
               type="button"
@@ -154,7 +147,7 @@ export function AIStudioView() {
                 </span>
               </span>
               <span className="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">
-                Guided & Exam Modes
+                Guided text mode
               </span>
             </div>
 
@@ -163,7 +156,7 @@ export function AIStudioView() {
                 Speaking Examiner
               </h2>
               <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Live voice interviews for Parts 1, 2, and 3 with real-time transcript, pacing timer, and lexical feedback.
+                Saved typed conversations with grounded feedback. Audio interviews are planned for a later milestone.
               </p>
             </div>
 
@@ -179,7 +172,7 @@ export function AIStudioView() {
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
             <span className="font-label text-label-sm text-on-surface-secondary">
-              Est. Speaking: 6.5
+              Text practice · no audio score
             </span>
             <button
               type="button"

@@ -82,7 +82,7 @@ export function AppShell({
   const [mobileCoachOpen, setMobileCoachOpen] = useState(false);
   const [coachInput, setCoachInput] = useState("");
 
-  const messages = coachMessages[coachContext] ?? [];
+  const messages = coachMessages["saved"] ?? [];
 
   const handleCoachSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

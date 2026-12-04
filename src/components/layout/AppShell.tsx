@@ -1,3 +1,4 @@
+import { useAdminAccess } from "../../features/auth/AuthGate";
 import React, { useState } from "react";
 import { ASSETS } from "../../data/mockCurriculum";
 import { useAppStore } from "../../store/useAppStore";
@@ -25,7 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { route: "exam-center", label: "Exam Center", icon: "assignment_turned_in" },
   { route: "settings", label: "Settings", icon: "settings" },
-  { route: "admin", label: "Admin Console · Demo", icon: "admin_panel_settings" },
+  { route: "admin", label: "Admin Console", icon: "admin_panel_settings" },
 ];
 
 export interface CoachQuickAction {
@@ -66,6 +67,7 @@ export function AppShell({
     route,
     navigate,
     profile,
+    onboardingIncomplete,
     sidebarCollapsed,
     setSidebarCollapsed,
     coachOpen,
@@ -75,6 +77,7 @@ export function AppShell({
     coachLoading,
   } = useAppStore();
 
+  const adminAccess = useAdminAccess();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileCoachOpen, setMobileCoachOpen] = useState(false);
   const [coachInput, setCoachInput] = useState("");
@@ -91,7 +94,7 @@ export function AppShell({
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
     <nav className="flex flex-col gap-xs">
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter(item => item.route !== "admin" || adminAccess).map((item) => {
         const isActive =
           item.route === route ||
           (item.matchRoutes ? item.matchRoutes.includes(route) : false);
@@ -469,6 +472,7 @@ export function AppShell({
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
         {route !== "settings" ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
+        {onboardingIncomplete ? <p role="status" className="border border-border rounded p-md">Setup incomplete. Your baseline has not been assessed. <button type="button" onClick={() => navigate("onboarding")}>Continue setup</button></p> : null}
         {children}
       </main>
 

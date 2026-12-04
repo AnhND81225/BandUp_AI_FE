@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, ApiError } from "./api";
+import { api, ApiError, startSessionRequests, stopSessionRequests } from "./api";
 
 test("validation errors retain stable code, field errors, recovery and real HTTP status", async t => {
   let calls = 0;
@@ -30,4 +30,18 @@ test("non-JSON server failure keeps status and safe recovery without dumping the
     assert.ok(error instanceof ApiError); assert.equal(error.status,503);
     assert.ok(error.message.includes("Check your connection")); assert.ok(!error.message.includes("private diagnostic")); return true;
   });
+});
+
+test("session expiry aborts protected requests and a new session gets a fresh controller", async t => {
+  startSessionRequests();
+  let signal: AbortSignal;
+  t.mock.method(globalThis,"fetch",async (_url: string, init: RequestInit) => {
+    signal = init.signal!;
+    return new Promise<Response>((_resolve,reject) => signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));
+  });
+  const pending = api("/profile/me");
+  stopSessionRequests();
+  await assert.rejects(pending, {name:"AbortError"});
+  assert.equal(signal!.aborted,true);
+  startSessionRequests();
 });

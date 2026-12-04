@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { ClickEffectLayer } from "./components/common/ClickEffectLayer";
 import { AIStudioView } from "./features/ai-studio/AIStudioView";
 import { AssessmentFeedbackView } from "./features/assessment/AssessmentFeedbackView";
@@ -17,11 +17,8 @@ import { SkillTreeView } from "./features/skill-tree/SkillTreeView";
 import { SpeakingStudioView } from "./features/speaking/SpeakingStudioView";
 import { WritingStudioView } from "./features/writing/WritingStudioView";
 import { AppProvider, useAppStore } from "./store/useAppStore";
+import { AdminAccessView } from "./features/admin/AdminAccessView";
 import { AuthGate } from "./features/auth/AuthGate";
-
-const AdminConsoleView = lazy(() =>
-  import("./features/admin/AdminConsoleView").then((module) => ({ default: module.AdminConsoleView }))
-);
 
 function BandUpRouter() {
   const { route } = useAppStore();
@@ -57,11 +54,7 @@ function BandUpRouter() {
     case "assessment":
       return <AssessmentFeedbackView />;
     case "admin":
-      return (
-        <Suspense fallback={<p role="status" className="p-xl">Loading Admin Console...</p>}>
-          <AdminConsoleView />
-        </Suspense>
-      );
+      return <AdminAccessView />;
     case "settings":
       return <SettingsView />;
     case "today":
@@ -70,11 +63,17 @@ function BandUpRouter() {
   }
 }
 
+function AuthenticatedApp() {
+  const [adminRoute, setAdminRoute] = useState(() => /^#\/?admin$/.test(window.location.hash));
+  useEffect(() => {
+    const update = () => setAdminRoute(/^#\/?admin$/.test(window.location.hash));
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  // Admin-only accounts must not depend on the LEARNER profile API.
+  if (adminRoute) return <AdminAccessView />;
+  return <AppProvider><ClickEffectLayer /><BandUpRouter /></AppProvider>;
+}
 export default function App() {
-  return (
-    <AuthGate><AppProvider>
-      <ClickEffectLayer />
-      <BandUpRouter />
-    </AppProvider></AuthGate>
-  );
+  return <AuthGate><AuthenticatedApp /></AuthGate>;
 }

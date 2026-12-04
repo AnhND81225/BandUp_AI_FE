@@ -1,3 +1,4 @@
+import { sessionSignal } from "../../services/api";
 import { useEffect, useState } from "react";
 import { SafeImage } from "../../components/common/SafeImage";
 import { ASSETS } from "../../data/mockCurriculum";
@@ -105,6 +106,7 @@ export function SpeakingStudioView() {
     setSubmitting(true);
     try {
       const res = await fetch("/api/ai/speaking-reply", {
+        signal: sessionSignal(),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

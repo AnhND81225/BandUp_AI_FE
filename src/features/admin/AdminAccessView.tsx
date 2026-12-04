@@ -1,3 +1,4 @@
+import { ContentAdminView } from "./ContentAdminView";
 import { useEffect, useState } from "react";
 import { ApiError, logoutSession } from "../../services/api";
 import { loadAdminPermissions, type AdminPermissions } from "../../services/admin";
@@ -7,7 +8,7 @@ export function AdminAccessView() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("Permissions & RBAC");
-  const tabs = ["Overview", "AI Jobs", "Quotas", "Errors & Incidents", "Permissions & RBAC"];
+  const tabs = ["Overview", "AI Jobs", "Quotas", "Errors & Incidents", "Permissions & RBAC", "Content"];
   useEffect(() => {
     const controller = new AbortController();
     setSnapshot(null); setError("");
@@ -31,7 +32,7 @@ export function AdminAccessView() {
         <h2 className="font-title text-title-lg">Verified access</h2>
         <p>Assigned roles: {snapshot.roles.join(", ")}</p>
         {tab === "Permissions & RBAC" ? <ul aria-label="Verified server permissions" className="list-disc pl-lg">{snapshot.permissions.map(grant => <li key={grant}>{grant}</li>)}</ul> : <h3 className="font-title text-title-md">{tab}</h3>}
-        <p role="status">Usage, jobs, budgets and knowledge operations are not connected yet. No operational data is available.</p>
+        {tab === "Content" ? (snapshot.permissions.some(p=>p.startsWith("content:")) ? <ContentAdminView permissions={snapshot.permissions}/> : <p role="status">This account has no content management permission.</p>) : <p role="status">Usage, jobs and budgets are not connected yet. No operational data is available.</p>}
       </>}
       <button type="button" className="self-start border border-border rounded px-lg py-sm" onClick={() => setAttempt(value => value + 1)}>Refresh access</button>
     </section>

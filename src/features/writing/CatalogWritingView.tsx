@@ -48,7 +48,9 @@ function PracticeEditor({item}:{item:CatalogItem}){
       setProblem("");setConflict(false);setStatus("Loading saved attempt…");
       const list=await listAttempts(item.versionId,controller.signal);
       let saved:Attempt;
-      if(list.length)saved=await getAttempt((list.find(row=>row.state==="DRAFT")||list[0]).id,controller.signal);
+      const assigned=sessionStorage.getItem(`bandup_assigned_attempt:${encodeURIComponent(subject)}`);
+      if(assigned&&list.some(a=>a.id===assigned))saved=await getAttempt(assigned,controller.signal);
+      else if(list.length)saved=await getAttempt((list.find(row=>row.state==="DRAFT")||list[0]).id,controller.signal);
       else{
         const keys=JSON.parse(localStorage.getItem(`${root}:start`)||"null")||{session:crypto.randomUUID(),attempt:crypto.randomUUID()};
         localStorage.setItem(`${root}:start`,JSON.stringify(keys));

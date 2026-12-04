@@ -43,9 +43,9 @@ export interface CoachRecentItem {
 interface AppShellProps {
   children: React.ReactNode;
   coachContext: string;
-  coachInsightTitle: string;
-  coachInsightBody: string;
-  coachPlaceholder: string;
+  coachInsightTitle?: string;
+  coachInsightBody?: string;
+  coachPlaceholder?: string;
   coachInputLabel?: string;
   coachQuickActions?: CoachQuickAction[];
   coachQuickActionsLabel?: string;
@@ -55,9 +55,9 @@ interface AppShellProps {
 export function AppShell({
   children,
   coachContext,
-  coachInsightTitle,
-  coachInsightBody,
-  coachPlaceholder,
+  coachInsightTitle = "Evidence before progress",
+  coachInsightBody = "Open a saved writing attempt for grounded coaching. Independent checks determine assessed progress.",
+  coachPlaceholder = "Ask about your saved writing",
   coachInputLabel = "Ask AI Coach",
   coachQuickActions,
   coachQuickActionsLabel = "Quick adjustments",
@@ -86,7 +86,7 @@ export function AppShell({
 
   const handleCoachSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coachInput.trim() || coachLoading) return;
+    if (route === "diagnostic" || !coachInput.trim() || coachLoading) return;
     const q = coachInput;
     setCoachInput("");
     await sendCoachQuestion(coachContext, q);
@@ -131,7 +131,7 @@ export function AppShell({
     </nav>
   );
 
-  const renderCoachContent = (onClose: () => void) => (
+  const renderCoachContent = (onClose: () => void) => route === "diagnostic" ? <p role="note">Coaching and hints are unavailable during diagnostic and independent transfer checks.</p> : (
     <>
       <div className="flex flex-col gap-lg overflow-y-auto">
         <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
@@ -366,7 +366,7 @@ export function AppShell({
                   {profile.name}
                 </span>
                 <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
-                  Est. {profile.estimatedBand} → Goal {profile.targetBand.replace("Band ", "")}
+                  Goal {profile.targetBand.replace("Band ", "")}
                 </span>
               </div>
             </div>
@@ -462,7 +462,7 @@ export function AppShell({
                 {profile.name}
               </span>
               <span className="font-label text-label-sm text-on-surface-secondary tabular-nums whitespace-nowrap">
-                Est. {profile.estimatedBand} → Goal {profile.targetBand.replace("Band ", "")}
+                Goal {profile.targetBand.replace("Band ", "")}
               </span>
             </div>
           ) : null}
@@ -471,7 +471,7 @@ export function AppShell({
 
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
-        {route !== "settings" ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
+        {!["settings","today","mistake-dna","my-progress","diagnostic","learning-session"].includes(route) ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
         {onboardingIncomplete ? <p role="status" className="border border-border rounded p-md">Setup incomplete. Your baseline has not been assessed. <button type="button" onClick={() => navigate("onboarding")}>Continue setup</button></p> : null}
         {children}
       </main>

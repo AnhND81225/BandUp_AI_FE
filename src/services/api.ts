@@ -16,7 +16,7 @@ export interface ApiProblem {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public problem: ApiProblem = {}) { super(message); }
+  constructor(public status: number, message: string, public problem: ApiProblem = {}, public retryAfterSeconds?: number) { super(message); }
 }
 
 async function readResponse<T>(response: Response, recovery: string): Promise<T> {
@@ -32,7 +32,9 @@ async function readResponse<T>(response: Response, recovery: string): Promise<T>
     const fields = Array.isArray(problem.fieldErrors) ? problem.fieldErrors.slice(0,5)
       .filter(e => typeof e?.field === "string" && typeof e?.message === "string")
       .map(e => `${e.field}: ${e.message}`) : [];
-    throw new ApiError(response.status, [detail,...fields].join(" "), problem);
+    const rawWait = response.status === 429 ? Number(response.headers.get("Retry-After")) : NaN;
+    const wait = Number.isFinite(rawWait) && rawWait > 0 && rawWait <= 3600 ? rawWait : undefined;
+    throw new ApiError(response.status, [detail,...fields,...(wait ? [`Try again in ${Math.ceil(wait)} seconds.`] : [])].join(" "), problem, wait);
   }
   return data as T;
 }

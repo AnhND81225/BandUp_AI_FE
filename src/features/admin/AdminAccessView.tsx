@@ -1,3 +1,4 @@
+import { AiOperationsView } from "./AiOperationsView";
 import { ContentAdminView } from "./ContentAdminView";
 import { useEffect, useState } from "react";
 import { ApiError, logoutSession } from "../../services/api";
@@ -32,7 +33,7 @@ export function AdminAccessView() {
         <h2 className="font-title text-title-lg">Verified access</h2>
         <p>Assigned roles: {snapshot.roles.join(", ")}</p>
         {tab === "Permissions & RBAC" ? <ul aria-label="Verified server permissions" className="list-disc pl-lg">{snapshot.permissions.map(grant => <li key={grant}>{grant}</li>)}</ul> : <h3 className="font-title text-title-md">{tab}</h3>}
-        {tab === "Content" ? (snapshot.permissions.some(p=>p.startsWith("content:")) ? <ContentAdminView permissions={snapshot.permissions}/> : <p role="status">This account has no content management permission.</p>) : <p role="status">Usage, jobs and budgets are not connected yet. No operational data is available.</p>}
+        {tab === "Content" ? (snapshot.permissions.some(p=>p.startsWith("content:")) ? <ContentAdminView permissions={snapshot.permissions}/> : <p role="status">This account has no content management permission.</p>) : ["Overview","AI Jobs","Quotas"].includes(tab)?<AiOperationsView tab={tab} permissions={snapshot.permissions}/>:tab==="Errors & Incidents"?<p role="status">Incident management is not available yet.</p>:null}
       </>}
       <button type="button" className="self-start border border-border rounded px-lg py-sm" onClick={() => setAttempt(value => value + 1)}>Refresh access</button>
     </section>

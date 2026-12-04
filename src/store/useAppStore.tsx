@@ -1,3 +1,5 @@
+import { useSessionSubject } from "../features/auth/AuthGate";
+import { commandKey, getThread, lastAttemptKey, listThreads, ownCoach, sendMessage, waitForJob } from "../services/ai";
 import { useSavedDraft } from "../hooks/useSavedDraft";
 import { api, logoutSession, sessionSignal } from "../services/api";
 import { displayProfile, preferenceBody, legacyPreferences, type Preferences } from "../services/profile";
@@ -95,6 +97,7 @@ function parseHashRoute(): AppRoute {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const subject=useSessionSubject();
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
   const [profile, setProfile] = useState<LearnerProfile>({ ...DEFAULT_PROFILE, name: "Learner", estimatedBand: "Not assessed", officialScore: "None recorded", examDate: "", daysUntilExam: 0, interests: [] });
   const [savedPreferences, setSavedPreferences] = useState<Preferences | null>(null);
@@ -189,6 +192,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  useEffect(()=>{const controller=new AbortController();const attemptId=sessionStorage.getItem(lastAttemptKey(subject));if(attemptId)listThreads(attemptId,controller.signal).then(threads=>{const saved=threads.find(t=>t.kind==="COACH");return saved?getThread(saved.id,controller.signal):null;}).then(thread=>{if(thread&&!controller.signal.aborted){const messages=thread.messages.map(m=>({id:m.id,role:m.role==="USER"?"user" as const:"assistant" as const,text:m.text}));setCoachMessages(prev=>({...prev,["saved"]:messages}));}}).catch(()=>{});return()=>controller.abort();},[route,subject]);
+
   const sendCoachQuestion = async (contextName: string, question: string) => {
     const trimmed = question.trim();
     if (!trimmed) return;
@@ -201,30 +206,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     setCoachMessages((prev) => ({
       ...prev,
-      [contextName]: [...(prev[contextName] ?? []), userMsg],
+      ["saved"]: [...(prev["saved"] ?? []), userMsg],
     }));
 
     setCoachLoading(true);
     try {
-      const res = await fetch("/api/ai/coach", {
-        signal: sessionSignal(),
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          context: contextName,
-          question: trimmed,
-          learnerProfile: {
-            currentLevel: profile.currentLevel,
-            targetBand: profile.targetBand,
-            estimatedBand: profile.estimatedBand,
-            examTrack: profile.examTrack,
-          },
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "Unable to reach AI Coach.");
-      }
+      const attemptId=sessionStorage.getItem(lastAttemptKey(subject));
+      if(!attemptId)throw new Error("Open a published writing task first. Coach needs your owned guided practice context.");
+      const threadId=await ownCoach(subject,attemptId);
+      const saved=await sendMessage(threadId,trimmed,commandKey(`bandup_shell_coach:${encodeURIComponent(subject)}:${threadId}`,trimmed));
+      const job=await waitForJob(saved.id,sessionSignal());
+      if(job.state!=="COMPLETED"||!job.result)throw new Error(`${job.errorCode||job.state}. Your message is saved; check reviewed content, quota or service availability.`);
+      const data={reply:job.result.reply};
       const replyMsg: CoachMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
@@ -232,7 +225,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       setCoachMessages((prev) => ({
         ...prev,
-        [contextName]: [...(prev[contextName] ?? []), replyMsg],
+        ["saved"]: [...(prev["saved"] ?? []), replyMsg],
       }));
     } catch (error) {
       const errMsg: CoachMessage = {
@@ -245,7 +238,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       setCoachMessages((prev) => ({
         ...prev,
-        [contextName]: [...(prev[contextName] ?? []), errMsg],
+        ["saved"]: [...(prev["saved"] ?? []), errMsg],
       }));
     } finally {
       setCoachLoading(false);

@@ -1,0 +1,13 @@
+# M5 — persisted grounded feedback and saved AI conversations
+
+New m5-assessment branch from merged M4 main9854675. Paired backend provides authoritative Assessment/AI Tutor/RAG/usage policies. Stop before M5 merge/deploy/M6. Corpus/retrieval review, numeric grading calibration and actual paid-provider smoke remain separate gates.
+
+Writing Studio retains M4 server autosave/conflict/immutable submission and opens real assessment status. Assessment/history replace active mock grades/history with owned server evaluations, bounded polling/backoff, failure/review states and safe retry. Four task-specific criteria, source citations and exact submitted UTF-16 highlights are displayed without HTML injection. Numeric scores remain null/CALIBRATION_REQUIRED; SIMULATED fixture output is labeled. Source revocation withholds feedback rather than silently presenting it as currently grounded.
+
+Finding-specific correction uses Practice session/attempt/evaluation/finding IDs, persists revision check and restores saved text/result. Device buffer is owner/finding-scoped, not a token store. Checks remain assisted practice and never update mastery. Learning Session uses this same authoritative correction view instead of pre-solved sample steps.
+
+AI Studio and shared Coach use owned persisted threads, stable command keys and explicit failed/pending states. Speaking is an owned TEXT_ONLY bridge with saved turns; active fake mic/waveform/WPM/pronunciation/band claims removed. Full Mock remains unavailable; Exam Center shows real writing assessment history.18 route names/design tokens and native lazy loading/AuthGate/Admin boundaries retained. Essential Admin usage/jobs/quotas and Content index/publish/revoke controls use real APIs; full advanced Admin UI remains M8/M9. No operational mocks on API errors.
+
+Validation: TypeScript lint, production build,18 API tests +7 Admin utility tests +3 production safety/lazy tests =28 pass. Full real Chrome/Keycloak/Compose acceptance passed with deterministic provider: submission→structured feedback→verified span→targeted correction→reload, saved coach/text-speaking, multi-device M4 regression, lazy chunk recovery, auth/grants/account isolation. npm audit0; source Critical/secrets0. Exact remote CI is a distinct PR-head gate.
+
+No new dependency, provider key, secret env-file access or paid call in FE/CI. Legacy anonymous Express AI routes remain410. Provider key belongs only to backend AI Tutor. Optional owner-run paid local check is documented in paired BE scripts/local-paid-check.py; share safe receipt only. Do not merge/deploy or activate future milestones without owner approval.

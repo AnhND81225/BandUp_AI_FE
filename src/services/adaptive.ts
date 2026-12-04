@@ -6,7 +6,7 @@ export interface Skill {id:string;parentId:string|null;label:string;objective:st
 export interface Mistake {id:string;skillId:string;patternKey:string;state:string;attemptCount:number;independentAttemptCount:number;provisionalOccurrences:number;freshSuccessCount:number;lastSeen:string|null;reasonCode:string;relapseCount:number}
 export interface MistakeDetail extends Mistake {evidence:{evaluationId:string;attemptId:string;findingId:string;finding:{quote:string;explanation:string;start?:number;end?:number}|null;submittedAt:string;provisional:boolean;availability?:string}[];transfers:{id:string;sourceAttemptId:string;dueAt:string}[]}
 export interface Task {id:string;state:"READY"|"ACTIVE"|"COMPLETED"|"SKIPPED";attemptId:string|null;minutes:number;content:{id:string;versionId:string;title:string;type:string;skillId:string;contentHash:string;reasonCode:string;evidenceIds:string[];difficulty:string}}
-export interface Plan {id?:string;duration:number;version:number;studyDate:string;timezone:string;availability:string;updatedAt:string;tasks:Task[];completedTasks:number}
+export interface Plan {id?:string;duration:number;version:number;studyDate:string;timezone:string;availability:string;updatedAt:string;refreshPending?:boolean;tasks:Task[];completedTasks:number}
 export interface Dashboard {skills:{items:Skill[];projection:Projection};mistakes:Mistake[];projection:Projection;completedTaskCount:number;trend:{studyDate:string;submittedAttemptCount:number;findingAttemptCount:number;objectiveMeasuredAttemptCount:number}[]}
 export const dashboard=(signal?:AbortSignal)=>api<Dashboard>("/profile/dashboard",{signal});
 export const skills=(signal?:AbortSignal)=>api<{items:Skill[];projection:Projection}>("/profile/skills",{signal});

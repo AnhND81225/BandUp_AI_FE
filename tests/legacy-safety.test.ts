@@ -37,3 +37,14 @@ test("production JavaScript excludes Admin mock operations and role simulator", 
   assert.ok(!bundle.includes("Demo workspace."));
   assert.ok(bundle.includes("/admin/me/permissions"));
 });
+
+test("production routes are split into deferred page chunks with a small entry graph",()=>{
+  const scripts=readdirSync("dist/assets").filter(file=>file.endsWith(".js"));
+  assert.ok(scripts.some(file=>file.startsWith("CatalogWritingView-")));
+  assert.ok(scripts.some(file=>file.startsWith("AdminAccessView-")));
+  assert.ok(scripts.some(file=>file.startsWith("ExamCenterView-")));
+  const entry=scripts.find(file=>file.startsWith("index-"));assert.ok(entry);
+  const source=readFileSync(`dist/assets/${entry}`,"utf8");
+  assert.ok(!source.includes("Submission not confirmed"));
+  assert.ok(!source.includes("Content governance"));
+});

@@ -17,35 +17,80 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [adminAccess, setAdminAccess] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    api<{ authenticated: boolean; subject?: string }>("/auth/session", { signal: controller.signal })
-      .then(s => {
+    api<{ authenticated: boolean; subject?: string }>("/auth/session", {
+      signal: controller.signal,
+    })
+      .then((s) => {
         if (controller.signal.aborted) return;
         if (s.authenticated && s.subject) {
           startSessionRequests();
           const intended = sessionStorage.getItem("bandup_return_hash");
-          if (intended === "#admin" || intended === "#/admin") { sessionStorage.removeItem("bandup_return_hash"); window.location.hash = "#admin"; }
-          setSubject(s.subject); setStatus("ready");
-          loadAdminPermissions(controller.signal).then(() => { if (!controller.signal.aborted) setAdminAccess(true); })
-            .catch(() => { if (!controller.signal.aborted) setAdminAccess(false); });
-        }
-        else setStatus("anonymous");
+          if (intended === "#admin" || intended === "#/admin") {
+            sessionStorage.removeItem("bandup_return_hash");
+            window.location.hash = "#admin";
+          }
+          setSubject(s.subject);
+          setStatus("ready");
+          loadAdminPermissions(controller.signal)
+            .then(() => {
+              if (!controller.signal.aborted) setAdminAccess(true);
+            })
+            .catch(() => {
+              if (!controller.signal.aborted) setAdminAccess(false);
+            });
+        } else setStatus("anonymous");
       })
-      .catch(() => { if (!controller.signal.aborted) setStatus("error"); });
-    const expired = () => { stopSessionRequests(); setAdminAccess(false); setSubject(""); setStatus("anonymous"); };
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus("error");
+      });
+    const expired = () => {
+      stopSessionRequests();
+      setAdminAccess(false);
+      setSubject("");
+      setStatus("anonymous");
+    };
     window.addEventListener("bandup:session-expired", expired);
-    return () => { controller.abort(); window.removeEventListener("bandup:session-expired", expired); };
+    return () => {
+      controller.abort();
+      window.removeEventListener("bandup:session-expired", expired);
+    };
   }, []);
-  if (status === "ready") return <SubjectContext.Provider key={subject} value={subject}><AdminContext.Provider value={adminAccess}>{children}</AdminContext.Provider></SubjectContext.Provider>;
+  if (status === "ready")
+    return (
+      <SubjectContext.Provider key={subject} value={subject}>
+        <AdminContext.Provider value={adminAccess}>{children}</AdminContext.Provider>
+      </SubjectContext.Provider>
+    );
   const login = () => {
     sessionStorage.setItem("bandup_return_hash", window.location.hash);
     window.location.assign("/oauth2/authorization/bandup");
   };
-  return <main className="min-h-screen flex items-center justify-center bg-background p-xl">
-    <section className="bg-surface border border-border rounded-lg p-xl max-w-md flex flex-col gap-lg">
-      <h1 className="font-headline text-headline-lg">BandUp AI</h1>
-      <p role="status">{status === "loading" ? "Checking your session…" : status === "error" ? "Unable to reach the backend. Please retry." : "Sign in to access your private learning workspace."}</p>
-      {status === "anonymous" ? <button type="button" className="bg-primary text-on-primary rounded px-lg py-sm" onClick={login}>Sign in / Create account</button> : null}
-      {status === "error" ? <button type="button" onClick={() => window.location.reload()}>Retry</button> : null}
-    </section>
-  </main>;
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-background p-xl">
+      <section className="bg-surface border border-border rounded-lg p-xl max-w-md flex flex-col gap-lg">
+        <h1 className="font-headline text-headline-lg">BandUp AI</h1>
+        <p role="status">
+          {status === "loading"
+            ? "Checking your session…"
+            : status === "error"
+              ? "Unable to reach the backend. Please retry."
+              : "Sign in to access your private learning workspace."}
+        </p>
+        {status === "anonymous" ? (
+          <button
+            type="button"
+            className="bg-primary text-on-primary rounded px-lg py-sm"
+            onClick={login}
+          >
+            Sign in / Create account
+          </button>
+        ) : null}
+        {status === "error" ? (
+          <button type="button" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+        ) : null}
+      </section>
+    </main>
+  );
 }

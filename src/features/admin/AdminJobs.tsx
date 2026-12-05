@@ -13,7 +13,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
     handleRetryJob,
     handleCancelJob,
     filteredJobs,
-    selectedJob
+    selectedJob,
   } = state;
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-xl items-start">
@@ -24,24 +24,26 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
             aria-label="Filter AI jobs by status"
             className="flex flex-wrap items-center gap-xs p-xs rounded-md bg-background border border-border"
           >
-            {(["all", "failed", "running", "queued", "completed", "cancelled"] as const).map((st) => {
-              const active = jobFilter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setJobFilter(st)}
-                  className={`px-md py-xs rounded-sm font-label text-label-sm capitalize whitespace-nowrap ${
-                    active
-                      ? "bg-primary-container text-on-primary-container"
-                      : "text-on-surface-secondary hover:text-on-surface"
-                  }`}
-                >
-                  {st}
-                </button>
-              );
-            })}
+            {(["all", "failed", "running", "queued", "completed", "cancelled"] as const).map(
+              (st) => {
+                const active = jobFilter === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setJobFilter(st)}
+                    className={`px-md py-xs rounded-sm font-label text-label-sm capitalize whitespace-nowrap ${
+                      active
+                        ? "bg-primary-container text-on-primary-container"
+                        : "text-on-surface-secondary hover:text-on-surface"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                );
+              },
+            )}
           </div>
 
           <input
@@ -71,7 +73,12 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
             </button>
           </div>
         ) : (
-          <div role="region" aria-label="AI jobs" tabIndex={0} className="overflow-x-auto min-w-0 max-w-full">
+          <div
+            role="region"
+            aria-label="AI jobs"
+            tabIndex={0}
+            className="overflow-x-auto min-w-0 max-w-full"
+          >
             <table aria-label="AI jobs" className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-border font-label text-label-sm text-on-surface-secondary">
@@ -99,7 +106,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                         <button
                           type="button"
                           aria-label={`Select ${job.id}`}
-                              aria-pressed={isSelected}
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedJobId(job.id)}
                           className="text-primary hover:underline font-mono"
                         >
@@ -126,7 +133,9 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                         {job.latencyMs}ms
                       </td>
                       <td className="py-md px-md whitespace-nowrap">
-                        <span className={`px-sm py-xs rounded-sm font-label text-label-sm ${st.cls}`}>
+                        <span
+                          className={`px-sm py-xs rounded-sm font-label text-label-sm ${st.cls}`}
+                        >
                           {st.label}
                         </span>
                       </td>
@@ -155,7 +164,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                           <button
                             type="button"
                             aria-label={`Inspect ${job.id}`}
-                          onClick={() => setSelectedJobId(job.id)}
+                            onClick={() => setSelectedJobId(job.id)}
                             className="px-sm py-xs rounded border border-border bg-surface text-on-surface font-label text-label-sm disabled:opacity-50 hover:bg-surface-subtle"
                           >
                             Inspect
@@ -173,9 +182,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
 
       {/* Job Inspector Panel */}
       <aside className="min-w-0 xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
-        <h2 className="font-title text-title-lg text-on-surface">
-          Job Payload Inspector
-        </h2>
+        <h2 className="font-title text-title-lg text-on-surface">Job Payload Inspector</h2>
         {selectedJob ? (
           <div className="flex flex-col gap-md">
             <div className="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
@@ -195,7 +202,9 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
               <div className="flex justify-between gap-sm">
                 <dt className="text-on-surface-secondary">Input / Output</dt>
                 <dd className="font-mono tabular-nums text-on-surface">
-                  {canViewLedger ? `${selectedJob.inputTokens} / ${selectedJob.outputTokens} tokens` : "Restricted"}
+                  {canViewLedger
+                    ? `${selectedJob.inputTokens} / ${selectedJob.outputTokens} tokens`
+                    : "Restricted"}
                 </dd>
               </div>
               <div className="flex justify-between gap-sm">

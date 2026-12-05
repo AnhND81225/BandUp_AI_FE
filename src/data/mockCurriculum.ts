@@ -202,7 +202,8 @@ export const LIBRARY_LESSONS: LessonItem[] = [
     category: "Writing",
     meta: "20 min · C1",
     title: "Task 1 Data Trends & Comparisons",
-    description: "Group key chart features and write crisp overview paragraphs without listing numbers.",
+    description:
+      "Group key chart features and write crisp overview paragraphs without listing numbers.",
     progress: 30,
     route: "writing-task1",
   },
@@ -211,7 +212,8 @@ export const LIBRARY_LESSONS: LessonItem[] = [
     category: "Speaking",
     meta: "12 min · B2+",
     title: "Part 2 Two-Minute Story Structure",
-    description: "Pace your cue card response naturally without running out of ideas at 60 seconds.",
+    description:
+      "Pace your cue card response naturally without running out of ideas at 60 seconds.",
     progress: 50,
     route: "speaking-studio",
   },
@@ -220,7 +222,8 @@ export const LIBRARY_LESSONS: LessonItem[] = [
     category: "Vocabulary",
     meta: "10 min · B2–C1",
     title: "Urbanization & Policy Collocations",
-    description: 'High-utility verb-noun pairs like "alleviate congestion" and "implement subsidies".',
+    description:
+      'High-utility verb-noun pairs like "alleviate congestion" and "implement subsidies".',
     progress: 100,
     route: "knowledge-hub",
   },
@@ -319,7 +322,8 @@ export const DEFAULT_WRITING_ISSUES: WritingIssue[] = [
     paragraph: "Para 3",
     excerpt: "On the other hand, rural communities...",
     hint1: "Hint 1: You used this linker in your last 2 essays. Try a concession clause instead.",
-    hint2: "Hint 2: Start with 'Admittedly, rural communities...' or 'While urban areas benefit from rail...'",
+    hint2:
+      "Hint 2: Start with 'Admittedly, rural communities...' or 'While urban areas benefit from rail...'",
     findText: "On the other hand, rural communities",
     replaceText: "Admittedly, rural communities",
   },

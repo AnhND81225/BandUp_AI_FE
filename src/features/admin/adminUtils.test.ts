@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyJobAction, normalizeSpendSeries, computeRowCost, copyTrace, parseWholeNumber, selectVisibleJob } from "./adminUtils";
+import {
+  applyJobAction,
+  normalizeSpendSeries,
+  computeRowCost,
+  copyTrace,
+  parseWholeNumber,
+  selectVisibleJob,
+} from "./adminUtils";
 import { INITIAL_AI_JOBS } from "../../data/mockAdminConsole";
 
 test("cost uses separate input/output rates without rounding each token bucket", () => {
@@ -51,20 +58,48 @@ test("cancel applies only to queued/running jobs and completed jobs cannot retry
 
 test("copy trace succeeds only after writing; missing or denied clipboard reports failure", async () => {
   let text = "";
-  assert.equal(await copyTrace({ code: "TEST" }, { writeText: async (value) => { text = value; } }), true);
+  assert.equal(
+    await copyTrace(
+      { code: "TEST" },
+      {
+        writeText: async (value) => {
+          text = value;
+        },
+      },
+    ),
+    true,
+  );
   assert.deepEqual(JSON.parse(text), { code: "TEST" });
   assert.equal(await copyTrace({ code: "TEST" }), false);
-  assert.equal(await copyTrace({}, { writeText: async () => { throw new Error("Denied"); } }), false);
+  assert.equal(
+    await copyTrace(
+      {},
+      {
+        writeText: async () => {
+          throw new Error("Denied");
+        },
+      },
+    ),
+    false,
+  );
 });
 
 test("sample trend sums agree with the token/cost ledger and empty data is safe", () => {
   const totals = { inputTokens: 6_392_700, outputTokens: 2_163_600, totalCost: 13.95 };
-  const points = normalizeSpendSeries([
-    { label: "A", inputTokensK: 100, outputTokensK: 40, costUsd: 3 },
-    { label: "B", inputTokensK: 200, outputTokensK: 60, costUsd: 7 },
-  ], totals);
-  assert.ok(Math.abs(points.reduce((sum, p) => sum + p.inputTokensK * 1000, 0) - totals.inputTokens) < 1e-6);
-  assert.ok(Math.abs(points.reduce((sum, p) => sum + p.outputTokensK * 1000, 0) - totals.outputTokens) < 1e-6);
+  const points = normalizeSpendSeries(
+    [
+      { label: "A", inputTokensK: 100, outputTokensK: 40, costUsd: 3 },
+      { label: "B", inputTokensK: 200, outputTokensK: 60, costUsd: 7 },
+    ],
+    totals,
+  );
+  assert.ok(
+    Math.abs(points.reduce((sum, p) => sum + p.inputTokensK * 1000, 0) - totals.inputTokens) < 1e-6,
+  );
+  assert.ok(
+    Math.abs(points.reduce((sum, p) => sum + p.outputTokensK * 1000, 0) - totals.outputTokens) <
+      1e-6,
+  );
   assert.ok(Math.abs(points.reduce((sum, p) => sum + p.costUsd, 0) - totals.totalCost) < 1e-9);
   assert.deepEqual(normalizeSpendSeries([], totals), []);
 });

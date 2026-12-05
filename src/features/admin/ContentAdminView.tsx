@@ -1,78 +1,464 @@
+import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
+import { RagAdminView } from "./RagAdminView";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
-interface Revision {id:string;item_id?:string;document_id?:string;title:string;state:string;version:number;revision:number;author_id:string;reviewer_id:string;body?:{prompt:string};markdown?:string}
-interface Source {id:string;title:string;rights_status:string;revision:number;author:string;uri:string;attribution:string;license:string;terms:string;reviewer_id:string;created_by:string;permission_ref:string;allowed_uses:string[]}
-export function ContentAdminView({permissions}: {permissions:string[]}) {
-  const [sources,setSources]=useState<Source[]>([]);const [items,setItems]=useState<Revision[]>([]);const [knowledge,setKnowledge]=useState<Revision[]>([]);
-  const [ingest,setIngest]=useState<{id:string;state:string;version:number;error_code:string|null}[]>([]);
-  const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [attempt,setAttempt]=useState(0);
-  const [preview,setPreview]=useState("");const [evidence,setEvidence]=useState("");
-  const [sourceId,setSourceId]=useState("");const [title,setTitle]=useState("");const [prompt,setPrompt]=useState("");const [reviewer,setReviewer]=useState("");
-  const [license,setLicense]=useState("");const [terms,setTerms]=useState("");
-  const [sourceTitle,setSourceTitle]=useState("");const [uri,setUri]=useState("");const [author,setAuthor]=useState("");const [permission,setPermission]=useState("");const [attribution,setAttribution]=useState("");
-  const canAuthor=permissions.includes("content:author"),canReview=permissions.includes("content:review"),canPublish=permissions.includes("content:publish");
-  useEffect(()=>{
-    const controller=new AbortController();setBusy(true);setMessage("");
-    Promise.all([api<Source[]>("/admin/content/knowledge/sources",{signal:controller.signal}),api<Revision[]>("/admin/content/items",{signal:controller.signal}),api<Revision[]>("/admin/content/knowledge/documents",{signal:controller.signal}),canPublish?api<{id:string;state:string;version:number;error_code:string|null}[]>("/admin/content/knowledge/ingestion-jobs",{signal:controller.signal}):Promise.resolve([])])
-      .then(([s,i,k,j])=>{if(!controller.signal.aborted){setSources(s);setItems(i);setKnowledge(k);setIngest(j);}})
-      .catch(reason=>{if(!controller.signal.aborted)setMessage(reason.message || "Unable to load content governance.");})
-      .finally(()=>{if(!controller.signal.aborted)setBusy(false);});return()=>controller.abort();
-  },[attempt]);
-  async function command(path:string,body:unknown){
-    if(busy)return;setBusy(true);setMessage("");
-    try{await api(path,{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(body)});setAttempt(n=>n+1);setPreview("");}
-    catch(reason){setMessage(reason instanceof Error?reason.message:"Unable to confirm this command. Refresh current state before retrying.");}
-    finally{setBusy(false);}
+interface Revision {
+  id: string;
+  item_id?: string;
+  document_id?: string;
+  title: string;
+  state: string;
+  version: number;
+  revision: number;
+  author_id: string;
+  reviewer_id: string;
+  body?: { prompt: string };
+  markdown?: string;
+}
+interface Source {
+  id: string;
+  title: string;
+  rights_status: string;
+  revision: number;
+  author: string;
+  uri: string;
+  attribution: string;
+  license: string;
+  terms: string;
+  reviewer_id: string;
+  created_by: string;
+  permission_ref: string;
+  allowed_uses: string[];
+}
+export function ContentAdminView({ permissions }: { permissions: string[] }) {
+  const [sources, setSources] = useState<Source[]>([]);
+  const [items, setItems] = useState<Revision[]>([]);
+  const [knowledge, setKnowledge] = useState<Revision[]>([]);
+  const [ingest, setIngest] = useState<
+    { id: string; state: string; version: number; error_code: string | null }[]
+  >([]);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [preview, setPreview] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [sourceId, setSourceId] = useState("");
+  const [title, setTitle] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [reviewer, setReviewer] = useState("");
+  const [license, setLicense] = useState("");
+  const [terms, setTerms] = useState("");
+  const [sourceTitle, setSourceTitle] = useState("");
+  const [uri, setUri] = useState("");
+  const [author, setAuthor] = useState("");
+  const [permission, setPermission] = useState("");
+  const [attribution, setAttribution] = useState("");
+  const canAuthor = permissions.includes("content:author"),
+    canReview = permissions.includes("content:review"),
+    canPublish = permissions.includes("content:publish");
+  useEffect(() => {
+    const controller = new AbortController();
+    setBusy(true);
+    setMessage("");
+    Promise.all([
+      api<Source[]>("/admin/content/knowledge/sources", { signal: controller.signal }),
+      api<Revision[]>("/admin/content/items", { signal: controller.signal }),
+      api<Revision[]>("/admin/content/knowledge/documents", { signal: controller.signal }),
+      canPublish
+        ? api<{ id: string; state: string; version: number; error_code: string | null }[]>(
+            "/admin/content/knowledge/ingestion-jobs",
+            { signal: controller.signal },
+          )
+        : Promise.resolve([]),
+    ])
+      .then(([s, i, k, j]) => {
+        if (!controller.signal.aborted) {
+          setSources(s);
+          setItems(i);
+          setKnowledge(k);
+          setIngest(j);
+        }
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted)
+          setMessage(reason.message || "Unable to load content governance.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
+  async function command(path: string, body: unknown) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await api(path, {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify(body),
+      });
+      setAttempt((n) => n + 1);
+      setPreview("");
+    } catch (reason) {
+      setMessage(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to confirm this command. Refresh current state before retrying.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
-  async function inspect(row:Revision,kind:"content"|"knowledge"){
-    try{
-      const data=await api<Revision | {versions:Revision[]}>(kind==="content"?`/admin/content/items/${row.item_id}/versions/${row.id}`:`/admin/content/knowledge/documents/${row.document_id}`);
-      const value="versions" in data?data.versions.find(v=>v.id===row.id):data;
+  async function inspect(row: Revision, kind: "content" | "knowledge") {
+    try {
+      const data = await api<Revision | { versions: Revision[] }>(
+        kind === "content"
+          ? `/admin/content/items/${row.item_id}/versions/${row.id}`
+          : `/admin/content/knowledge/documents/${row.document_id}`,
+      );
+      const value = "versions" in data ? data.versions.find((v) => v.id === row.id) : data;
       setPreview(value?.body?.prompt || value?.markdown || "Preview unavailable.");
-    }catch(reason){setMessage(reason instanceof Error?reason.message:"Unable to load preview.");}
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Unable to load preview.");
+    }
   }
-  function cards(rows:Revision[],kind:"content"|"knowledge"){
-    return rows.map(row=>{
-      const base=kind==="content"?`/admin/content/items/${row.item_id}/versions/${row.id}`:`/admin/content/knowledge/documents/${row.document_id}/versions/${row.id}`;
-      return <article key={row.id} className="p-lg rounded border border-border flex flex-col gap-sm"><h4>{row.title} · Revision {row.revision}</h4><p>{row.state} · Change version {row.version}</p>
-        <p className="text-body-sm break-all">Reviewer identity: {row.reviewer_id}</p>
-        <div className="flex flex-wrap gap-sm"><button type="button" onClick={()=>inspect(row,kind)}>Read revision</button>
-          {canAuthor&&row.state==="DRAFT"?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+"/submit",{expectedVersion:row.version,reason:evidence})}>Submit for review</button>:null}
-          {canReview&&["IN_REVIEW","PENDING_REVIEW"].includes(row.state)?<>{[true,false].map(approved=><button key={String(approved)} type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+"/review",{expectedVersion:row.version,approved,evidence})}>{approved?"Approve revision":"Reject revision"}</button>)}</>:null}
-          {canPublish&&kind==="content"&&["APPROVED","PUBLISHED"].includes(row.state)?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+(row.state==="APPROVED"?"/publish":"/retire"),{expectedVersion:row.version,reason:evidence})}>{row.state==="APPROVED"?"Publish revision":"Retire revision"}</button>:null}
-        {canPublish&&kind==="knowledge"&&["APPROVED","INDEXING"].includes(row.state)?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(base+(row.state==="APPROVED"?"/index":"/publish"),{expectedVersion:row.version,reason:evidence})}>{row.state==="APPROVED"?"Index reviewed knowledge":"Publish complete index"}</button>:null}
-        </div>{kind==="knowledge"?<><p>{row.state==="PUBLISHED"?"Published index · source rights still enforced":row.state==="INDEXING"?"Indexing · unavailable until explicit publication":"Not indexed · unavailable for RAG."}</p><a className="text-primary underline" href={`${base}/markdown`} target="_blank" rel="noreferrer">Open versioned Markdown</a></>:null}</article>;
+  function cards(rows: Revision[], kind: "content" | "knowledge") {
+    return rows.map((row) => {
+      const base =
+        kind === "content"
+          ? `/admin/content/items/${row.item_id}/versions/${row.id}`
+          : `/admin/content/knowledge/documents/${row.document_id}/versions/${row.id}`;
+      return (
+        <article key={row.id} className="p-lg rounded border border-border flex flex-col gap-sm">
+          <h4>
+            {row.title} · Revision {row.revision}
+          </h4>
+          <p>
+            {row.state} · Change version {row.version}
+          </p>
+          <p className="text-body-sm break-all">Reviewer identity: {row.reviewer_id}</p>
+          <div className="flex flex-wrap gap-sm">
+            <button type="button" onClick={() => inspect(row, kind)}>
+              Read revision
+            </button>
+            {canAuthor && row.state === "DRAFT" ? (
+              <button
+                type="button"
+                disabled={busy || !evidence.trim()}
+                onClick={() =>
+                  command(base + "/submit", { expectedVersion: row.version, reason: evidence })
+                }
+              >
+                Submit for review
+              </button>
+            ) : null}
+            {canReview && ["IN_REVIEW", "PENDING_REVIEW"].includes(row.state) ? (
+              <>
+                {[true, false].map((approved) => (
+                  <button
+                    key={String(approved)}
+                    type="button"
+                    disabled={busy || !evidence.trim()}
+                    onClick={() =>
+                      command(base + "/review", {
+                        expectedVersion: row.version,
+                        approved,
+                        evidence,
+                      })
+                    }
+                  >
+                    {approved ? "Approve revision" : "Reject revision"}
+                  </button>
+                ))}
+              </>
+            ) : null}
+            {canPublish && kind === "content" && ["APPROVED", "PUBLISHED"].includes(row.state) ? (
+              <button
+                type="button"
+                disabled={busy || !evidence.trim()}
+                onClick={() =>
+                  command(base + (row.state === "APPROVED" ? "/publish" : "/retire"), {
+                    expectedVersion: row.version,
+                    reason: evidence,
+                  })
+                }
+              >
+                {row.state === "APPROVED" ? "Publish revision" : "Retire revision"}
+              </button>
+            ) : null}
+            {canPublish && kind === "knowledge" && ["APPROVED", "INDEXING"].includes(row.state) ? (
+              <button
+                type="button"
+                disabled={busy || !evidence.trim()}
+                onClick={() =>
+                  command(base + (row.state === "APPROVED" ? "/index" : "/publish"), {
+                    expectedVersion: row.version,
+                    reason: evidence,
+                  })
+                }
+              >
+                {row.state === "APPROVED" ? "Index reviewed knowledge" : "Publish complete index"}
+              </button>
+            ) : null}
+          </div>
+          {kind === "knowledge" ? (
+            <>
+              <p>
+                {row.state === "PUBLISHED"
+                  ? "Published index · source rights still enforced"
+                  : row.state === "INDEXING"
+                    ? "Indexing · unavailable until explicit publication"
+                    : "Not indexed · unavailable for RAG."}
+              </p>
+              <a
+                className="text-primary underline"
+                href={`${base}/markdown`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open versioned Markdown
+              </a>
+            </>
+          ) : null}
+        </article>
+      );
     });
   }
-  const inputClass="w-full p-sm border border-border rounded bg-surface";
-  return <section className="flex flex-col gap-lg border-t border-border pt-lg">
-    <h2 className="font-title text-title-lg">Content governance</h2>
-    <p>Review source permissions and the full revision before recording a decision. The server requires the assigned reviewer and rejects self-approval.</p>
-    <label>Decision evidence or operation reason<textarea value={evidence} maxLength={2000} onChange={e=>setEvidence(e.target.value)} className={inputClass}/></label>
-    {message?<p role="alert">{message}</p>:null}{busy?<p role="status">Processing content request…</p>:null}
-    <button type="button" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh content</button>
-    {preview?<section className="p-lg bg-background whitespace-pre-wrap" aria-label="Revision preview">{preview}</section>:null}
-    {canPublish?<section><h3>Ingestion jobs</h3>{ingest.map(job=><article key={job.id} className="border border-border p-md"><p>{job.id} · {job.state} · {job.error_code}</p>{["FAILED","CANCELLED"].includes(job.state)?<button disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`,{expectedVersion:job.version,reason:evidence})}>Retry ingestion</button>:null}</article>)}</section>:null}
-    <h3>Sources</h3>{!sources.length?<p>No sources registered.</p>:sources.map(source=><article key={source.id} className="p-lg border border-border rounded">
-      <h4>{source.title} · {source.rights_status}</h4><p>{source.author} · {source.permission_ref}</p><p className="break-all">Provenance: {source.uri}</p><p>Attribution: {source.attribution}</p><p>License: {source.license}</p><p>Terms: {source.terms}</p><p>Requested uses: {source.allowed_uses.join(", ")}</p><p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
-      {canPublish&&source.rights_status==="VERIFIED"?<button type="button" disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/sources/${source.id}/revoke`,{expectedVersion:source.revision,reason:evidence})}>Revoke source rights</button>:null}
-      {canReview&&source.rights_status==="UNKNOWN"?<div className="flex gap-md">{[true,false].map(approved=><button key={String(approved)} type="button" disabled={busy||!evidence.trim()} onClick={()=>command(`/admin/content/knowledge/sources/${source.id}/review`,{expectedVersion:source.revision,approved,evidence})}>{approved?"Verify source rights":"Reject source rights"}</button>)}</div>:null}
-    </article>)}
-    {canAuthor?<>
-      <form className="flex flex-col gap-sm" onSubmit={e=>{e.preventDefault();void command("/admin/content/knowledge/sources",{uri,title:sourceTitle,author,allowedUses:["DISPLAY","TEACH","EMBED"],license,terms,permissionRef:permission,attribution,reviewerId:reviewer});}}>
-        <h3>Register source for independent rights review</h3>
-        {[["Source title",sourceTitle,setSourceTitle],["Provenance HTTPS link or original-content URN",uri,setUri],["Author",author,setAuthor],["License or rights basis",license,setLicense],["Allowed-use terms",terms,setTerms],["Permission evidence reference",permission,setPermission],["Attribution",attribution,setAttribution],["Assigned reviewer identity",reviewer,setReviewer]].map(([label,value,setter])=><label key={String(label)}>{String(label)}<input required maxLength={1000} className={inputClass} value={String(value)} onChange={e=>(setter as (value:string)=>void)(e.target.value)}/></label>)}
-        <button disabled={busy} type="submit">Register unverified source</button>
-      </form>
-      <form className="flex flex-col gap-sm" onSubmit={e=>{e.preventDefault();void command("/admin/content/items",{sourceId,skillId:"writing.task2",track:"Academic",type:"WRITING_TASK_2",language:"en",title,objective:"Develop a supported response",difficulty:"uncalibrated-practice",prompt,minutes:40,minWords:250,reviewerId:reviewer});}}>
-        <h3>New Writing Task 2 revision</h3><label htmlFor="content-source">Source</label><select id="content-source" required value={sourceId} onChange={e=>setSourceId(e.target.value)} className={inputClass}><option value="">Choose a source</option>{sources.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select>
-        <label>Title<input required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)} className={inputClass}/></label>
-        <label>Prompt<textarea required maxLength={16000} value={prompt} onChange={e=>setPrompt(e.target.value)} className={inputClass}/></label>
-        <label>Assigned reviewer identity<input required value={reviewer} onChange={e=>setReviewer(e.target.value)} className={inputClass}/></label><button disabled={busy} type="submit">Create draft revision</button>
-      </form>
-    </>:null}
-    <h3>Assigned writing revisions</h3>{cards(items,"content")}{!items.length?<p>No revisions available.</p>:null}
-    <h3>Assigned knowledge revisions</h3>{cards(knowledge,"knowledge")}{!knowledge.length?<p>No knowledge revisions available.</p>:null}
-  </section>;
+  const inputClass = "w-full p-sm border border-border rounded bg-surface";
+  return (
+    <section className="flex flex-col gap-lg border-t border-border pt-lg">
+      <h2 className="font-title text-title-lg">Content governance</h2>
+      {canAuthor ? (
+        <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
+      ) : null}
+      <RagAdminView permissions={permissions} />
+      <p>
+        Review source permissions and the full revision before recording a decision. The server
+        requires the assigned reviewer and rejects self-approval.
+      </p>
+      <label>
+        Decision evidence or operation reason
+        <textarea
+          value={evidence}
+          maxLength={2000}
+          onChange={(e) => setEvidence(e.target.value)}
+          className={inputClass}
+        />
+      </label>
+      {message ? <p role="alert">{message}</p> : null}
+      {busy ? <p role="status">Processing content request…</p> : null}
+      <button type="button" disabled={busy} onClick={() => setAttempt((n) => n + 1)}>
+        Refresh content
+      </button>
+      {preview ? (
+        <section className="p-lg bg-background whitespace-pre-wrap" aria-label="Revision preview">
+          {preview}
+        </section>
+      ) : null}
+      {canPublish ? (
+        <section>
+          <h3>Ingestion jobs</h3>
+          {ingest.map((job) => (
+            <article key={job.id} className="border border-border p-md">
+              <p>
+                {job.id} · {job.state} · {job.error_code}
+              </p>
+              {["FAILED", "CANCELLED"].includes(job.state) ? (
+                <button
+                  disabled={busy || !evidence.trim()}
+                  onClick={() =>
+                    command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`, {
+                      expectedVersion: job.version,
+                      reason: evidence,
+                    })
+                  }
+                >
+                  Retry ingestion
+                </button>
+              ) : null}
+            </article>
+          ))}
+        </section>
+      ) : null}
+      <h3>Sources</h3>
+      {!sources.length ? (
+        <p>No sources registered.</p>
+      ) : (
+        sources.map((source) => (
+          <article key={source.id} className="p-lg border border-border rounded">
+            <h4>
+              {source.title} · {source.rights_status}
+            </h4>
+            <p>
+              {source.author} · {source.permission_ref}
+            </p>
+            <p className="break-all">Provenance: {source.uri}</p>
+            <p>Attribution: {source.attribution}</p>
+            <p>License: {source.license}</p>
+            <p>Terms: {source.terms}</p>
+            <p>Requested uses: {source.allowed_uses.join(", ")}</p>
+            <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
+            {canPublish && source.rights_status === "VERIFIED" ? (
+              <button
+                type="button"
+                disabled={busy || !evidence.trim()}
+                onClick={() =>
+                  command(`/admin/content/knowledge/sources/${source.id}/revoke`, {
+                    expectedVersion: source.revision,
+                    reason: evidence,
+                  })
+                }
+              >
+                Revoke source rights
+              </button>
+            ) : null}
+            {canReview && source.rights_status === "UNKNOWN" ? (
+              <div className="flex gap-md">
+                {[true, false].map((approved) => (
+                  <button
+                    key={String(approved)}
+                    type="button"
+                    disabled={busy || !evidence.trim()}
+                    onClick={() =>
+                      command(`/admin/content/knowledge/sources/${source.id}/review`, {
+                        expectedVersion: source.revision,
+                        approved,
+                        evidence,
+                      })
+                    }
+                  >
+                    {approved ? "Verify source rights" : "Reject source rights"}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </article>
+        ))
+      )}
+      {canAuthor ? (
+        <>
+          <form
+            className="flex flex-col gap-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void command("/admin/content/knowledge/sources", {
+                uri,
+                title: sourceTitle,
+                author,
+                allowedUses: ["DISPLAY", "TEACH", "EMBED"],
+                license,
+                terms,
+                permissionRef: permission,
+                attribution,
+                reviewerId: reviewer,
+              });
+            }}
+          >
+            <h3>Register source for independent rights review</h3>
+            {[
+              ["Source title", sourceTitle, setSourceTitle],
+              ["Provenance HTTPS link or original-content URN", uri, setUri],
+              ["Author", author, setAuthor],
+              ["License or rights basis", license, setLicense],
+              ["Allowed-use terms", terms, setTerms],
+              ["Permission evidence reference", permission, setPermission],
+              ["Attribution", attribution, setAttribution],
+              ["Assigned reviewer identity", reviewer, setReviewer],
+            ].map(([label, value, setter]) => (
+              <label key={String(label)}>
+                {String(label)}
+                <input
+                  required
+                  maxLength={1000}
+                  className={inputClass}
+                  value={String(value)}
+                  onChange={(e) => (setter as (value: string) => void)(e.target.value)}
+                />
+              </label>
+            ))}
+            <button disabled={busy} type="submit">
+              Register unverified source
+            </button>
+          </form>
+          <form
+            className="flex flex-col gap-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void command("/admin/content/items", {
+                sourceId,
+                skillId: "writing.task2",
+                track: "Academic",
+                type: "WRITING_TASK_2",
+                language: "en",
+                title,
+                objective: "Develop a supported response",
+                difficulty: "uncalibrated-practice",
+                prompt,
+                minutes: 40,
+                minWords: 250,
+                reviewerId: reviewer,
+              });
+            }}
+          >
+            <h3>New Writing Task 2 revision</h3>
+            <label htmlFor="content-source">Source</label>
+            <select
+              id="content-source"
+              required
+              value={sourceId}
+              onChange={(e) => setSourceId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Choose a source</option>
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+            <label>
+              Title
+              <input
+                required
+                maxLength={200}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+            <label>
+              Prompt
+              <textarea
+                required
+                maxLength={16000}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+            <label>
+              Assigned reviewer identity
+              <input
+                required
+                value={reviewer}
+                onChange={(e) => setReviewer(e.target.value)}
+                className={inputClass}
+              />
+            </label>
+            <button disabled={busy} type="submit">
+              Create draft revision
+            </button>
+          </form>
+        </>
+      ) : null}
+      <h3>Assigned writing revisions</h3>
+      {cards(items, "content")}
+      {!items.length ? <p>No revisions available.</p> : null}
+      <h3>Assigned knowledge revisions</h3>
+      {cards(knowledge, "knowledge")}
+      {!knowledge.length ? <p>No knowledge revisions available.</p> : null}
+    </section>
+  );
 }

@@ -94,10 +94,9 @@ export function AppShell({
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
     <nav className="flex flex-col gap-xs">
-      {NAV_ITEMS.filter(item => item.route !== "admin" || adminAccess).map((item) => {
+      {NAV_ITEMS.filter((item) => item.route !== "admin" || adminAccess).map((item) => {
         const isActive =
-          item.route === route ||
-          (item.matchRoutes ? item.matchRoutes.includes(route) : false);
+          item.route === route || (item.matchRoutes ? item.matchRoutes.includes(route) : false);
         return (
           <button
             key={item.route}
@@ -131,148 +130,149 @@ export function AppShell({
     </nav>
   );
 
-  const renderCoachContent = (onClose: () => void) => route === "diagnostic" ? <p role="note">Coaching and hints are unavailable during diagnostic and independent transfer checks.</p> : (
-    <>
-      <div className="flex flex-col gap-lg overflow-y-auto">
-        <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
-          <div className="flex items-center gap-sm">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container shrink-0">
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                auto_awesome
+  const renderCoachContent = (onClose: () => void) =>
+    route === "diagnostic" ? (
+      <p role="note">
+        Coaching and hints are unavailable during diagnostic and independent transfer checks.
+      </p>
+    ) : (
+      <>
+        <div className="flex flex-col gap-lg overflow-y-auto">
+          <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
+            <div className="flex items-center gap-sm">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container shrink-0">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  auto_awesome
+                </span>
               </span>
-            </span>
-            <div className="flex flex-col min-w-0">
-              <span className="font-title text-title-md text-on-surface">AI Coach</span>
-              <span className="font-label text-label-sm text-on-surface-secondary truncate">
-                Context: {coachContext}
-              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-title-md text-on-surface">AI Coach</span>
+                <span className="font-label text-label-sm text-on-surface-secondary truncate">
+                  Context: {coachContext}
+                </span>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Collapse AI Coach panel"
+              className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                close
+              </span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Collapse AI Coach panel"
-            className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              close
-            </span>
-          </button>
-        </div>
 
-        <div className="p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-ai-container">
-            {coachInsightTitle}
-          </span>
-          <p className="font-body text-body-sm text-on-surface text-pretty">
-            {coachInsightBody}
-          </p>
-        </div>
-
-        {coachQuickActions && coachQuickActions.length > 0 ? (
-          <div className="flex flex-col gap-sm">
-            <span className="font-label text-label-md text-on-surface-secondary">
-              {coachQuickActionsLabel}
+          <div className="p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
+            <span className="font-label text-label-md text-on-ai-container">
+              {coachInsightTitle}
             </span>
-            {coachQuickActions.map((act) => (
-              <button
-                key={act.label}
-                type="button"
-                onClick={act.onClick}
-                className="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-150 flex items-center justify-between gap-sm"
-              >
-                <span className="font-body text-body-sm text-on-surface">{act.label}</span>
-                <span
-                  className="material-symbols-outlined text-[16px] text-on-surface-secondary shrink-0"
-                  aria-hidden="true"
+            <p className="font-body text-body-sm text-on-surface text-pretty">{coachInsightBody}</p>
+          </div>
+
+          {coachQuickActions && coachQuickActions.length > 0 ? (
+            <div className="flex flex-col gap-sm">
+              <span className="font-label text-label-md text-on-surface-secondary">
+                {coachQuickActionsLabel}
+              </span>
+              {coachQuickActions.map((act) => (
+                <button
+                  key={act.label}
+                  type="button"
+                  onClick={act.onClick}
+                  className="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-150 flex items-center justify-between gap-sm"
                 >
-                  {act.icon ?? "arrow_forward"}
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+                  <span className="font-body text-body-sm text-on-surface">{act.label}</span>
+                  <span
+                    className="material-symbols-outlined text-[16px] text-on-surface-secondary shrink-0"
+                    aria-hidden="true"
+                  >
+                    {act.icon ?? "arrow_forward"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-        {coachRecentItems && coachRecentItems.length > 0 ? (
-          <div className="flex flex-col gap-sm">
-            <span className="font-label text-label-md text-on-surface-secondary">
-              Recent studio sessions
-            </span>
-            {coachRecentItems.map((item) => (
-              <div
-                key={item.title}
-                className="p-md rounded-md border border-border bg-background flex flex-col gap-xs"
-              >
-                <span className="font-label text-label-md text-on-surface">
-                  {item.title}
-                </span>
-                <span className="font-body text-body-sm text-on-surface-secondary">
-                  {item.subtitle}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : null}
+          {coachRecentItems && coachRecentItems.length > 0 ? (
+            <div className="flex flex-col gap-sm">
+              <span className="font-label text-label-md text-on-surface-secondary">
+                Recent studio sessions
+              </span>
+              {coachRecentItems.map((item) => (
+                <div
+                  key={item.title}
+                  className="p-md rounded-md border border-border bg-background flex flex-col gap-xs"
+                >
+                  <span className="font-label text-label-md text-on-surface">{item.title}</span>
+                  <span className="font-body text-body-sm text-on-surface-secondary">
+                    {item.subtitle}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
 
-        {messages.length > 0 ? (
-          <div className="flex flex-col gap-sm pt-sm border-t border-border">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={`p-md rounded-md text-body-sm ${
-                  m.role === "user"
-                    ? "bg-primary-container text-on-primary-container ml-md"
-                    : m.role === "error"
-                    ? "bg-error-container text-on-error-container border border-border"
-                    : "bg-background border border-border text-on-surface"
-                }`}
-              >
-                {m.text}
-              </div>
-            ))}
-          </div>
-        ) : null}
+          {messages.length > 0 ? (
+            <div className="flex flex-col gap-sm pt-sm border-t border-border">
+              {messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`p-md rounded-md text-body-sm ${
+                    m.role === "user"
+                      ? "bg-primary-container text-on-primary-container ml-md"
+                      : m.role === "error"
+                        ? "bg-error-container text-on-error-container border border-border"
+                        : "bg-background border border-border text-on-surface"
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
+            </div>
+          ) : null}
 
-        {coachLoading ? (
-          <div className="p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
-            Thinking...
-          </div>
-        ) : null}
-      </div>
-
-      <form
-        onSubmit={handleCoachSubmit}
-        className="flex flex-col gap-sm pt-md border-t border-border shrink-0"
-      >
-        <label
-          htmlFor={`coach-input-${coachContext}`}
-          className="font-label text-label-sm text-on-surface-secondary"
-        >
-          {coachInputLabel}
-        </label>
-        <div className="flex items-center gap-xs">
-          <input
-            id={`coach-input-${coachContext}`}
-            type="text"
-            value={coachInput}
-            onChange={(e) => setCoachInput(e.target.value)}
-            placeholder={coachPlaceholder}
-            className="flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          <button
-            type="submit"
-            disabled={coachLoading}
-            aria-label="Send question to AI Coach"
-            className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              send
-            </span>
-          </button>
+          {coachLoading ? (
+            <div className="p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
+              Thinking...
+            </div>
+          ) : null}
         </div>
-      </form>
-    </>
-  );
+
+        <form
+          onSubmit={handleCoachSubmit}
+          className="flex flex-col gap-sm pt-md border-t border-border shrink-0"
+        >
+          <label
+            htmlFor={`coach-input-${coachContext}`}
+            className="font-label text-label-sm text-on-surface-secondary"
+          >
+            {coachInputLabel}
+          </label>
+          <div className="flex items-center gap-xs">
+            <input
+              id={`coach-input-${coachContext}`}
+              type="text"
+              value={coachInput}
+              onChange={(e) => setCoachInput(e.target.value)}
+              placeholder={coachPlaceholder}
+              className="flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            <button
+              type="submit"
+              disabled={coachLoading}
+              aria-label="Send question to AI Coach"
+              className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                send
+              </span>
+            </button>
+          </div>
+        </form>
+      </>
+    );
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
@@ -471,8 +471,28 @@ export function AppShell({
 
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
-        {!["settings","today","mistake-dna","my-progress","diagnostic","learning-session"].includes(route) ? <p role="status" className="border border-border rounded p-md bg-surface-subtle">Preview: this screen still contains demonstration content. Live learning and AI features are not enabled in this foundation release.</p> : null}
-        {onboardingIncomplete ? <p role="status" className="border border-border rounded p-md">Setup incomplete. Your baseline has not been assessed. <button type="button" onClick={() => navigate("onboarding")}>Continue setup</button></p> : null}
+        {![
+          "knowledge-hub",
+          "settings",
+          "today",
+          "mistake-dna",
+          "my-progress",
+          "diagnostic",
+          "learning-session",
+        ].includes(route) ? (
+          <p role="status" className="border border-border rounded p-md bg-surface-subtle">
+            Preview: this screen still contains demonstration content. Live learning and AI features
+            are not enabled in this foundation release.
+          </p>
+        ) : null}
+        {onboardingIncomplete ? (
+          <p role="status" className="border border-border rounded p-md">
+            Setup incomplete. Your baseline has not been assessed.{" "}
+            <button type="button" onClick={() => navigate("onboarding")}>
+              Continue setup
+            </button>
+          </p>
+        ) : null}
         {children}
       </main>
 

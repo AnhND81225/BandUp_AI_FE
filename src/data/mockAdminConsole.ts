@@ -349,7 +349,8 @@ export const INITIAL_AI_ERRORS: AiErrorRecord[] = [
     category: "Rate Limit",
     provider: "OpenAI",
     endpoint: "/api/ai/writing-check",
-    message: "Tokens per minute (TPM) threshold exceeded on gpt-4o primary key during peak mock window.",
+    message:
+      "Tokens per minute (TPM) threshold exceeded on gpt-4o primary key during peak mock window.",
     occurrences: 14,
     lastSeen: "4 mins ago",
     status: "open",
@@ -476,7 +477,8 @@ export const INITIAL_OPERATOR_ROLES: OperatorRolePolicy[] = [
   {
     id: "role-support",
     roleName: "Support Moderator",
-    description: "Helps learners recover stuck jobs and view quota consumption without editing policies.",
+    description:
+      "Helps learners recover stuck jobs and view quota consumption without editing policies.",
     memberCount: 6,
     permissions: {
       view_token_ledger: false,

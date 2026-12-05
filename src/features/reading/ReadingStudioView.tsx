@@ -82,7 +82,7 @@ export function ReadingStudioView() {
         score === 2
           ? "Both answers accurate (Band 7.5+ inference)"
           : "Review the highlighted evidence spans in Paragraphs B & C"
-      }`
+      }`,
     );
   };
 
@@ -157,7 +157,11 @@ export function ReadingStudioView() {
                 A
               </span>
               <p className="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
-                For over a century, metropolitan electricity relied on distant power stations feeding sprawling transmission lines. While centralized grids achieved economies of scale, extreme weather increasingly exposes their fragility. Localized microgrids offer a resilient alternative by generating and storing energy close to where it is consumed, helping cities{" "}
+                For over a century, metropolitan electricity relied on distant power stations
+                feeding sprawling transmission lines. While centralized grids achieved economies of
+                scale, extreme weather increasingly exposes their fragility. Localized microgrids
+                offer a resilient alternative by generating and storing energy close to where it is
+                consumed, helping cities{" "}
                 <button
                   type="button"
                   onClick={() => setActiveWord("mitigate")}
@@ -175,16 +179,16 @@ export function ReadingStudioView() {
                 B
               </span>
               <p className="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
-                Neighborhood solar microgrids allow surplus electricity to be shared locally during peak afternoon demand.{" "}
+                Neighborhood solar microgrids allow surplus electricity to be shared locally during
+                peak afternoon demand.{" "}
                 <span
                   id="evidence-q1"
                   className={`transition-colors duration-150 px-xs rounded ${
-                    highlightedEvidence === "q1"
-                      ? "bg-warning-container text-on-surface"
-                      : ""
+                    highlightedEvidence === "q1" ? "bg-warning-container text-on-surface" : ""
                   }`}
                 >
-                  Although installation costs remain higher than standard grid hookups, municipal subsidies in three pilot cities reduced payback periods to under six years.
+                  Although installation costs remain higher than standard grid hookups, municipal
+                  subsidies in three pilot cities reduced payback periods to under six years.
                 </span>{" "}
                 Critics nevertheless note that{" "}
                 <button
@@ -207,14 +211,15 @@ export function ReadingStudioView() {
                 <span
                   id="evidence-q2"
                   className={`transition-colors duration-150 px-xs rounded ${
-                    highlightedEvidence === "q2"
-                      ? "bg-warning-container text-on-surface"
-                      : ""
+                    highlightedEvidence === "q2" ? "bg-warning-container text-on-surface" : ""
                   }`}
                 >
-                  Beyond emergency backup, smart controllers balance household appliances automatically when wholesale tariffs spike.
+                  Beyond emergency backup, smart controllers balance household appliances
+                  automatically when wholesale tariffs spike.
                 </span>{" "}
-                Early adopters in Copenhagen reported a 14% drop in annual utility bills, though engineers caution that older apartment blocks require costly rewiring before joining a shared loop.
+                Early adopters in Copenhagen reported a 14% drop in annual utility bills, though
+                engineers caution that older apartment blocks require costly rewiring before joining
+                a shared loop.
               </p>
             </div>
           </div>
@@ -245,9 +250,7 @@ export function ReadingStudioView() {
                   </span>
                 </button>
               </div>
-              <p className="font-body text-body-sm text-on-surface">
-                {activeVocab.def}
-              </p>
+              <p className="font-body text-body-sm text-on-surface">{activeVocab.def}</p>
               <div className="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-border">
                 <span className="font-label text-label-sm text-on-ai-container">
                   Collocation: {activeVocab.collocation}
@@ -257,9 +260,7 @@ export function ReadingStudioView() {
                   onClick={handleSaveVocab}
                   className="px-md py-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm hover:opacity-90 whitespace-nowrap"
                 >
-                  {savedWords[activeVocab.word]
-                    ? "Saved"
-                    : "Save to Knowledge Hub"}
+                  {savedWords[activeVocab.word] ? "Saved" : "Save to Knowledge Hub"}
                 </button>
               </div>
             </aside>
@@ -269,9 +270,7 @@ export function ReadingStudioView() {
         {/* RIGHT PANE: Interactive Questions */}
         <aside className="lg:col-span-5 p-lg md:p-xl flex flex-col gap-lg">
           <div className="flex items-center justify-between gap-sm">
-            <h2 className="font-title text-title-lg text-on-surface">
-              Questions 1–2
-            </h2>
+            <h2 className="font-title text-title-lg text-on-surface">Questions 1–2</h2>
             <span className="font-label text-label-sm text-on-surface-secondary">
               True / False / Not Given & MCQ
             </span>
@@ -286,9 +285,7 @@ export function ReadingStudioView() {
           {/* Question 1 */}
           <article className="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
-              <span className="font-label text-label-md text-primary">
-                Question 1 · T / F / NG
-              </span>
+              <span className="font-label text-label-md text-primary">Question 1 · T / F / NG</span>
               <button
                 type="button"
                 onClick={() => setHighlightedEvidence("q1")}
@@ -308,7 +305,10 @@ export function ReadingStudioView() {
                     key={opt}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => { setQ1Answer(opt); setCheckedResult(null); }}
+                    onClick={() => {
+                      setQ1Answer(opt);
+                      setCheckedResult(null);
+                    }}
                     className={`py-sm rounded font-label text-label-md ${
                       selected
                         ? "border-2 border-primary bg-primary-container text-on-primary-container"
@@ -373,7 +373,10 @@ export function ReadingStudioView() {
                     key={opt.key}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => { setQ2Answer(opt.key); setCheckedResult(null); }}
+                    onClick={() => {
+                      setQ2Answer(opt.key);
+                      setCheckedResult(null);
+                    }}
                     className={`text-left p-md rounded font-body text-body-sm text-on-surface ${
                       selected
                         ? "border-2 border-primary bg-primary-container"

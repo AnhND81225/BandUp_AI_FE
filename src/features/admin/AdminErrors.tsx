@@ -11,7 +11,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
     copiedErrorId,
     handleUpdateErrorStatus,
     handleCopyErrorTrace,
-    filteredErrors
+    filteredErrors,
   } = state;
   return (
     <section className="flex flex-col gap-lg">
@@ -39,13 +39,17 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
                   {cat === "all" ? `All (${errors.length})` : cat}
                 </button>
               );
-            }
+            },
           )}
         </div>
       </div>
 
       <div className="flex flex-col gap-md">
-        {filteredErrors.length === 0 ? <p role="status" className="p-lg border border-border rounded">No incidents match this category.</p> : null}
+        {filteredErrors.length === 0 ? (
+          <p role="status" className="p-lg border border-border rounded">
+            No incidents match this category.
+          </p>
+        ) : null}
         {filteredErrors.map((err) => {
           const st = ERROR_STATUS_STYLES[err.status];
           return (
@@ -56,22 +60,22 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
               <div className="flex flex-wrap items-start justify-between gap-md">
                 <div className="flex flex-col gap-xs">
                   <div className="flex flex-wrap items-center gap-sm font-label text-label-sm text-on-surface-secondary">
-                    <span className="font-mono text-on-surface font-semibold">
-                      {err.code}
-                    </span>
+                    <span className="font-mono text-on-surface font-semibold">{err.code}</span>
                     <span aria-hidden="true">·</span>
                     <span>{err.provider}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono">{err.endpoint}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{err.occurrences}x · {err.lastSeen}</span>
+                    <span className="tabular-nums">
+                      {err.occurrences}x · {err.lastSeen}
+                    </span>
                   </div>
-                  <p className="font-body text-body-md text-on-surface">
-                    {err.message}
-                  </p>
+                  <p className="font-body text-body-md text-on-surface">{err.message}</p>
                 </div>
 
-                <span className={`px-sm py-xs rounded-sm font-label text-label-sm shrink-0 ${st.cls}`}>
+                <span
+                  className={`px-sm py-xs rounded-sm font-label text-label-sm shrink-0 ${st.cls}`}
+                >
                   {st.label}
                 </span>
               </div>

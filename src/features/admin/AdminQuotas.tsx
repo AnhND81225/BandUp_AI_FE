@@ -12,7 +12,7 @@ export function AdminQuotas({ state }: { state: AdminConsoleState }) {
     canManageQuotas,
     handleSaveQuota,
     handleToggleEnforcement,
-    handleResetQuotaUsage
+    handleResetQuotaUsage,
   } = state;
   return (
     <section className="min-w-0 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
@@ -22,7 +22,8 @@ export function AdminQuotas({ state }: { state: AdminConsoleState }) {
             Tier Quotas &amp; Rate-Limit Policies
           </h2>
           <p className="font-body text-body-sm text-on-surface-secondary">
-            Control daily request limits, concurrency caps, and soft-throttle vs hard-stop behavior per learner tier.
+            Control daily request limits, concurrency caps, and soft-throttle vs hard-stop behavior
+            per learner tier.
           </p>
         </div>
         {!canManageQuotas ? (
@@ -51,15 +52,11 @@ export function AdminQuotas({ state }: { state: AdminConsoleState }) {
                     Monthly cap: {formatCompactTokens(q.monthlyTokenCap)} tok
                   </span>
                 </div>
-                <h3 className="font-title text-title-md text-on-surface">
-                  {q.feature}
-                </h3>
+                <h3 className="font-title text-title-md text-on-surface">{q.feature}</h3>
                 <div className="flex items-center gap-md pt-xs max-w-md">
                   <div className="flex-1 h-2 rounded-full bg-surface-subtle overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
-                        pct >= 80 ? "bg-warning" : "bg-primary"
-                      }`}
+                      className={`h-full rounded-full ${pct >= 80 ? "bg-warning" : "bg-primary"}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

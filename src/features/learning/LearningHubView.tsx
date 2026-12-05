@@ -14,47 +14,120 @@ export function LearningHubView() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();setLoading(true);setError("");setItems([]);setCursor(null);
-    catalog({track: profile.examTrack, type}, controller.signal).then(page => {
-      if (!controller.signal.aborted) { setItems(page.items);setCursor(page.nextCursor); }
-    }).catch(reason => { if (!controller.signal.aborted) setError(reason.message || "Unable to load the catalog."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    setItems([]);
+    setCursor(null);
+    catalog({ track: profile.examTrack, type }, controller.signal)
+      .then((page) => {
+        if (!controller.signal.aborted) {
+          setItems(page.items);
+          setCursor(page.nextCursor);
+        }
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setError(reason.message || "Unable to load the catalog.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [type, profile.examTrack, attempt]);
   async function more() {
-    if (!cursor) return;setLoading(true);setError("");
-    try { const page = await catalog({track:profile.examTrack,type,cursor});setItems(previous => [...previous,...page.items]);setCursor(page.nextCursor); }
-    catch(reason) { setError(reason instanceof Error ? reason.message : "Unable to load more tasks."); }
-    finally {setLoading(false);}
+    if (!cursor) return;
+    setLoading(true);
+    setError("");
+    try {
+      const page = await catalog({ track: profile.examTrack, type, cursor });
+      setItems((previous) => [...previous, ...page.items]);
+      setCursor(page.nextCursor);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load more tasks.");
+    } finally {
+      setLoading(false);
+    }
   }
   function start(item: CatalogItem) {
     // Keep the selected reference per verified account. The server revalidates publication/rights.
-    sessionStorage.setItem(`bandup_content_selection:${encodeURIComponent(subject)}`,JSON.stringify({id:item.id,versionId:item.versionId}));
+    sessionStorage.setItem(
+      `bandup_content_selection:${encodeURIComponent(subject)}`,
+      JSON.stringify({ id: item.id, versionId: item.versionId }),
+    );
     navigate(item.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio");
   }
-  return <AppShell coachContext="Learning Hub" coachInsightTitle="Reviewed writing catalog"
-    coachInsightBody="Choose an available published task. Personalized recommendations and AI assessment are not connected yet."
-    coachPlaceholder="Ask about a task">
-    <section className="flex flex-col gap-lg">
-      <h1 className="font-headline text-headline-lg">Learning Hub</h1>
-      <p>Published writing practice · {profile.examTrack}. Scores are not assessed yet.</p>
-      <div className="flex flex-wrap gap-sm" role="group" aria-label="Task type filters">
-        {[["","All writing"],["WRITING_TASK_1","Writing Task 1"],["WRITING_TASK_2","Writing Task 2"]].map(([value,label]) =>
-          <button key={value} type="button" aria-pressed={type === value} onClick={() => setType(value)}
-            className={`px-lg py-sm rounded border border-border ${type === value ? "bg-primary-container" : "bg-surface"}`}>{label}</button>)}
-      </div>
-      {error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => setAttempt(n => n+1)}>Reload catalog</button></div> : null}
-      {loading ? <p role="status">Loading published tasks…</p> : null}
-      {!loading && !error && !items.length ? <p role="status">No reviewed tasks are available for this track yet. Please check back after content review.</p> : null}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
-        {items.map(item => <article key={item.versionId} className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-          <p className="font-label text-label-sm text-primary">{item.type.replaceAll("_"," ")} · Revision {item.revision}</p>
-          <h2 className="font-title text-title-lg">{item.title}</h2><p>{item.objective}</p>
-          <p className="text-body-sm text-on-surface-secondary">{item.minutes} minutes · {item.minWords} words · {item.source.label}</p>
-          <button type="button" onClick={() => start(item)} className="bg-primary text-on-primary rounded px-lg py-sm">Start {item.title}</button>
-        </article>)}
-      </div>
-      {cursor ? <button type="button" disabled={loading} onClick={more}>Load more tasks</button> : null}
-    </section>
-  </AppShell>;
+  return (
+    <AppShell
+      coachContext="Learning Hub"
+      coachInsightTitle="Reviewed writing catalog"
+      coachInsightBody="Choose an available published task. Personalized recommendations and AI assessment are not connected yet."
+      coachPlaceholder="Ask about a task"
+    >
+      <section className="flex flex-col gap-lg">
+        <h1 className="font-headline text-headline-lg">Learning Hub</h1>
+        <p>Published writing practice · {profile.examTrack}. Scores are not assessed yet.</p>
+        <div className="flex flex-wrap gap-sm" role="group" aria-label="Task type filters">
+          {[
+            ["", "All writing"],
+            ["WRITING_TASK_1", "Writing Task 1"],
+            ["WRITING_TASK_2", "Writing Task 2"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={type === value}
+              onClick={() => setType(value)}
+              className={`px-lg py-sm rounded border border-border ${type === value ? "bg-primary-container" : "bg-surface"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {error ? (
+          <div role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+              Reload catalog
+            </button>
+          </div>
+        ) : null}
+        {loading ? <p role="status">Loading published tasks…</p> : null}
+        {!loading && !error && !items.length ? (
+          <p role="status">
+            No reviewed tasks are available for this track yet. Please check back after content
+            review.
+          </p>
+        ) : null}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+          {items.map((item) => (
+            <article
+              key={item.versionId}
+              className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
+            >
+              <p className="font-label text-label-sm text-primary">
+                {item.type.replaceAll("_", " ")} · Revision {item.revision}
+              </p>
+              <h2 className="font-title text-title-lg">{item.title}</h2>
+              <p>{item.objective}</p>
+              <p className="text-body-sm text-on-surface-secondary">
+                {item.minutes} minutes · {item.minWords} words · {item.source.label}
+              </p>
+              <button
+                type="button"
+                onClick={() => start(item)}
+                className="bg-primary text-on-primary rounded px-lg py-sm"
+              >
+                Start {item.title}
+              </button>
+            </article>
+          ))}
+        </div>
+        {cursor ? (
+          <button type="button" disabled={loading} onClick={more}>
+            Load more tasks
+          </button>
+        ) : null}
+      </section>
+    </AppShell>
+  );
 }

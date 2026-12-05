@@ -55,15 +55,12 @@ export function AIStudioView() {
       coachInsightBody="If you have 15 minutes, open Writing Coach to revise your paragraph transitions. Short on energy? Try a 5-minute Shadowing Studio vowel drill."
       coachPlaceholder="e.g., How does Shadowing work?"
       coachInputLabel="Ask about a studio"
-
     >
-      <OwnedConversation/>
+      <OwnedConversation />
       {/* Page Header */}
       <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
         <div className="flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-            AI Studio
-          </h1>
+          <h1 className="font-headline text-headline-lg text-on-surface text-balance">AI Studio</h1>
           <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
             Guided writing feedback and saved text conversations grounded in reviewed knowledge.
           </p>
@@ -102,11 +99,10 @@ export function AIStudioView() {
             </div>
 
             <div className="flex flex-col gap-xs">
-              <h2 className="font-headline text-headline-md text-on-surface">
-                Writing Coach
-              </h2>
+              <h2 className="font-headline text-headline-md text-on-surface">Writing Coach</h2>
               <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Draft Task 1 & Task 2 essays in a distraction-free editor with progressive hints so you fix mistakes yourself.
+                Draft Task 1 & Task 2 essays in a distraction-free editor with progressive hints so
+                you fix mistakes yourself.
               </p>
             </div>
 
@@ -152,11 +148,10 @@ export function AIStudioView() {
             </div>
 
             <div className="flex flex-col gap-xs">
-              <h2 className="font-headline text-headline-md text-on-surface">
-                Speaking Examiner
-              </h2>
+              <h2 className="font-headline text-headline-md text-on-surface">Speaking Examiner</h2>
               <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Saved typed conversations with grounded feedback. Audio interviews are planned for a later milestone.
+                Saved typed conversations with grounded feedback. Audio interviews are planned for a
+                later milestone.
               </p>
             </div>
 
@@ -196,14 +191,10 @@ export function AIStudioView() {
                   forum
                 </span>
               </span>
-              <span className="font-label text-label-sm text-on-surface-secondary">
-                10–15 min
-              </span>
+              <span className="font-label text-label-sm text-on-surface-secondary">10–15 min</span>
             </div>
             <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">
-                AI Roleplay
-              </h2>
+              <h2 className="font-title text-title-lg text-on-surface">AI Roleplay</h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
                 Practice spontaneous university seminars, campus housing, and workplace discussions.
               </p>
@@ -211,9 +202,7 @@ export function AIStudioView() {
           </div>
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              12 scenarios
-            </span>
+            <span className="font-label text-label-sm text-on-surface-secondary">12 scenarios</span>
             <button
               type="button"
               onClick={() => setSelectedAIStudio("AI Roleplay")}
@@ -238,19 +227,16 @@ export function AIStudioView() {
               </span>
             </div>
             <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">
-                Shadowing Studio
-              </h2>
+              <h2 className="font-title text-title-lg text-on-surface">Shadowing Studio</h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Listen to model sentences and practise rhythm, stress, and vowel contrasts aloud. Recording and pronunciation scoring are coming soon.
+                Listen to model sentences and practise rhythm, stress, and vowel contrasts aloud.
+                Recording and pronunciation scoring are coming soon.
               </p>
             </div>
           </div>
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              5-min drills
-            </span>
+            <span className="font-label text-label-sm text-on-surface-secondary">5-min drills</span>
             <button
               type="button"
               onClick={() => launchStudio("Shadowing Studio")}
@@ -275,11 +261,10 @@ export function AIStudioView() {
               </span>
             </div>
             <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">
-                Brainstorm Assistant
-              </h2>
+              <h2 className="font-title text-title-lg text-on-surface">Brainstorm Assistant</h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Turn blank-page freeze into clear Task 2 arguments, counterpoints, and paragraph outlines in 3 minutes.
+                Turn blank-page freeze into clear Task 2 arguments, counterpoints, and paragraph
+                outlines in 3 minutes.
               </p>
             </div>
           </div>

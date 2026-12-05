@@ -2,154 +2,515 @@ import { lastAttemptKey } from "../../services/ai";
 import { useEffect, useRef, useState } from "react";
 import { catalogItem, type CatalogItem } from "../../services/content";
 import { ApiError } from "../../services/api";
-import { getAttempt, listAttempts, startAttempt, startSession, saveDraft, submitAttempt, type Attempt } from "../../services/practice";
+import {
+  getAttempt,
+  listAttempts,
+  startAttempt,
+  startSession,
+  saveDraft,
+  submitAttempt,
+  type Attempt,
+} from "../../services/practice";
 import { useSessionSubject } from "../auth/AuthGate";
 import { useAppStore } from "../../store/useAppStore";
 
-export function CatalogWritingView(){
-  const subject=useSessionSubject();const {navigate,route}=useAppStore();
-  const [item,setItem]=useState<CatalogItem|null>(null);const [error,setError]=useState("");const [retry,setRetry]=useState(0);
-  useEffect(()=>{
-    const controller=new AbortController();setItem(null);setError("");
-    try{
-      const ref=JSON.parse(sessionStorage.getItem(`bandup_content_selection:${encodeURIComponent(subject)}`)||"null");
-      if(!ref||typeof ref.id!=="string"||typeof ref.versionId!=="string"){setError("Choose a published task in Learning Hub before opening the studio.");return;}
-      catalogItem(ref.id,ref.versionId,controller.signal).then(value=>{
-        if(controller.signal.aborted)return;
-        if((route==="writing-task1")!==(value.type==="WRITING_TASK_1")){setError("Choose a matching task type in Learning Hub.");return;}
-        setItem(value);
-      }).catch(reason=>{if(!controller.signal.aborted)setError(reason.message||"This task is unavailable. Your saved attempts are retained.");});
-    }catch{setError("Choose the task again in Learning Hub.");}
-    return()=>controller.abort();
-  },[subject,route,retry]);
-  if(!item)return <main className="p-xl flex flex-col gap-lg"><h1>Writing Studio</h1><p role="status">{error||"Loading published task…"}</p>
-    <button type="button" onClick={()=>navigate("learning-hub")}>Choose a task</button>{error?<button type="button" onClick={()=>setRetry(n=>n+1)}>Retry task</button>:null}</main>;
-  return <PracticeEditor key={item.versionId} item={item}/>;
-}
-interface Buffer {text:string;revision:number}
-function PracticeEditor({item}:{item:CatalogItem}){
-  const subject=useSessionSubject();const {navigate}=useAppStore();
-  const root=`bandup_practice_v1:${encodeURIComponent(subject)}:${item.versionId}`;
-  const [attempt,setAttempt]=useState<Attempt|null>(null);const [text,setText]=useState("");const [status,setStatus]=useState("Loading saved attempt…");
-  const [retainedText,setRetainedText]=useState<string|null>(null);const [submitting,setSubmitting]=useState(false);const [conflictReady,setConflictReady]=useState(false);
-  const [problem,setProblem]=useState("");const [conflict,setConflict]=useState(false);const [busy,setBusy]=useState(false);const [reload,setReload]=useState(0);
-  const remote=useRef<Attempt|null>(null);const editor=useRef("");const saving=useRef<Promise<void>|null>(null);const mounted=useRef(true);
-  function bufferKey(id:string){return `${root}:buffer:${id}`;}
-  function keepBuffer(id:string,value:string,revision:number){
-    try{localStorage.setItem(bufferKey(id),JSON.stringify({text:value,revision}));return true;}catch{return false;}
-  }
-  function adopt(next:Attempt,retainLocal=false){
-    remote.current=next;setAttempt(next);sessionStorage.setItem(lastAttemptKey(subject),next.id);
-    if(!retainLocal){editor.current=next.text;setText(next.text);}
-  }
-  useEffect(()=>{
-    const controller=new AbortController();mounted.current=true;
-    async function load(){
-      setProblem("");setConflict(false);setStatus("Loading saved attempt…");
-      const list=await listAttempts(item.versionId,controller.signal);
-      let saved:Attempt;
-      const assigned=sessionStorage.getItem(`bandup_assigned_attempt:${encodeURIComponent(subject)}`);
-      if(assigned&&list.some(a=>a.id===assigned))saved=await getAttempt(assigned,controller.signal);
-      else if(list.length)saved=await getAttempt((list.find(row=>row.state==="DRAFT")||list[0]).id,controller.signal);
-      else{
-        const keys=JSON.parse(localStorage.getItem(`${root}:start`)||"null")||{session:crypto.randomUUID(),attempt:crypto.randomUUID()};
-        localStorage.setItem(`${root}:start`,JSON.stringify(keys));
-        const session=await startSession(keys.session,item.track,controller.signal);
-        saved=await startAttempt(keys.attempt,{sessionId:session.id,contentId:item.id,contentVersionId:item.versionId},controller.signal);
+export function CatalogWritingView() {
+  const subject = useSessionSubject();
+  const { navigate, route } = useAppStore();
+  const [item, setItem] = useState<CatalogItem | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setItem(null);
+    setError("");
+    try {
+      const ref = JSON.parse(
+        sessionStorage.getItem(`bandup_content_selection:${encodeURIComponent(subject)}`) || "null",
+      );
+      if (!ref || typeof ref.id !== "string" || typeof ref.versionId !== "string") {
+        setError("Choose a published task in Learning Hub before opening the studio.");
+        return;
       }
-      if(controller.signal.aborted)return;
-      adopt(saved);
-      let buffer:Buffer|null=null;try{buffer=JSON.parse(localStorage.getItem(bufferKey(saved.id))||"null");}catch{/* server state remains authoritative */}
-      if(buffer&&typeof buffer.text==="string"&&buffer.text!==saved.text){
-        if(saved.state==="DRAFT"){
-          editor.current=buffer.text;setText(buffer.text);
-          if(buffer.revision!==saved.revision){setConflict(true);setStatus("Conflict: local text retained");setProblem("A newer server draft exists. Compare it before choosing which text to save.");}
-          else setStatus("Unsaved local changes restored");
-        }else{setRetainedText(buffer.text);setProblem("An unsynced local buffer was retained on this device. The submitted response is read-only.");setStatus("Submitted · waiting for assessment");}
-      }else setStatus(saved.state==="SUBMITTED"?"Submitted · waiting for assessment":"Saved on server");
+      catalogItem(ref.id, ref.versionId, controller.signal)
+        .then((value) => {
+          if (controller.signal.aborted) return;
+          if ((route === "writing-task1") !== (value.type === "WRITING_TASK_1")) {
+            setError("Choose a matching task type in Learning Hub.");
+            return;
+          }
+          setItem(value);
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted)
+            setError(
+              reason.message || "This task is unavailable. Your saved attempts are retained.",
+            );
+        });
+    } catch {
+      setError("Choose the task again in Learning Hub.");
     }
-    load().catch(reason=>{if(!controller.signal.aborted){setProblem(reason.message||"Unable to load practice. Retry a read before creating another attempt.");setStatus("Practice unavailable");}});
-    return()=>{controller.abort();mounted.current=false;};
-  },[item.versionId,reload]);
-  async function flush(){
-    if(saving.current)await saving.current;
-    const current=remote.current;if(!current||current.state!=="DRAFT"||editor.current===current.text)return;
-    const value=editor.current;setBusy(true);setStatus("Saving to server…");
-    const task=(async()=>{
-      try{
-        const next=await saveDraft(current.id,value,current.revision);
-        if(!mounted.current)return;adopt(next,true);
-        if(editor.current!==next.text){keepBuffer(next.id,editor.current,next.revision);setStatus("Unsaved changes");}
-        else{try{localStorage.removeItem(bufferKey(next.id));}catch{/* server receipt is sufficient */}setStatus("Saved on server");setProblem("");}
-      }catch(reason){
-        if(mounted.current){setStatus("Not saved on server");setProblem(reason instanceof Error?reason.message:"Save outcome could not be confirmed. Check server state before retrying.");if(reason instanceof ApiError&&reason.status===409){
-          setConflict(true);setConflictReady(false);
-          try{const latest=await getAttempt(current.id);if(mounted.current){if(latest.state==="SUBMITTED"){setRetainedText(editor.current);setConflict(false);}adopt(latest,latest.state==="DRAFT");setConflictReady(true);}}
-          catch{if(mounted.current)setProblem("A newer server state exists, but could not be loaded. Keep your text and check saved status before resolving.");}
-        }}
+    return () => controller.abort();
+  }, [subject, route, retry]);
+  if (!item)
+    return (
+      <main className="p-xl flex flex-col gap-lg">
+        <h1>Writing Studio</h1>
+        <p role="status">{error || "Loading published task…"}</p>
+        <button type="button" onClick={() => navigate("learning-hub")}>
+          Choose a task
+        </button>
+        {error ? (
+          <button type="button" onClick={() => setRetry((n) => n + 1)}>
+            Retry task
+          </button>
+        ) : null}
+      </main>
+    );
+  return <PracticeEditor key={item.versionId} item={item} />;
+}
+interface Buffer {
+  text: string;
+  revision: number;
+}
+function PracticeEditor({ item }: { item: CatalogItem }) {
+  const subject = useSessionSubject();
+  const { navigate } = useAppStore();
+  const root = `bandup_practice_v1:${encodeURIComponent(subject)}:${item.versionId}`;
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState("Loading saved attempt…");
+  const [retainedText, setRetainedText] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [conflictReady, setConflictReady] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  const remote = useRef<Attempt | null>(null);
+  const editor = useRef("");
+  const saving = useRef<Promise<void> | null>(null);
+  const mounted = useRef(true);
+  function bufferKey(id: string) {
+    return `${root}:buffer:${id}`;
+  }
+  function keepBuffer(id: string, value: string, revision: number) {
+    try {
+      localStorage.setItem(bufferKey(id), JSON.stringify({ text: value, revision }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function adopt(next: Attempt, retainLocal = false) {
+    remote.current = next;
+    setAttempt(next);
+    sessionStorage.setItem(lastAttemptKey(subject), next.id);
+    if (!retainLocal) {
+      editor.current = next.text;
+      setText(next.text);
+    }
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    mounted.current = true;
+    async function load() {
+      setProblem("");
+      setConflict(false);
+      setStatus("Loading saved attempt…");
+      const list = await listAttempts(item.versionId, controller.signal);
+      let saved: Attempt;
+      const assigned = sessionStorage.getItem(
+        `bandup_assigned_attempt:${encodeURIComponent(subject)}`,
+      );
+      if (assigned && list.some((a) => a.id === assigned))
+        saved = await getAttempt(assigned, controller.signal);
+      else if (list.length)
+        saved = await getAttempt(
+          (list.find((row) => row.state === "DRAFT") || list[0]).id,
+          controller.signal,
+        );
+      else {
+        const keys = JSON.parse(localStorage.getItem(`${root}:start`) || "null") || {
+          session: crypto.randomUUID(),
+          attempt: crypto.randomUUID(),
+        };
+        localStorage.setItem(`${root}:start`, JSON.stringify(keys));
+        const session = await startSession(keys.session, item.track, controller.signal);
+        saved = await startAttempt(
+          keys.attempt,
+          { sessionId: session.id, contentId: item.id, contentVersionId: item.versionId },
+          controller.signal,
+        );
+      }
+      if (controller.signal.aborted) return;
+      adopt(saved);
+      let buffer: Buffer | null = null;
+      try {
+        buffer = JSON.parse(localStorage.getItem(bufferKey(saved.id)) || "null");
+      } catch {
+        /* server state remains authoritative */
+      }
+      if (buffer && typeof buffer.text === "string" && buffer.text !== saved.text) {
+        if (saved.state === "DRAFT") {
+          editor.current = buffer.text;
+          setText(buffer.text);
+          if (buffer.revision !== saved.revision) {
+            setConflict(true);
+            setStatus("Conflict: local text retained");
+            setProblem(
+              "A newer server draft exists. Compare it before choosing which text to save.",
+            );
+          } else setStatus("Unsaved local changes restored");
+        } else {
+          setRetainedText(buffer.text);
+          setProblem(
+            "An unsynced local buffer was retained on this device. The submitted response is read-only.",
+          );
+          setStatus("Submitted · waiting for assessment");
+        }
+      } else
+        setStatus(
+          saved.state === "SUBMITTED" ? "Submitted · waiting for assessment" : "Saved on server",
+        );
+    }
+    load().catch((reason) => {
+      if (!controller.signal.aborted) {
+        setProblem(
+          reason.message ||
+            "Unable to load practice. Retry a read before creating another attempt.",
+        );
+        setStatus("Practice unavailable");
+      }
+    });
+    return () => {
+      controller.abort();
+      mounted.current = false;
+    };
+  }, [item.versionId, reload]);
+  async function flush() {
+    if (saving.current) await saving.current;
+    const current = remote.current;
+    if (!current || current.state !== "DRAFT" || editor.current === current.text) return;
+    const value = editor.current;
+    setBusy(true);
+    setStatus("Saving to server…");
+    const task = (async () => {
+      try {
+        const next = await saveDraft(current.id, value, current.revision);
+        if (!mounted.current) return;
+        adopt(next, true);
+        if (editor.current !== next.text) {
+          keepBuffer(next.id, editor.current, next.revision);
+          setStatus("Unsaved changes");
+        } else {
+          try {
+            localStorage.removeItem(bufferKey(next.id));
+          } catch {
+            /* server receipt is sufficient */
+          }
+          setStatus("Saved on server");
+          setProblem("");
+        }
+      } catch (reason) {
+        if (mounted.current) {
+          setStatus("Not saved on server");
+          setProblem(
+            reason instanceof Error
+              ? reason.message
+              : "Save outcome could not be confirmed. Check server state before retrying.",
+          );
+          if (reason instanceof ApiError && reason.status === 409) {
+            setConflict(true);
+            setConflictReady(false);
+            try {
+              const latest = await getAttempt(current.id);
+              if (mounted.current) {
+                if (latest.state === "SUBMITTED") {
+                  setRetainedText(editor.current);
+                  setConflict(false);
+                }
+                adopt(latest, latest.state === "DRAFT");
+                setConflictReady(true);
+              }
+            } catch {
+              if (mounted.current)
+                setProblem(
+                  "A newer server state exists, but could not be loaded. Keep your text and check saved status before resolving.",
+                );
+            }
+          }
+        }
         throw reason;
-      }finally{if(mounted.current)setBusy(false);}
-    })();saving.current=task;try{await task;}finally{if(saving.current===task)saving.current=null;}
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    })();
+    saving.current = task;
+    try {
+      await task;
+    } finally {
+      if (saving.current === task) saving.current = null;
+    }
   }
-  useEffect(()=>{
-    if(!attempt||attempt.state!=="DRAFT"||conflict||problem||text===attempt.text)return;
-    const timer=window.setTimeout(()=>{void flush().catch(()=>{});},2500);return()=>window.clearTimeout(timer);
-  },[text,attempt?.revision,conflict,problem]);
-  function edit(value:string){
-    if(!attempt||attempt.state!=="DRAFT")return;editor.current=value;setText(value);
-    const stored=keepBuffer(attempt.id,value,remote.current?.revision||0);
-    setStatus(stored?"Unsaved changes · local backup kept":"Unsaved changes · device backup unavailable");
+  useEffect(() => {
+    if (!attempt || attempt.state !== "DRAFT" || conflict || problem || text === attempt.text)
+      return;
+    const timer = window.setTimeout(() => {
+      void flush().catch(() => {});
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [text, attempt?.revision, conflict, problem]);
+  function edit(value: string) {
+    if (!attempt || attempt.state !== "DRAFT") return;
+    editor.current = value;
+    setText(value);
+    const stored = keepBuffer(attempt.id, value, remote.current?.revision || 0);
+    setStatus(
+      stored
+        ? "Unsaved changes · local backup kept"
+        : "Unsaved changes · device backup unavailable",
+    );
   }
-  async function checkServer(){
-    if(!attempt)return;setBusy(true);
-    try{
-      const next=await getAttempt(attempt.id);if(!mounted.current)return;
-      const local=editor.current;if(next.state==="SUBMITTED"&&local!==next.text)setRetainedText(local);setConflictReady(true);adopt(next,next.state==="DRAFT"&&local!==next.text);
-      if(next.state==="SUBMITTED"){setConflict(false);setProblem("");setStatus("Submitted · waiting for assessment");}
-      else if(local!==next.text){setConflict(true);setProblem("Local and server text differ. Neither will overwrite the other without your choice.");setStatus("Conflict: local text retained");}
-      else{setConflict(false);setProblem("");setStatus("Saved on server");}
-    }catch(reason){setProblem(reason instanceof Error?reason.message:"Unable to check the saved state.");}
-    finally{if(mounted.current)setBusy(false);}
+  async function checkServer() {
+    if (!attempt) return;
+    setBusy(true);
+    try {
+      const next = await getAttempt(attempt.id);
+      if (!mounted.current) return;
+      const local = editor.current;
+      if (next.state === "SUBMITTED" && local !== next.text) setRetainedText(local);
+      setConflictReady(true);
+      adopt(next, next.state === "DRAFT" && local !== next.text);
+      if (next.state === "SUBMITTED") {
+        setConflict(false);
+        setProblem("");
+        setStatus("Submitted · waiting for assessment");
+      } else if (local !== next.text) {
+        setConflict(true);
+        setProblem(
+          "Local and server text differ. Neither will overwrite the other without your choice.",
+        );
+        setStatus("Conflict: local text retained");
+      } else {
+        setConflict(false);
+        setProblem("");
+        setStatus("Saved on server");
+      }
+    } catch (reason) {
+      setProblem(reason instanceof Error ? reason.message : "Unable to check the saved state.");
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
   }
-  function chooseServer(){if(!remote.current||!conflictReady)return;try{localStorage.removeItem(bufferKey(remote.current.id));}catch{}adopt(remote.current);setConflict(false);setProblem("");setStatus("Saved on server");}
-  function chooseLocal(){if(!remote.current||!conflictReady)return;keepBuffer(remote.current.id,editor.current,remote.current.revision);setConflict(false);setProblem("");setStatus("Unsaved changes");setAttempt({...remote.current});}
-  async function submit(){
-    if(!remote.current||conflict)return;
+  function chooseServer() {
+    if (!remote.current || !conflictReady) return;
+    try {
+      localStorage.removeItem(bufferKey(remote.current.id));
+    } catch {}
+    adopt(remote.current);
+    setConflict(false);
+    setProblem("");
+    setStatus("Saved on server");
+  }
+  function chooseLocal() {
+    if (!remote.current || !conflictReady) return;
+    keepBuffer(remote.current.id, editor.current, remote.current.revision);
+    setConflict(false);
+    setProblem("");
+    setStatus("Unsaved changes");
+    setAttempt({ ...remote.current });
+  }
+  async function submit() {
+    if (!remote.current || conflict) return;
     setSubmitting(true);
-    try{
-      await flush();const current=remote.current;if(!current||current.text!==editor.current)return;
-      setBusy(true);setProblem("");
-      let intent=JSON.parse(localStorage.getItem(`${root}:submit:${current.id}`)||"null");
-      if(!intent||intent.revision!==current.revision){intent={key:crypto.randomUUID(),revision:current.revision};localStorage.setItem(`${root}:submit:${current.id}`,JSON.stringify(intent));}
-      const result=await submitAttempt(current.id,intent.key,intent.revision);
-      if(!mounted.current)return;adopt({...current,state:result.state,revision:result.revision,assessmentStatus:result.assessmentStatus,publicationStatus:"PENDING"});setStatus("Submitted · waiting for assessment");
-    }catch(reason){if(mounted.current){setProblem(reason instanceof Error?reason.message:"Submission could not be confirmed. Check status before retrying.");setStatus("Submission not confirmed");}}
-    finally{if(mounted.current){setBusy(false);setSubmitting(false);}}
+    try {
+      await flush();
+      const current = remote.current;
+      if (!current || current.text !== editor.current) return;
+      setBusy(true);
+      setProblem("");
+      let intent = JSON.parse(localStorage.getItem(`${root}:submit:${current.id}`) || "null");
+      if (!intent || intent.revision !== current.revision) {
+        intent = { key: crypto.randomUUID(), revision: current.revision };
+        localStorage.setItem(`${root}:submit:${current.id}`, JSON.stringify(intent));
+      }
+      const result = await submitAttempt(current.id, intent.key, intent.revision);
+      if (!mounted.current) return;
+      adopt({
+        ...current,
+        state: result.state,
+        revision: result.revision,
+        assessmentStatus: result.assessmentStatus,
+        publicationStatus: "PENDING",
+      });
+      setStatus("Submitted · waiting for assessment");
+    } catch (reason) {
+      if (mounted.current) {
+        setProblem(
+          reason instanceof Error
+            ? reason.message
+            : "Submission could not be confirmed. Check status before retrying.",
+        );
+        setStatus("Submission not confirmed");
+      }
+    } finally {
+      if (mounted.current) {
+        setBusy(false);
+        setSubmitting(false);
+      }
+    }
   }
-  async function reattempt(){
-    if(!attempt||attempt.state!=="SUBMITTED")return;setBusy(true);setProblem("");
-    try{
-      const keyName=`${root}:reattempt:${attempt.id}`;
-      const keys=JSON.parse(localStorage.getItem(keyName)||"null")||{session:crypto.randomUUID(),attempt:crypto.randomUUID()};localStorage.setItem(keyName,JSON.stringify(keys));
-      const session=await startSession(keys.session,item.track);
-      const next=await startAttempt(keys.attempt,{sessionId:session.id,contentId:item.id,contentVersionId:item.versionId,previousAttemptId:attempt.id});
-      if(mounted.current){adopt(next);setConflict(false);setStatus("Saved on server");}
-    }catch(reason){setProblem(reason instanceof Error?reason.message:"Unable to confirm reattempt creation. Reload saved attempts before retrying.");}
-    finally{if(mounted.current)setBusy(false);}
+  async function reattempt() {
+    if (!attempt || attempt.state !== "SUBMITTED") return;
+    setBusy(true);
+    setProblem("");
+    try {
+      const keyName = `${root}:reattempt:${attempt.id}`;
+      const keys = JSON.parse(localStorage.getItem(keyName) || "null") || {
+        session: crypto.randomUUID(),
+        attempt: crypto.randomUUID(),
+      };
+      localStorage.setItem(keyName, JSON.stringify(keys));
+      const session = await startSession(keys.session, item.track);
+      const next = await startAttempt(keys.attempt, {
+        sessionId: session.id,
+        contentId: item.id,
+        contentVersionId: item.versionId,
+        previousAttemptId: attempt.id,
+      });
+      if (mounted.current) {
+        adopt(next);
+        setConflict(false);
+        setStatus("Saved on server");
+      }
+    } catch (reason) {
+      setProblem(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to confirm reattempt creation. Reload saved attempts before retrying.",
+      );
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
   }
-  if(!attempt)return <main className="p-xl"><h1>Writing Studio</h1><p role="status">{status}</p>{problem?<p role="alert">{problem}</p>:null}<button type="button" onClick={()=>setReload(n=>n+1)}>Reload saved attempt</button><button type="button" onClick={()=>navigate("learning-hub")}>Back to catalog</button></main>;
-  return <div className="min-h-screen bg-background text-on-surface">
-    <header className="sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md"><button type="button" onClick={()=>navigate("learning-hub")}>Back to Learning Hub</button><h1 className="font-headline text-title-md">Writing Studio · {attempt.content.title}</h1><span>{attempt.mode === "GUIDED"?"Guided":"Independent"} practice · server started {new Date(attempt.startedAt).toLocaleTimeString()}</span></header>
-    <main className="grid grid-cols-1 lg:grid-cols-12 min-w-0">
-      <aside className="lg:col-span-3 p-lg bg-surface border-r border-border flex flex-col gap-md"><h2>Task prompt</h2><p className="whitespace-pre-wrap">{attempt.content.prompt}</p><p>Content revision {attempt.contentVersion} · {attempt.content.minWords} suggested words</p><p className="break-all text-body-sm">Attempt: {attempt.id}</p></aside>
-      <section className="lg:col-span-6 p-lg flex flex-col gap-lg min-w-0"><label htmlFor="essay-editor">Your draft</label><textarea id="essay-editor" maxLength={100000} readOnly={attempt.state==="SUBMITTED"||submitting} value={text} onChange={e=>edit(e.target.value)} className="min-h-96 w-full border border-border rounded-lg bg-surface p-lg"/>
-        <p role="status">{status}</p>{problem?<p role="alert">{problem}</p>:null}
-        {retainedText?<details><summary>Unsynced device buffer (not submitted)</summary><pre className="whitespace-pre-wrap break-words">{retainedText}</pre><p>You can copy this text into a linked reattempt. The submitted response stays unchanged.</p></details>:null}
-        {conflict?<section className="border border-border p-md"><h2>Server draft for comparison</h2><pre className="whitespace-pre-wrap break-words">{remote.current?.text}</pre><button type="button" disabled={!conflictReady} onClick={chooseServer}>Use server version</button><button type="button" disabled={!conflictReady} onClick={chooseLocal}>Keep my text and save against latest revision</button></section>:null}
-        <div className="flex flex-wrap gap-md"><button type="button" disabled={busy} onClick={checkServer}>Check saved status</button>{attempt.state==="DRAFT"?<><button type="button" disabled={busy||conflict} onClick={()=>{void flush().catch(()=>{});}}>Save draft</button><button type="button" disabled={busy||conflict||!!problem||!text.trim()} onClick={submit}>Submit response</button></>:<button type="button" disabled={busy} onClick={reattempt}>Start linked reattempt</button>}</div>
-      </section>
-      <aside className="lg:col-span-3 p-lg bg-surface border-l border-border"><h2>Assessment</h2><button type="button" onClick={()=>navigate("assessment")}>Open saved assessment</button>
-        {attempt.state==="SUBMITTED"&&attempt.publicationStatus==="FAILED"?<p role="alert">Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.</p>:null}<p>{attempt.state==="SUBMITTED"?"Your response is submitted and read-only. Open saved assessment to check the worker status and feedback.":"Save and submit your response. AI feedback requires eligible reviewed knowledge and available quota."}</p></aside>
-    </main>
-  </div>;
+  if (!attempt)
+    return (
+      <main className="p-xl">
+        <h1>Writing Studio</h1>
+        <p role="status">{status}</p>
+        {problem ? <p role="alert">{problem}</p> : null}
+        <button type="button" onClick={() => setReload((n) => n + 1)}>
+          Reload saved attempt
+        </button>
+        <button type="button" onClick={() => navigate("learning-hub")}>
+          Back to catalog
+        </button>
+      </main>
+    );
+  return (
+    <div className="min-h-screen bg-background text-on-surface">
+      <header className="sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
+        <button type="button" onClick={() => navigate("learning-hub")}>
+          Back to Learning Hub
+        </button>
+        <h1 className="font-headline text-title-md">Writing Studio · {attempt.content.title}</h1>
+        <span>
+          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} practice · server started{" "}
+          {new Date(attempt.startedAt).toLocaleTimeString()}
+        </span>
+      </header>
+      <main className="grid grid-cols-1 lg:grid-cols-12 min-w-0">
+        <aside className="lg:col-span-3 p-lg bg-surface border-r border-border flex flex-col gap-md">
+          <h2>Task prompt</h2>
+          <p className="whitespace-pre-wrap">{attempt.content.prompt}</p>
+          <p>
+            Content revision {attempt.contentVersion} · {attempt.content.minWords} suggested words
+          </p>
+          <p className="break-all text-body-sm">Attempt: {attempt.id}</p>
+        </aside>
+        <section className="lg:col-span-6 p-lg flex flex-col gap-lg min-w-0">
+          <label htmlFor="essay-editor">Your draft</label>
+          <textarea
+            id="essay-editor"
+            maxLength={100000}
+            readOnly={attempt.state === "SUBMITTED" || submitting}
+            value={text}
+            onChange={(e) => edit(e.target.value)}
+            className="min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
+          />
+          <p role="status">{status}</p>
+          {problem ? <p role="alert">{problem}</p> : null}
+          {retainedText ? (
+            <details>
+              <summary>Unsynced device buffer (not submitted)</summary>
+              <pre className="whitespace-pre-wrap break-words">{retainedText}</pre>
+              <p>
+                You can copy this text into a linked reattempt. The submitted response stays
+                unchanged.
+              </p>
+            </details>
+          ) : null}
+          {conflict ? (
+            <section className="border border-border p-md">
+              <h2>Server draft for comparison</h2>
+              <pre className="whitespace-pre-wrap break-words">{remote.current?.text}</pre>
+              <button type="button" disabled={!conflictReady} onClick={chooseServer}>
+                Use server version
+              </button>
+              <button type="button" disabled={!conflictReady} onClick={chooseLocal}>
+                Keep my text and save against latest revision
+              </button>
+            </section>
+          ) : null}
+          <div className="flex flex-wrap gap-md">
+            <button type="button" disabled={busy} onClick={checkServer}>
+              Check saved status
+            </button>
+            {attempt.state === "DRAFT" ? (
+              <>
+                <button
+                  type="button"
+                  disabled={busy || conflict}
+                  onClick={() => {
+                    void flush().catch(() => {});
+                  }}
+                >
+                  Save draft
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || conflict || !!problem || !text.trim()}
+                  onClick={submit}
+                >
+                  Submit response
+                </button>
+              </>
+            ) : (
+              <button type="button" disabled={busy} onClick={reattempt}>
+                Start linked reattempt
+              </button>
+            )}
+          </div>
+        </section>
+        <aside className="lg:col-span-3 p-lg bg-surface border-l border-border">
+          <h2>Assessment</h2>
+          <button type="button" onClick={() => navigate("assessment")}>
+            Open saved assessment
+          </button>
+          {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (
+            <p role="alert">
+              Your submitted response is saved, but delivery needs operator support. Keep this
+              attempt reference; do not submit a duplicate.
+            </p>
+          ) : null}
+          <p>
+            {attempt.state === "SUBMITTED"
+              ? "Your response is submitted and read-only. Open saved assessment to check the worker status and feedback."
+              : "Save and submit your response. AI feedback requires eligible reviewed knowledge and available quota."}
+          </p>
+        </aside>
+      </main>
+    </div>
+  );
 }

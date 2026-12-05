@@ -10,7 +10,12 @@ export function formatUsd(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
-export function computeRowCost(inputTokens: number, outputTokens: number, inPrice: number, outPrice: number): number {
+export function computeRowCost(
+  inputTokens: number,
+  outputTokens: number,
+  inPrice: number,
+  outPrice: number,
+): number {
   return (inputTokens / 1_000_000) * inPrice + (outputTokens / 1_000_000) * outPrice;
 }
 
@@ -22,11 +27,12 @@ export const JOB_STATUS_STYLES: Record<AiJobStatus, { label: string; cls: string
   cancelled: { label: "Cancelled", cls: "text-on-surface-secondary bg-surface-subtle" },
 };
 
-export const ERROR_STATUS_STYLES: Record<AiErrorRecord["status"], { label: string; cls: string }> = {
-  open: { label: "Open", cls: "text-on-error-container bg-error-container" },
-  acknowledged: { label: "Acknowledged", cls: "text-on-warning-container bg-warning-container" },
-  resolved: { label: "Resolved", cls: "text-on-success-container bg-success-container" },
-};
+export const ERROR_STATUS_STYLES: Record<AiErrorRecord["status"], { label: string; cls: string }> =
+  {
+    open: { label: "Open", cls: "text-on-error-container bg-error-container" },
+    acknowledged: { label: "Acknowledged", cls: "text-on-warning-container bg-warning-container" },
+    resolved: { label: "Resolved", cls: "text-on-success-container bg-success-container" },
+  };
 
 export function parseWholeNumber(value: string, minimum = 1): number | null {
   if (!value.trim()) return null;
@@ -48,7 +54,10 @@ export function applyJobAction(job: AiJobRecord, action: "retry" | "cancel") {
   return job;
 }
 
-export async function copyTrace(value: unknown, clipboard?: Pick<Clipboard, "writeText">): Promise<boolean> {
+export async function copyTrace(
+  value: unknown,
+  clipboard?: Pick<Clipboard, "writeText">,
+): Promise<boolean> {
   if (!clipboard) return false;
   try {
     await clipboard.writeText(JSON.stringify(value, null, 2));
@@ -68,8 +77,8 @@ export function normalizeSpendSeries(
   const cost = series.reduce((sum, point) => sum + point.costUsd, 0);
   return series.map((point) => ({
     ...point,
-    inputTokensK: input ? point.inputTokensK / input * totals.inputTokens / 1000 : 0,
-    outputTokensK: output ? point.outputTokensK / output * totals.outputTokens / 1000 : 0,
-    costUsd: cost ? point.costUsd / cost * totals.totalCost : 0,
+    inputTokensK: input ? ((point.inputTokensK / input) * totals.inputTokens) / 1000 : 0,
+    outputTokensK: output ? ((point.outputTokensK / output) * totals.outputTokens) / 1000 : 0,
+    costUsd: cost ? (point.costUsd / cost) * totals.totalCost : 0,
   }));
 }

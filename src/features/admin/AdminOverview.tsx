@@ -23,7 +23,7 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
     totals,
     maxSeriesCost,
     appendAudit,
-    budgetUtilizationPct
+    budgetUtilizationPct,
   } = state;
   return (
     <div className="flex flex-col gap-xl">
@@ -68,14 +68,8 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                     style={{ height: `${heightPct}%` }}
                     title={`${pt.label}: ${pt.inputTokensK.toFixed(1)}K in / ${pt.outputTokensK.toFixed(1)}K out`}
                   >
-                    <div
-                      className="w-full bg-ai-accent"
-                      style={{ height: `${outputShare}%` }}
-                    />
-                    <div
-                      className="w-full bg-primary"
-                      style={{ height: `${inputShare}%` }}
-                    />
+                    <div className="w-full bg-ai-accent" style={{ height: `${outputShare}%` }} />
+                    <div className="w-full bg-primary" style={{ height: `${inputShare}%` }} />
                   </div>
                   <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
                     {pt.label}
@@ -116,14 +110,19 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!canManageQuotas) {
-                    setActionBanner(`Permission denied: ${activeOperator.roleName} cannot modify budget caps.`);
+                    setActionBanner(
+                      `Permission denied: ${activeOperator.roleName} cannot modify budget caps.`,
+                    );
                     return;
                   }
                   const next = parseWholeNumber(budgetDraft, 50);
                   if (next !== null) {
                     setMonthlyBudgetUsd(Math.round(next));
                     setEditingBudget(false);
-                    appendAudit(`Updated monthly AI budget cap to $${Math.round(next)}`, "Billing Cap");
+                    appendAudit(
+                      `Updated monthly AI budget cap to $${Math.round(next)}`,
+                      "Billing Cap",
+                    );
                   } else {
                     setActionBanner("Enter a whole-number monthly budget of at least $50.");
                   }
@@ -173,9 +172,7 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
           </div>
 
           <div className="flex flex-col gap-sm pt-md border-t border-border">
-            <span className="font-label text-label-md text-on-surface">
-              Operational Guardrails
-            </span>
+            <span className="font-label text-label-md text-on-surface">Operational Guardrails</span>
             <div className="flex flex-wrap items-center justify-between gap-sm">
               <span className="font-body text-body-sm text-on-surface-secondary">
                 Primary Evaluation Route
@@ -185,13 +182,13 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                 disabled={!canToggleRouting}
                 onClick={() => {
                   if (!canToggleRouting) {
-                    setActionBanner(`Permission denied: ${activeOperator.roleName} cannot switch provider routing.`);
+                    setActionBanner(
+                      `Permission denied: ${activeOperator.roleName} cannot switch provider routing.`,
+                    );
                     return;
                   }
                   const next =
-                    primaryProvider === "OpenAI (gpt-4o)"
-                      ? "Gemini Fallback"
-                      : "OpenAI (gpt-4o)";
+                    primaryProvider === "OpenAI (gpt-4o)" ? "Gemini Fallback" : "OpenAI (gpt-4o)";
                   setPrimaryProvider(next);
                   appendAudit(`Switched primary evaluation route to ${next}`, "Provider Router");
                 }}
@@ -210,14 +207,16 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                 disabled={!canToggleRouting}
                 onClick={() => {
                   if (!canToggleRouting) {
-                    setActionBanner(`Permission denied: ${activeOperator.roleName} cannot pause batch workers.`);
+                    setActionBanner(
+                      `Permission denied: ${activeOperator.roleName} cannot pause batch workers.`,
+                    );
                     return;
                   }
                   const next = !batchPaused;
                   setBatchPaused(next);
                   appendAudit(
                     next ? "Paused Cohort batch AI queue" : "Resumed Cohort batch AI queue",
-                    "Worker Pool"
+                    "Worker Pool",
                   );
                 }}
                 className={`px-md py-xs rounded font-label text-label-sm whitespace-nowrap ${
@@ -241,13 +240,22 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
               Token &amp; Cost Breakdown by Model
             </h2>
             <p className="font-body text-body-sm text-on-surface-secondary">
-              Sample rates and token counts for demonstration only; not provider invoices or current pricing
+              Sample rates and token counts for demonstration only; not provider invoices or current
+              pricing
             </p>
           </div>
         </div>
 
-        <div role="region" aria-label="Sample token and cost ledger" tabIndex={0} className="overflow-x-auto min-w-0 max-w-full">
-          <table aria-label="Sample token and cost ledger" className="w-full border-collapse text-left">
+        <div
+          role="region"
+          aria-label="Sample token and cost ledger"
+          tabIndex={0}
+          className="overflow-x-auto min-w-0 max-w-full"
+        >
+          <table
+            aria-label="Sample token and cost ledger"
+            className="w-full border-collapse text-left"
+          >
             <thead>
               <tr className="border-b border-border font-label text-label-sm text-on-surface-secondary">
                 <th className="py-sm pr-md">Provider &amp; Model</th>
@@ -266,7 +274,7 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                   row.inputTokens,
                   row.outputTokens,
                   row.inputPricePer1M,
-                  row.outputPricePer1M
+                  row.outputPricePer1M,
                 );
                 return (
                   <tr key={row.id} className="hover:bg-background transition-colors duration-150">

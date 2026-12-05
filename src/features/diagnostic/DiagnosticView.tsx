@@ -3,29 +3,414 @@ import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import { api, ApiError } from "../../services/api";
-import { bankAttemptKey, independentAttempt, saveAnswers, decodeAnswers, bankOutcome, type BankContent, type BankOutcome } from "../../services/adaptive";
+import {
+  bankAttemptKey,
+  independentAttempt,
+  saveAnswers,
+  decodeAnswers,
+  bankOutcome,
+  type BankContent,
+  type BankOutcome,
+} from "../../services/adaptive";
 import { getAttempt, submitAttempt, type Attempt } from "../../services/practice";
 import { catalogItem, type CatalogItem } from "../../services/content";
 import { commandKey } from "../../services/ai";
-export function DiagnosticView(){
- const subject=useSessionSubject();const {profile,navigate}=useAppStore();const [bank,setBank]=useState<BankContent[]>([]);const [history,setHistory]=useState<{id:string;title:string;state:string;startedAt:string;contentVersionId:string}[]>([]);
- const [attempt,setAttempt]=useState<Attempt|null>(null);const [content,setContent]=useState<BankContent|null>(null);const [writingTask,setWritingTask]=useState<CatalogItem|null>(null);const [writing,setWriting]=useState("");const [answers,setAnswers]=useState<Record<string,number>>({});const [assisted,setAssisted]=useState(false);const [outcome,setOutcome]=useState<BankOutcome|null>(null);const [writingOutcome,setWritingOutcome]=useState<string|null>(null);
- const [selected,setSelected]=useState(()=>sessionStorage.getItem(bankAttemptKey(subject))||"");const [error,setError]=useState("");const [message,setMessage]=useState("Loading reviewed blueprints…");const [busy,setBusy]=useState(false);const [dirty,setDirty]=useState(false);const [conflict,setConflict]=useState(false);const [refresh,setRefresh]=useState(0);
- useEffect(()=>{const c=new AbortController();Promise.all([api<{items:BankContent[]}>(`/content/items?type=DIAGNOSTIC&track=${encodeURIComponent(profile.examTrack)}`,{signal:c.signal}),api<typeof history>("/practice/diagnostics",{signal:c.signal})]).then(([b,h])=>{if(!c.signal.aborted){setBank([...b.items].sort((a,b)=>Number(h.some(v=>v.contentVersionId===a.versionId))-Number(h.some(v=>v.contentVersionId===b.versionId))));setHistory(h);setMessage(b.items.length?"Select a reviewed blueprint or resume saved work.":"No reviewed diagnostic is available yet. No score has been inferred.");}}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[subject,profile.examTrack,refresh]);
- useEffect(()=>{const c=new AbortController();let timer:ReturnType<typeof setTimeout>;let polls=0;setError("");setOutcome(null);setWritingOutcome(null);setAttempt(null);setContent(null);setWritingTask(null);setDirty(false);setConflict(false);
-  async function load(){if(!selected)return;const a=await getAttempt(selected,c.signal);if(c.signal.aborted)return;const b=a.content as unknown as BankContent;if(!["DIAGNOSTIC","TRANSFER"].includes(b.type))throw new Error("Choose a diagnostic or transfer attempt.");setAttempt(a);setContent(b);const saved=decodeAnswers(a.text);setAnswers(saved.answers);setAssisted(saved.assisted);setWriting(saved.writing);setMessage(a.state==="DRAFT"?"Saved diagnostic draft · unanswered items remain blank.":"Submission saved · checking assessment.");if(b.writingTask){const w=await catalogItem(b.writingTask.id,b.writingTask.versionId,c.signal);if(!c.signal.aborted)setWritingTask(w);}if(a.state==="SUBMITTED")await poll(a);}
-  async function poll(a:Attempt){try{const v=await bankOutcome(a.id,c.signal);if(c.signal.aborted)return;setOutcome(v);setMessage(v.status==="COMPLETED"?"Objective assessment saved. Supported skills only; no overall IELTS estimate.":`Assessment ${v.status.toLowerCase()}. Your answers are saved.`);const writingId=(a as Attempt&{writingAttemptId?:string|null}).writingAttemptId;if(writingId){try{const w=await bankOutcome(writingId,c.signal);if(!c.signal.aborted)setWritingOutcome(w.status);}catch(e){if(e instanceof ApiError&&e.status===404)setWritingOutcome("PENDING");else throw e;}}else setWritingOutcome("UNASSESSED / INSUFFICIENT_SAMPLE");if((["QUEUED","RUNNING"].includes(v.status)||v.projectionStatus==="PENDING")&&polls++<20)timer=setTimeout(()=>poll(a).catch(showError),2500);}catch(e){if(e instanceof ApiError&&e.status===404&&polls++<20){timer=setTimeout(()=>poll(a).catch(showError),2000);}else throw e;}}
-  function showError(e:Error){if(!c.signal.aborted)setError(e.message);}
-  load().catch(showError);return()=>{c.abort();clearTimeout(timer);};
- },[selected,subject,refresh]);
- useEffect(()=>{if(!dirty)return;const guard=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener("beforeunload",guard);return()=>window.removeEventListener("beforeunload",guard);},[dirty]);
- async function start(item:BankContent){if(dirty&&!window.confirm("Discard unsaved answer changes and start a new attempt?"))return;setBusy(true);setError("");try{const token=crypto.randomUUID();const a=await independentAttempt(item.track,item.id,item.versionId,{session:commandKey(`bank_start:${encodeURIComponent(subject)}:${item.versionId}`,token+":session"),attempt:commandKey(`bank_attempt:${encodeURIComponent(subject)}:${item.versionId}`,token)});sessionStorage.setItem(bankAttemptKey(subject),a.id);setSelected(a.id);setRefresh(n=>n+1);}catch(e){setError(e instanceof Error?e.message:"Check saved attempts before retrying.");}finally{setBusy(false);}}
- async function save(){if(!attempt||busy)return;setBusy(true);setError("");try{const saved=await saveAnswers(attempt,answers,assisted,writing);setAttempt(saved);setDirty(false);setMessage("Answers saved on server.");}catch(e){if(e instanceof ApiError&&e.status===409)setConflict(true);setError(e instanceof Error?e.message:"Save outcome is unknown. Your local edits are still visible.");}finally{setBusy(false);}}
- async function submit(){if(!attempt||dirty||conflict)return;setBusy(true);setError("");try{await submitAttempt(attempt.id,commandKey(`bank_submit:${encodeURIComponent(subject)}:${attempt.id}`,String(attempt.revision)),attempt.revision);setRefresh(n=>n+1);}catch(e){setError(e instanceof Error?e.message:"Check submission status before retrying.");}finally{setBusy(false);}}
- function reload(){if(dirty&&!window.confirm("Discard visible unsaved edits and reload the server draft?"))return;setRefresh(n=>n+1);}
- const submitted=attempt?.state==="SUBMITTED";
- return <AppShell coachContext="Diagnostic"><header className="flex flex-col gap-md"><span className="text-primary font-label">BASELINE · INDEPENDENT PRACTICE</span><h1 className="font-headline text-headline-lg">Diagnostic &amp; Transfer</h1><p>Review-backed questions measure only their stated sub-skills. Answers begin blank; no hints are available during assessment.</p><p role="status">{message}</p>{dirty?<p role="status">Unsaved changes on this page. Save before leaving.</p>:null}{error?<p role="alert">{error}</p>:null}<div className="flex gap-lg"><button onClick={reload}>Reload saved status</button><button onClick={()=>navigate("today")}>Back to Today</button></div></header>
- <div className="mt-xl grid grid-cols-1 lg:grid-cols-12 gap-xl"><aside className="lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg"><h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>{bank.map(b=><div key={b.versionId}><h3>{b.title}</h3><p>{b.minutes} min · version {b.revision}</p><button disabled={busy} className="text-primary" onClick={()=>start(b)}>Start new diagnostic</button></div>)}{!bank.length?<p>Awaiting independently reviewed content.</p>:null}<label>Saved attempts<select aria-label="Diagnostic history" value={selected} onChange={e=>{if(dirty&&!window.confirm("Discard unsaved edits?"))return;sessionStorage.setItem(bankAttemptKey(subject),e.target.value);setSelected(e.target.value);}} className="w-full bg-background border border-border rounded p-sm"><option value="">Choose saved work</option>{history.map(h=><option key={h.id} value={h.id}>{h.title} · {h.state} · {new Date(h.startedAt).toLocaleString()}</option>)}</select></label></aside>
- <section className="lg:col-span-8 flex flex-col gap-xl">{content&&attempt?<><article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl"><h2 className="font-headline text-headline-md">{content.title}</h2><p>{content.objective}</p>{content.questions.map((q,index)=><fieldset key={q.id} disabled={submitted||busy||conflict} className="flex flex-col gap-md"><legend className="font-title text-title-md">{index+1}. {q.prompt}</legend>{q.choices.map((choice,i)=><label key={i} className={`border border-border rounded-md p-md flex gap-md ${answers[q.id]===i?"bg-primary-container":"bg-background"}`}><input type="radio" name={`${attempt.id}:${q.id}`} checked={answers[q.id]===i} onChange={()=>{setAnswers(a=>({...a,[q.id]:i}));setDirty(true);}}/>{choice}</label>)}</fieldset>)}{content.writingTask?<div className="flex flex-col gap-md"><h3 className="font-title text-title-lg">Writing sample</h3><p>{writingTask?.prompt||"Writing prompt unavailable. Reload to verify current content before submitting a sample."}</p><label>Your writing<textarea aria-label="Diagnostic writing sample" rows={10} value={writing} disabled={submitted||busy||conflict||!writingTask} onChange={e=>{setWriting(e.target.value);setDirty(true);}} className="w-full bg-background border border-border rounded p-md"/></label><p>Blank or insufficient samples remain unassessed. Eligible samples are submitted for separate writing feedback.</p></div>:null}<label className="flex gap-md"><input type="checkbox" checked={assisted} disabled={submitted||busy||conflict} onChange={e=>{setAssisted(e.target.checked);setDirty(true);}}/>I used outside help. Assisted results are excluded from independent baseline/mastery.</label>{!submitted?<div className="flex flex-wrap gap-lg"><button disabled={busy||!dirty||conflict} onClick={save} className="bg-primary text-on-primary rounded px-lg py-md">Save answers</button><button disabled={busy||dirty||conflict||attempt.revision===0} onClick={submit} className="border border-border rounded px-lg py-md">Submit saved answers</button></div>:<p>Submitted answers are immutable. Start a new attempt for a retake.</p>}</article>
- {outcome?.feedback?<article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"><h2 className="font-title text-title-lg">Supported sub-skill results</h2><p>{outcome.feedback.status} · projection {outcome.projectionStatus}</p>{outcome.feedback.coverage.map(q=><div key={q.questionId} className="border-b border-border py-sm"><p>{q.skillId} · {q.answered?(q.correct?"Correct":"Needs practice"):"Unanswered · insufficient evidence"}</p><p>{outcome.feedback?.findings.find(f=>f.questionId===q.questionId)?.explanation}</p></div>)}{assisted?<p>Assisted learning evidence only.</p>:null}<p>Writing: {writingOutcome||"PENDING"}. Other uncovered skills remain unassessed. No overall band estimate.</p><button className="text-primary text-left" onClick={()=>navigate("my-progress")}>View evidence in Skill Tree</button></article>:null}</>:<p>Select a reviewed diagnostic or resume saved work.</p>}</section></div></AppShell>;
+export function DiagnosticView() {
+  const subject = useSessionSubject();
+  const { profile, navigate } = useAppStore();
+  const [bank, setBank] = useState<BankContent[]>([]);
+  const [history, setHistory] = useState<
+    { id: string; title: string; state: string; startedAt: string; contentVersionId: string }[]
+  >([]);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [content, setContent] = useState<BankContent | null>(null);
+  const [writingTask, setWritingTask] = useState<CatalogItem | null>(null);
+  const [writing, setWriting] = useState("");
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [assisted, setAssisted] = useState(false);
+  const [outcome, setOutcome] = useState<BankOutcome | null>(null);
+  const [writingOutcome, setWritingOutcome] = useState<string | null>(null);
+  const [selected, setSelected] = useState(
+    () => sessionStorage.getItem(bankAttemptKey(subject)) || "",
+  );
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("Loading reviewed blueprints…");
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    Promise.all([
+      api<{ items: BankContent[] }>(
+        `/content/items?type=DIAGNOSTIC&track=${encodeURIComponent(profile.examTrack)}`,
+        { signal: c.signal },
+      ),
+      api<typeof history>("/practice/diagnostics", { signal: c.signal }),
+    ])
+      .then(([b, h]) => {
+        if (!c.signal.aborted) {
+          setBank(
+            [...b.items].sort(
+              (a, b) =>
+                Number(h.some((v) => v.contentVersionId === a.versionId)) -
+                Number(h.some((v) => v.contentVersionId === b.versionId)),
+            ),
+          );
+          setHistory(h);
+          setMessage(
+            b.items.length
+              ? "Select a reviewed blueprint or resume saved work."
+              : "No reviewed diagnostic is available yet. No score has been inferred.",
+          );
+        }
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) setError(e.message);
+      });
+    return () => c.abort();
+  }, [subject, profile.examTrack, refresh]);
+  useEffect(() => {
+    const c = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let polls = 0;
+    setError("");
+    setOutcome(null);
+    setWritingOutcome(null);
+    setAttempt(null);
+    setContent(null);
+    setWritingTask(null);
+    setDirty(false);
+    setConflict(false);
+    async function load() {
+      if (!selected) return;
+      const a = await getAttempt(selected, c.signal);
+      if (c.signal.aborted) return;
+      const b = a.content as unknown as BankContent;
+      if (!["DIAGNOSTIC", "TRANSFER"].includes(b.type))
+        throw new Error("Choose a diagnostic or transfer attempt.");
+      setAttempt(a);
+      setContent(b);
+      const saved = decodeAnswers(a.text);
+      setAnswers(saved.answers);
+      setAssisted(saved.assisted);
+      setWriting(saved.writing);
+      setMessage(
+        a.state === "DRAFT"
+          ? "Saved diagnostic draft · unanswered items remain blank."
+          : "Submission saved · checking assessment.",
+      );
+      if (b.writingTask) {
+        const w = await catalogItem(b.writingTask.id, b.writingTask.versionId, c.signal);
+        if (!c.signal.aborted) setWritingTask(w);
+      }
+      if (a.state === "SUBMITTED") await poll(a);
+    }
+    async function poll(a: Attempt) {
+      try {
+        const v = await bankOutcome(a.id, c.signal);
+        if (c.signal.aborted) return;
+        setOutcome(v);
+        setMessage(
+          v.status === "COMPLETED"
+            ? "Objective assessment saved. Supported skills only; no overall IELTS estimate."
+            : `Assessment ${v.status.toLowerCase()}. Your answers are saved.`,
+        );
+        const writingId = (a as Attempt & { writingAttemptId?: string | null }).writingAttemptId;
+        if (writingId) {
+          try {
+            const w = await bankOutcome(writingId, c.signal);
+            if (!c.signal.aborted) setWritingOutcome(w.status);
+          } catch (e) {
+            if (e instanceof ApiError && e.status === 404) setWritingOutcome("PENDING");
+            else throw e;
+          }
+        } else setWritingOutcome("UNASSESSED / INSUFFICIENT_SAMPLE");
+        if (
+          (["QUEUED", "RUNNING"].includes(v.status) || v.projectionStatus === "PENDING") &&
+          polls++ < 20
+        )
+          timer = setTimeout(() => poll(a).catch(showError), 2500);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404 && polls++ < 20) {
+          timer = setTimeout(() => poll(a).catch(showError), 2000);
+        } else throw e;
+      }
+    }
+    function showError(e: Error) {
+      if (!c.signal.aborted) setError(e.message);
+    }
+    load().catch(showError);
+    return () => {
+      c.abort();
+      clearTimeout(timer);
+    };
+  }, [selected, subject, refresh]);
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  async function start(item: BankContent) {
+    if (dirty && !window.confirm("Discard unsaved answer changes and start a new attempt?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const token = crypto.randomUUID();
+      const a = await independentAttempt(item.track, item.id, item.versionId, {
+        session: commandKey(
+          `bank_start:${encodeURIComponent(subject)}:${item.versionId}`,
+          token + ":session",
+        ),
+        attempt: commandKey(`bank_attempt:${encodeURIComponent(subject)}:${item.versionId}`, token),
+      });
+      sessionStorage.setItem(bankAttemptKey(subject), a.id);
+      setSelected(a.id);
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Check saved attempts before retrying.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function save() {
+    if (!attempt || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await saveAnswers(attempt, answers, assisted, writing);
+      setAttempt(saved);
+      setDirty(false);
+      setMessage("Answers saved on server.");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setConflict(true);
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Save outcome is unknown. Your local edits are still visible.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit() {
+    if (!attempt || dirty || conflict) return;
+    setBusy(true);
+    setError("");
+    try {
+      await submitAttempt(
+        attempt.id,
+        commandKey(
+          `bank_submit:${encodeURIComponent(subject)}:${attempt.id}`,
+          String(attempt.revision),
+        ),
+        attempt.revision,
+      );
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Check submission status before retrying.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  function reload() {
+    if (dirty && !window.confirm("Discard visible unsaved edits and reload the server draft?"))
+      return;
+    setRefresh((n) => n + 1);
+  }
+  const submitted = attempt?.state === "SUBMITTED";
+  return (
+    <AppShell coachContext="Diagnostic">
+      <header className="flex flex-col gap-md">
+        <span className="text-primary font-label">BASELINE · INDEPENDENT PRACTICE</span>
+        <h1 className="font-headline text-headline-lg">Diagnostic &amp; Transfer</h1>
+        <p>
+          Review-backed questions measure only their stated sub-skills. Answers begin blank; no
+          hints are available during assessment.
+        </p>
+        <p role="status">{message}</p>
+        {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
+        {error ? <p role="alert">{error}</p> : null}
+        <div className="flex gap-lg">
+          <button onClick={reload}>Reload saved status</button>
+          <button onClick={() => navigate("today")}>Back to Today</button>
+        </div>
+      </header>
+      <div className="mt-xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
+        <aside className="lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+          <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
+          {bank.map((b) => (
+            <div key={b.versionId}>
+              <h3>{b.title}</h3>
+              <p>
+                {b.minutes} min · version {b.revision}
+              </p>
+              <button disabled={busy} className="text-primary" onClick={() => start(b)}>
+                Start new diagnostic
+              </button>
+            </div>
+          ))}
+          {!bank.length ? <p>Awaiting independently reviewed content.</p> : null}
+          <label>
+            Saved attempts
+            <select
+              aria-label="Diagnostic history"
+              value={selected}
+              onChange={(e) => {
+                if (dirty && !window.confirm("Discard unsaved edits?")) return;
+                sessionStorage.setItem(bankAttemptKey(subject), e.target.value);
+                setSelected(e.target.value);
+              }}
+              className="w-full bg-background border border-border rounded p-sm"
+            >
+              <option value="">Choose saved work</option>
+              {history.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.title} · {h.state} · {new Date(h.startedAt).toLocaleString()}
+                </option>
+              ))}
+            </select>
+          </label>
+        </aside>
+        <section className="lg:col-span-8 flex flex-col gap-xl">
+          {content && attempt ? (
+            <>
+              <article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl">
+                <h2 className="font-headline text-headline-md">{content.title}</h2>
+                <p>{content.objective}</p>
+                {content.questions.map((q, index) => (
+                  <fieldset
+                    key={q.id}
+                    disabled={submitted || busy || conflict}
+                    className="flex flex-col gap-md"
+                  >
+                    <legend className="font-title text-title-md">
+                      {index + 1}. {q.prompt}
+                    </legend>
+                    {q.choices.map((choice, i) => (
+                      <label
+                        key={i}
+                        className={`border border-border rounded-md p-md flex gap-md ${answers[q.id] === i ? "bg-primary-container" : "bg-background"}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${attempt.id}:${q.id}`}
+                          checked={answers[q.id] === i}
+                          onChange={() => {
+                            setAnswers((a) => ({ ...a, [q.id]: i }));
+                            setDirty(true);
+                          }}
+                        />
+                        {choice}
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+                {content.writingTask ? (
+                  <div className="flex flex-col gap-md">
+                    <h3 className="font-title text-title-lg">Writing sample</h3>
+                    <p>
+                      {writingTask?.prompt ||
+                        "Writing prompt unavailable. Reload to verify current content before submitting a sample."}
+                    </p>
+                    <label>
+                      Your writing
+                      <textarea
+                        aria-label="Diagnostic writing sample"
+                        rows={10}
+                        value={writing}
+                        disabled={submitted || busy || conflict || !writingTask}
+                        onChange={(e) => {
+                          setWriting(e.target.value);
+                          setDirty(true);
+                        }}
+                        className="w-full bg-background border border-border rounded p-md"
+                      />
+                    </label>
+                    <p>
+                      Blank or insufficient samples remain unassessed. Eligible samples are
+                      submitted for separate writing feedback.
+                    </p>
+                  </div>
+                ) : null}
+                <label className="flex gap-md">
+                  <input
+                    type="checkbox"
+                    checked={assisted}
+                    disabled={submitted || busy || conflict}
+                    onChange={(e) => {
+                      setAssisted(e.target.checked);
+                      setDirty(true);
+                    }}
+                  />
+                  I used outside help. Assisted results are excluded from independent
+                  baseline/mastery.
+                </label>
+                {!submitted ? (
+                  <div className="flex flex-wrap gap-lg">
+                    <button
+                      disabled={busy || !dirty || conflict}
+                      onClick={save}
+                      className="bg-primary text-on-primary rounded px-lg py-md"
+                    >
+                      Save answers
+                    </button>
+                    <button
+                      disabled={busy || dirty || conflict || attempt.revision === 0}
+                      onClick={submit}
+                      className="border border-border rounded px-lg py-md"
+                    >
+                      Submit saved answers
+                    </button>
+                  </div>
+                ) : (
+                  <p>Submitted answers are immutable. Start a new attempt for a retake.</p>
+                )}
+              </article>
+              {outcome?.feedback ? (
+                <article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+                  <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
+                  <p>
+                    {outcome.feedback.status} · projection {outcome.projectionStatus}
+                  </p>
+                  {outcome.feedback.coverage.map((q) => (
+                    <div key={q.questionId} className="border-b border-border py-sm">
+                      <p>
+                        {q.skillId} ·{" "}
+                        {q.answered
+                          ? q.correct
+                            ? "Correct"
+                            : "Needs practice"
+                          : "Unanswered · insufficient evidence"}
+                      </p>
+                      <p>
+                        {
+                          outcome.feedback?.findings.find((f) => f.questionId === q.questionId)
+                            ?.explanation
+                        }
+                      </p>
+                    </div>
+                  ))}
+                  {assisted ? <p>Assisted learning evidence only.</p> : null}
+                  <p>
+                    Writing: {writingOutcome || "PENDING"}. Other uncovered skills remain
+                    unassessed. No overall band estimate.
+                  </p>
+                  <button
+                    className="text-primary text-left"
+                    onClick={() => navigate("my-progress")}
+                  >
+                    View evidence in Skill Tree
+                  </button>
+                </article>
+              ) : null}
+            </>
+          ) : (
+            <p>Select a reviewed diagnostic or resume saved work.</p>
+          )}
+        </section>
+      </div>
+    </AppShell>
+  );
 }

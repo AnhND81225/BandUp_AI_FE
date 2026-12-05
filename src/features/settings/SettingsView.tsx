@@ -2,24 +2,26 @@ import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 
-const LEVELS = [
-  "Not sure yet",
-  "Intermediate (B1)",
-  "Upper-Intermediate (B2)",
-  "Advanced (C1)",
-];
+const LEVELS = ["Not sure yet", "Intermediate (B1)", "Upper-Intermediate (B2)", "Advanced (C1)"];
 
 const TARGET_BANDS = Array.from({ length: 19 }, (_, i) => `Band ${(i / 2).toFixed(1)}`);
 const COMMITMENTS = ["5 min / day", "15 min / day", "30 min / day", "60 min / day"];
 
 export function SettingsView() {
-  const { profile, saveProfile, logout, importLegacyProfile, examDateStatus, navigate, coachOpen, setCoachOpen } = useAppStore();
+  const {
+    profile,
+    saveProfile,
+    logout,
+    importLegacyProfile,
+    examDateStatus,
+    navigate,
+    coachOpen,
+    setCoachOpen,
+  } = useAppStore();
 
   const [name, setName] = useState(profile.name);
   const [currentLevel, setCurrentLevel] = useState(profile.currentLevel);
-  const [examTrack, setExamTrack] = useState<"Academic" | "General Training">(
-    profile.examTrack
-  );
+  const [examTrack, setExamTrack] = useState<"Academic" | "General Training">(profile.examTrack);
   const [targetBand, setTargetBand] = useState(profile.targetBand);
   const [dailyCommitment, setDailyCommitment] = useState(profile.dailyCommitment);
   const [examDate, setExamDate] = useState(profile.examDate);
@@ -31,27 +33,37 @@ export function SettingsView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setName(profile.name); setCurrentLevel(profile.currentLevel); setExamTrack(profile.examTrack);
-    setTargetBand(profile.targetBand); setDailyCommitment(profile.dailyCommitment);
-    setExamDate(profile.examDate); setOfficialScore(profile.officialScore);
+    setName(profile.name);
+    setCurrentLevel(profile.currentLevel);
+    setExamTrack(profile.examTrack);
+    setTargetBand(profile.targetBand);
+    setDailyCommitment(profile.dailyCommitment);
+    setExamDate(profile.examDate);
+    setOfficialScore(profile.officialScore);
   }, [profile]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    setSaving(true); setSavedNotice(false); setError(null);
-    try { await saveProfile({
-      name: name.trim(),
-      currentLevel,
-      examTrack,
-      targetBand,
-      dailyCommitment,
-      examDate,
-      officialScore: officialScore.trim() || "None recorded",
-    });
-    setSavedNotice(true);
-    } catch (error) { setError(error instanceof Error ? error.message : "Unable to save preferences."); }
-    finally { setSaving(false); }
+    setSaving(true);
+    setSavedNotice(false);
+    setError(null);
+    try {
+      await saveProfile({
+        name: name.trim(),
+        currentLevel,
+        examTrack,
+        targetBand,
+        dailyCommitment,
+        examDate,
+        officialScore: officialScore.trim() || "None recorded",
+      });
+      setSavedNotice(true);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to save preferences.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -68,7 +80,8 @@ export function SettingsView() {
             Profile &amp; Study Settings
           </h1>
           <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-            Adjust your IELTS exam track, target band score, daily commitment, or re-run onboarding and diagnostic checks.
+            Adjust your IELTS exam track, target band score, daily commitment, or re-run onboarding
+            and diagnostic checks.
           </p>
         </div>
         <button
@@ -131,9 +144,7 @@ export function SettingsView() {
                 disabled={saving}
                 id="set-track"
                 value={examTrack}
-                onChange={(e) =>
-                  setExamTrack(e.target.value as "Academic" | "General Training")
-                }
+                onChange={(e) => setExamTrack(e.target.value as "Academic" | "General Training")}
                 className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
               >
                 <option value="Academic">Academic</option>
@@ -201,7 +212,7 @@ export function SettingsView() {
             <input
               id="set-official"
               type="text"
-                disabled={saving}
+              disabled={saving}
               value={officialScore}
               onChange={(e) => setOfficialScore(e.target.value)}
               placeholder="None recorded"
@@ -232,25 +243,63 @@ export function SettingsView() {
 
         <aside className="xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
           <a href="/oauth2/authorization/bandup?action=password">Change password securely</a>
-          <p>{examDateStatus === "EXPIRED" ? "Your saved exam date has passed. Update it or clear it when ready." : examDateStatus === "NOT_BOOKED" ? "Exam not booked." : "Exam scheduled."}</p>
+          <p>
+            {examDateStatus === "EXPIRED"
+              ? "Your saved exam date has passed. Update it or clear it when ready."
+              : examDateStatus === "NOT_BOOKED"
+                ? "Exam not booked."
+                : "Exam scheduled."}
+          </p>
           <fieldset disabled={saving} className="flex flex-col gap-sm">
             <legend>Import an old profile from this browser</legend>
-            <p>This replaces your account's editable preferences and self-reported score. Progress, estimated scores, roles and drafts are excluded. The original stays in this browser.</p>
-            <label><input type="checkbox" checked={importConsent} onChange={e => setImportConsent(e.target.checked)} /> I confirm this browser profile belongs to me and consent to import it into this account.</label>
-            <button type="button" disabled={!importConsent || saving} onClick={async () => {
-              setSaving(true); setError(null); setImportNotice("");
-              try { await importLegacyProfile(); setImportNotice("Import recorded. The account preferences are shown above."); }
-              catch (error) { setError(error instanceof Error ? error.message : "Unable to import preferences."); }
-              finally { setSaving(false); }
-            }}>Import preferences</button>
+            <p>
+              This replaces your account's editable preferences and self-reported score. Progress,
+              estimated scores, roles and drafts are excluded. The original stays in this browser.
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={importConsent}
+                onChange={(e) => setImportConsent(e.target.checked)}
+              />{" "}
+              I confirm this browser profile belongs to me and consent to import it into this
+              account.
+            </label>
+            <button
+              type="button"
+              disabled={!importConsent || saving}
+              onClick={async () => {
+                setSaving(true);
+                setError(null);
+                setImportNotice("");
+                try {
+                  await importLegacyProfile();
+                  setImportNotice("Import recorded. The account preferences are shown above.");
+                } catch (error) {
+                  setError(
+                    error instanceof Error ? error.message : "Unable to import preferences.",
+                  );
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              Import preferences
+            </button>
             <p role="status">{importNotice}</p>
           </fieldset>
-          <button type="button" onClick={() => { void logout().catch(error => setError(error.message)); }}>Sign out</button>
-          <h2 className="font-title text-title-lg text-on-surface">
-            Setup &amp; Calibration
-          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              void logout().catch((error) => setError(error.message));
+            }}
+          >
+            Sign out
+          </button>
+          <h2 className="font-title text-title-lg text-on-surface">Setup &amp; Calibration</h2>
           <p className="font-body text-body-sm text-on-surface-secondary">
-            Revisit your personalized study setup or re-calibrate your starting band estimates anytime.
+            Revisit your personalized study setup or re-calibrate your starting band estimates
+            anytime.
           </p>
           <button
             type="button"

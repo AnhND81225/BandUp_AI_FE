@@ -87,14 +87,8 @@ const WORD_WEB_ITEMS = [
 ];
 
 export function KnowledgeHubView() {
-  const {
-    flashcards,
-    saveFlashcard,
-    navigate,
-    coachOpen,
-    setCoachOpen,
-    setListeningStartMode,
-  } = useAppStore();
+  const { flashcards, saveFlashcard, navigate, coachOpen, setCoachOpen, setListeningStartMode } =
+    useAppStore();
 
   const [activeTab, setActiveTab] = useState<KnowledgeTab>("srs");
   const [cardIndex, setCardIndex] = useState(0);
@@ -107,7 +101,7 @@ export function KnowledgeHubView() {
   const safeIndex = flashcards.length > 0 ? cardIndex % flashcards.length : 0;
   const currentCard = flashcards[safeIndex];
   const currentInterval = currentCard
-    ? intervals[currentCard.id] ?? currentCard.interval
+    ? (intervals[currentCard.id] ?? currentCard.interval)
     : "4 days";
 
   const handleRateCard = (nextInterval: string, label: string) => {
@@ -116,18 +110,14 @@ export function KnowledgeHubView() {
       ...prev,
       [currentCard.id]: nextInterval,
     }));
-    setRatedNotice(
-      `Scheduled "${currentCard.word}" for ${label}. Moving to next card.`
-    );
+    setRatedNotice(`Scheduled "${currentCard.word}" for ${label}. Moving to next card.`);
     setShowAnswer(true);
     setCardIndex((prev) => (prev + 1) % flashcards.length);
   };
 
   const handleSelectSemantic = (word: string) => {
     setSelectedSemanticWord(word);
-    const idx = flashcards.findIndex(
-      (c) => c.word.toLowerCase() === word.toLowerCase()
-    );
+    const idx = flashcards.findIndex((c) => c.word.toLowerCase() === word.toLowerCase());
     if (idx !== -1) {
       setCardIndex(idx);
       setShowAnswer(true);
@@ -163,7 +153,8 @@ export function KnowledgeHubView() {
               Knowledge Hub
             </h1>
             <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-              Your personal vault of academic collocations, semantic word networks, spaced-repetition flashcards, and saved mistakes.
+              Your personal vault of academic collocations, semantic word networks,
+              spaced-repetition flashcards, and saved mistakes.
             </p>
           </div>
           <button
@@ -252,9 +243,7 @@ export function KnowledgeHubView() {
               </div>
               <p className="font-body text-body-md text-on-surface">
                 {currentCard.sentenceBefore}
-                <span className="font-medium text-primary">
-                  {currentCard.sentenceHighlight}
-                </span>
+                <span className="font-medium text-primary">{currentCard.sentenceHighlight}</span>
                 {currentCard.sentenceAfter}
               </p>
 
@@ -265,10 +254,7 @@ export function KnowledgeHubView() {
                   </span>
                   <p className="font-body text-body-sm text-on-surface-secondary">
                     {currentCard.definition} Common pairs:{" "}
-                    <span className="text-on-surface font-medium">
-                      {currentCard.collocations}
-                    </span>
-                    .
+                    <span className="text-on-surface font-medium">{currentCard.collocations}</span>.
                   </p>
                 </div>
               ) : null}
@@ -317,9 +303,7 @@ export function KnowledgeHubView() {
           {/* Semantic Word Cluster Preview */}
           <article className="xl:col-span-5 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
             <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">
-                Semantic Connections
-              </h2>
+              <h2 className="font-title text-title-lg text-on-surface">Semantic Connections</h2>
               <p className="font-body text-body-sm text-on-surface-secondary">
                 Related Band 7.5+ verbs for Task 2 essays
               </p>
@@ -327,8 +311,7 @@ export function KnowledgeHubView() {
 
             <div className="flex flex-col gap-sm">
               {SEMANTIC_LINKS.map((item) => {
-                const isSelected =
-                  selectedSemanticWord.toLowerCase() === item.word.toLowerCase();
+                const isSelected = selectedSemanticWord.toLowerCase() === item.word.toLowerCase();
                 return (
                   <button
                     key={item.word}
@@ -386,7 +369,7 @@ export function KnowledgeHubView() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
             {WORD_WEB_ITEMS.map((item) => {
               const inDeck = flashcards.some(
-                (c) => c.word.toLowerCase() === item.word.toLowerCase()
+                (c) => c.word.toLowerCase() === item.word.toLowerCase(),
               );
               return (
                 <article
@@ -395,9 +378,7 @@ export function KnowledgeHubView() {
                 >
                   <div className="flex flex-col gap-xs">
                     <div className="flex items-baseline justify-between gap-sm">
-                      <span className="font-title text-title-md text-primary">
-                        {item.word}
-                      </span>
+                      <span className="font-title text-title-md text-primary">{item.word}</span>
                       <span className="font-label text-label-sm text-on-surface-secondary">
                         {item.pos}
                       </span>
@@ -411,7 +392,7 @@ export function KnowledgeHubView() {
                     onClick={() => {
                       if (inDeck) {
                         const idx = flashcards.findIndex(
-                          (c) => c.word.toLowerCase() === item.word.toLowerCase()
+                          (c) => c.word.toLowerCase() === item.word.toLowerCase(),
                         );
                         if (idx !== -1) setCardIndex(idx);
                         setActiveTab("srs");
@@ -459,26 +440,21 @@ export function KnowledgeHubView() {
                     item.badgeTone === "warning"
                       ? "text-on-warning-container"
                       : item.badgeTone === "success"
-                      ? "text-on-success-container"
-                      : "text-primary"
+                        ? "text-on-success-container"
+                        : "text-primary"
                   }`}
                 >
                   {item.category} · {item.source}
                 </span>
                 {item.wrongExample ? (
                   <p className="font-body text-body-md text-on-surface">
-                    <span className="text-error line-through">
-                      {item.wrongExample}
-                    </span>{" "}
-                    →{" "}
+                    <span className="text-error line-through">{item.wrongExample}</span> →{" "}
                     <span className="text-on-success-container font-medium">
                       {item.rightExample}
                     </span>
                   </p>
                 ) : (
-                  <p className="font-body text-body-md text-on-surface">
-                    {item.note}
-                  </p>
+                  <p className="font-body text-body-md text-on-surface">{item.note}</p>
                 )}
               </div>
               <button

@@ -1,27 +1,221 @@
 import { api } from "./api";
 import { startAttempt, type Attempt } from "./practice";
-export interface Projection {revision:number;asOf?:string;status:string;errorCode?:string|null;pendingCorrections?:number}
-export interface Measurement {state:string;accuracy:number|null;evidenceCount:number;comparisonKey:string;reasonCode:string;totalOpportunities:number;correctOpportunities:number;lastAssessedAt:string|null}
-export interface Skill {id:string;parentId:string|null;label:string;objective:string;state:string;accuracy:number|null;measurements:Measurement[];achievements?:{comparisonKey:string;achievedAt:string;policyVersion:string}[]}
-export interface Mistake {id:string;skillId:string;patternKey:string;state:string;attemptCount:number;independentAttemptCount:number;provisionalOccurrences:number;freshSuccessCount:number;lastSeen:string|null;reasonCode:string;relapseCount:number}
-export interface MistakeDetail extends Mistake {evidence:{evaluationId:string;attemptId:string;findingId:string;finding:{quote:string;explanation:string;start?:number;end?:number}|null;submittedAt:string;provisional:boolean;availability?:string}[];transfers:{id:string;sourceAttemptId:string;dueAt:string}[]}
-export interface Task {id:string;state:"READY"|"ACTIVE"|"COMPLETED"|"SKIPPED";attemptId:string|null;minutes:number;content:{id:string;versionId:string;title:string;type:string;skillId:string;contentHash:string;reasonCode:string;evidenceIds:string[];difficulty:string}}
-export interface Plan {id?:string;duration:number;version:number;studyDate:string;timezone:string;availability:string;updatedAt:string;refreshPending?:boolean;tasks:Task[];completedTasks:number}
-export interface Dashboard {skills:{items:Skill[];projection:Projection};mistakes:Mistake[];projection:Projection;completedTaskCount:number;trend:{studyDate:string;submittedAttemptCount:number;findingAttemptCount:number;objectiveMeasuredAttemptCount:number}[]}
-export const dashboard=(signal?:AbortSignal)=>api<Dashboard>("/profile/dashboard",{signal});
-export const skills=(signal?:AbortSignal)=>api<{items:Skill[];projection:Projection}>("/profile/skills",{signal});
-export const mistakes=(signal?:AbortSignal)=>api<{items:Mistake[];projection:Projection;trend:Dashboard["trend"]}>("/profile/mistakes",{signal});
-export const mistake=(id:string,signal?:AbortSignal)=>api<MistakeDetail>(`/profile/mistakes/${encodeURIComponent(id)}`,{signal});
-export const todayPlan=(minutes:number,signal?:AbortSignal)=>api<Plan>(`/profile/plans/today?minutes=${minutes}`,{signal});
-export const getPlan=(id:string,signal?:AbortSignal)=>api<Plan>(`/profile/plans/${encodeURIComponent(id)}`,{signal});
-export const makePlan=(minutes:number,key:string)=>api<Plan>("/profile/plans",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({minutes})});
-export const taskAction=(plan:Plan,task:Task,action:"start"|"skip"|"complete",key:string,attemptId?:string)=>api<Plan>(`/profile/plans/${encodeURIComponent(plan.id!)}/tasks/${encodeURIComponent(task.id)}/${action}`,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({expectedVersion:plan.version,...(attemptId?{attemptId}:{})})});
-export const adaptiveSelectionKey=(subject:string)=>`bandup_adaptive_selection:${encodeURIComponent(subject)}`;
-export const bankAttemptKey=(subject:string)=>`bandup_bank_attempt:${encodeURIComponent(subject)}`;
-export async function independentAttempt(track:string,contentId:string,contentVersionId:string,keys:{session:string;attempt:string}):Promise<Attempt>{const session=await api<{id:string}>("/practice/sessions",{method:"POST",headers:{"Idempotency-Key":keys.session},body:JSON.stringify({mode:"INDEPENDENT",track})});return startAttempt(keys.attempt,{sessionId:session.id,contentId,contentVersionId});}
-export interface BankQuestion {id:string;skillId:string;patternKey:string;prompt:string;choices:string[]}
-export interface BankContent {id:string;versionId:string;revision:number;title:string;type:"DIAGNOSTIC"|"TRANSFER";track:string;questions:BankQuestion[];writingTask:{id:string;versionId:string}|null;objective:string;minutes:number}
-export interface BankOutcome {id:string;status:string;errorCode:string|null;projectionStatus:string;feedback:{status:string;groundingStatus:string;coverage:{questionId:string;skillId:string;patternKey:string;answered:boolean;correct:boolean}[];findings:{questionId:string;quote:string;explanation:string}[]}|null}
-export const bankOutcome=(attemptId:string,signal?:AbortSignal)=>api<BankOutcome>(`/assessments/by-attempt/${encodeURIComponent(attemptId)}`,{signal});
-export const saveAnswers=(attempt:Attempt,answers:Record<string,number>,assisted:boolean,writing:string)=>api<Attempt>(`/practice/attempts/${encodeURIComponent(attempt.id)}/answers`,{method:"PATCH",body:JSON.stringify({answers,assisted,writing,expectedRevision:attempt.revision})});
-export function decodeAnswers(text:string):{answers:Record<string,number>;assisted:boolean;writing:string}{if(!text)return {answers:{},assisted:false,writing:""};const data=JSON.parse(text);if(!data||!data.answers||Array.isArray(data.answers)||typeof data.answers!=="object"||Object.entries(data.answers).some(([key,value])=>!/^[-a-zA-Z0-9_]{1,40}$/.test(key)||!Number.isInteger(value)||Number(value)<0||Number(value)>5)||typeof data.assisted!=="boolean"||typeof data.writing!=="string")throw new Error("The saved answer form is invalid. Reload server state before editing.");return data;}
+export interface Projection {
+  revision: number;
+  asOf?: string;
+  status: string;
+  errorCode?: string | null;
+  pendingCorrections?: number;
+}
+export interface Measurement {
+  state: string;
+  accuracy: number | null;
+  evidenceCount: number;
+  comparisonKey: string;
+  reasonCode: string;
+  totalOpportunities: number;
+  correctOpportunities: number;
+  lastAssessedAt: string | null;
+}
+export interface Skill {
+  id: string;
+  parentId: string | null;
+  label: string;
+  objective: string;
+  state: string;
+  accuracy: number | null;
+  measurements: Measurement[];
+  achievements?: { comparisonKey: string; achievedAt: string; policyVersion: string }[];
+}
+export interface Mistake {
+  id: string;
+  skillId: string;
+  patternKey: string;
+  state: string;
+  attemptCount: number;
+  independentAttemptCount: number;
+  provisionalOccurrences: number;
+  freshSuccessCount: number;
+  lastSeen: string | null;
+  reasonCode: string;
+  relapseCount: number;
+}
+export interface MistakeDetail extends Mistake {
+  evidence: {
+    evaluationId: string;
+    attemptId: string;
+    findingId: string;
+    finding: { quote: string; explanation: string; start?: number; end?: number } | null;
+    submittedAt: string;
+    provisional: boolean;
+    availability?: string;
+  }[];
+  transfers: { id: string; sourceAttemptId: string; dueAt: string }[];
+}
+export interface Task {
+  id: string;
+  state: "READY" | "ACTIVE" | "COMPLETED" | "SKIPPED";
+  attemptId: string | null;
+  minutes: number;
+  content: {
+    id: string;
+    versionId: string;
+    title: string;
+    type: string;
+    skillId: string;
+    contentHash: string;
+    reasonCode: string;
+    evidenceIds: string[];
+    difficulty: string;
+  };
+}
+export interface Plan {
+  id?: string;
+  duration: number;
+  version: number;
+  studyDate: string;
+  timezone: string;
+  availability: string;
+  updatedAt: string;
+  refreshPending?: boolean;
+  tasks: Task[];
+  completedTasks: number;
+}
+export interface Dashboard {
+  skills: { items: Skill[]; projection: Projection };
+  mistakes: Mistake[];
+  projection: Projection;
+  completedTaskCount: number;
+  trend: {
+    studyDate: string;
+    submittedAttemptCount: number;
+    findingAttemptCount: number;
+    objectiveMeasuredAttemptCount: number;
+  }[];
+}
+export const dashboard = (signal?: AbortSignal) => api<Dashboard>("/profile/dashboard", { signal });
+export const skills = (signal?: AbortSignal) =>
+  api<{ items: Skill[]; projection: Projection }>("/profile/skills", { signal });
+export const mistakes = (signal?: AbortSignal) =>
+  api<{ items: Mistake[]; projection: Projection; trend: Dashboard["trend"] }>(
+    "/profile/mistakes",
+    { signal },
+  );
+export const mistake = (id: string, signal?: AbortSignal) =>
+  api<MistakeDetail>(`/profile/mistakes/${encodeURIComponent(id)}`, { signal });
+export const todayPlan = (minutes: number, signal?: AbortSignal) =>
+  api<Plan>(`/profile/plans/today?minutes=${minutes}`, { signal });
+export const getPlan = (id: string, signal?: AbortSignal) =>
+  api<Plan>(`/profile/plans/${encodeURIComponent(id)}`, { signal });
+export const makePlan = (minutes: number, key: string) =>
+  api<Plan>("/profile/plans", {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+    body: JSON.stringify({ minutes }),
+  });
+export const taskAction = (
+  plan: Plan,
+  task: Task,
+  action: "start" | "skip" | "complete",
+  key: string,
+  attemptId?: string,
+) =>
+  api<Plan>(
+    `/profile/plans/${encodeURIComponent(plan.id!)}/tasks/${encodeURIComponent(task.id)}/${action}`,
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": key },
+      body: JSON.stringify({ expectedVersion: plan.version, ...(attemptId ? { attemptId } : {}) }),
+    },
+  );
+export const adaptiveSelectionKey = (subject: string) =>
+  `bandup_adaptive_selection:${encodeURIComponent(subject)}`;
+export const bankAttemptKey = (subject: string) =>
+  `bandup_bank_attempt:${encodeURIComponent(subject)}`;
+export async function independentAttempt(
+  track: string,
+  contentId: string,
+  contentVersionId: string,
+  keys: { session: string; attempt: string },
+): Promise<Attempt> {
+  const session = await api<{ id: string }>("/practice/sessions", {
+    method: "POST",
+    headers: { "Idempotency-Key": keys.session },
+    body: JSON.stringify({ mode: "INDEPENDENT", track }),
+  });
+  return startAttempt(keys.attempt, { sessionId: session.id, contentId, contentVersionId });
+}
+export interface BankQuestion {
+  id: string;
+  skillId: string;
+  patternKey: string;
+  prompt: string;
+  choices: string[];
+}
+export interface BankContent {
+  id: string;
+  versionId: string;
+  revision: number;
+  title: string;
+  type: "DIAGNOSTIC" | "TRANSFER";
+  track: string;
+  questions: BankQuestion[];
+  writingTask: { id: string; versionId: string } | null;
+  objective: string;
+  minutes: number;
+}
+export interface BankOutcome {
+  id: string;
+  status: string;
+  errorCode: string | null;
+  projectionStatus: string;
+  feedback: {
+    status: string;
+    groundingStatus: string;
+    coverage: {
+      questionId: string;
+      skillId: string;
+      patternKey: string;
+      answered: boolean;
+      correct: boolean;
+    }[];
+    findings: { questionId: string; quote: string; explanation: string }[];
+  } | null;
+}
+export const bankOutcome = (attemptId: string, signal?: AbortSignal) =>
+  api<BankOutcome>(`/assessments/by-attempt/${encodeURIComponent(attemptId)}`, { signal });
+export const saveAnswers = (
+  attempt: Attempt,
+  answers: Record<string, number>,
+  assisted: boolean,
+  writing: string,
+) =>
+  api<Attempt>(`/practice/attempts/${encodeURIComponent(attempt.id)}/answers`, {
+    method: "PATCH",
+    body: JSON.stringify({ answers, assisted, writing, expectedRevision: attempt.revision }),
+  });
+export function decodeAnswers(text: string): {
+  answers: Record<string, number>;
+  assisted: boolean;
+  writing: string;
+} {
+  if (!text) return { answers: {}, assisted: false, writing: "" };
+  const data = JSON.parse(text);
+  if (
+    !data ||
+    !data.answers ||
+    Array.isArray(data.answers) ||
+    typeof data.answers !== "object" ||
+    Object.entries(data.answers).some(
+      ([key, value]) =>
+        !/^[-a-zA-Z0-9_]{1,40}$/.test(key) ||
+        !Number.isInteger(value) ||
+        Number(value) < 0 ||
+        Number(value) > 5,
+    ) ||
+    typeof data.assisted !== "boolean" ||
+    typeof data.writing !== "string"
+  )
+    throw new Error("The saved answer form is invalid. Reload server state before editing.");
+  return data;
+}

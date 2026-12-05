@@ -24,9 +24,7 @@ const TARGET_DICTATION =
 
 export function ListeningStudioView() {
   const { navigate, listeningStartMode } = useAppStore();
-  const [mode, setMode] = useState<"quiz" | "dictation" | "shadowing">(
-    listeningStartMode
-  );
+  const [mode, setMode] = useState<"quiz" | "dictation" | "shadowing">(listeningStartMode);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState("1.0x");
   const [activeTs, setActiveTs] = useState("00:42");
@@ -82,9 +80,11 @@ export function ListeningStudioView() {
   const handleCheck = () => {
     if (mode === "shadowing") return;
     if (mode === "dictation") {
-      setCheckedMsg(dictationText.trim()
-        ? `Dictation: ${matchedWords} / ${targetWords.length} words matched.`
-        : "Type what you hear before checking your dictation.");
+      setCheckedMsg(
+        dictationText.trim()
+          ? `Dictation: ${matchedWords} / ${targetWords.length} words matched.`
+          : "Type what you hear before checking your dictation.",
+      );
       return;
     }
     if (!q1Input.trim() || !q2Choice) {
@@ -98,7 +98,7 @@ export function ListeningStudioView() {
         q1Ok && q2Ok
           ? "Excellent trap awareness on speaker self-corrections!"
           : "Re-listen to 00:42 and 01:18 to verify."
-      }`
+      }`,
     );
   };
 
@@ -139,7 +139,10 @@ export function ListeningStudioView() {
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
-                onClick={() => { setMode(m); setCheckedMsg(null); }}
+                onClick={() => {
+                  setMode(m);
+                  setCheckedMsg(null);
+                }}
                 className={`px-md py-xs rounded-sm font-label text-label-md capitalize whitespace-nowrap ${
                   mode === m
                     ? "bg-surface text-primary shadow-sm"
@@ -209,26 +212,18 @@ export function ListeningStudioView() {
 
             <div className="p-md rounded-md bg-background border border-border flex flex-col gap-sm">
               <div className="flex items-end justify-between gap-xs h-12" aria-hidden="true">
-                {[16, 32, 40, 24, 44, 28, 20, 36, 48, 24, 32, 16, 40, 28, 20].map(
-                  (h, idx) => (
-                    <span
-                      key={idx}
-                      className={`flex-1 rounded-full ${
-                        idx < 6
-                          ? idx === 4
-                            ? "bg-ai-accent"
-                            : "bg-primary"
-                          : "bg-border-strong"
-                      }`}
-                      style={{ height: `${h}px` }}
-                    />
-                  )
-                )}
+                {[16, 32, 40, 24, 44, 28, 20, 36, 48, 24, 32, 16, 40, 28, 20].map((h, idx) => (
+                  <span
+                    key={idx}
+                    className={`flex-1 rounded-full ${
+                      idx < 6 ? (idx === 4 ? "bg-ai-accent" : "bg-primary") : "bg-border-strong"
+                    }`}
+                    style={{ height: `${h}px` }}
+                  />
+                ))}
               </div>
               <div className="flex flex-wrap items-center gap-sm pt-xs">
-                <span className="font-label text-label-sm text-on-surface-secondary">
-                  Jump to:
-                </span>
+                <span className="font-label text-label-sm text-on-surface-secondary">Jump to:</span>
                 {[
                   { ts: "00:18", label: "00:18 Intro" },
                   { ts: "00:42", label: "00:42 Survey Trap" },
@@ -260,9 +255,7 @@ export function ListeningStudioView() {
           {mode === "quiz" ? (
             <section className="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
               <div className="flex items-center justify-between gap-sm">
-                <h2 className="font-title text-title-lg text-on-surface">
-                  Listening Exercises
-                </h2>
+                <h2 className="font-title text-title-lg text-on-surface">Listening Exercises</h2>
                 <span className="font-label text-label-sm text-on-surface-secondary">
                   Questions 1–2
                 </span>
@@ -279,11 +272,15 @@ export function ListeningStudioView() {
                     </span>
                   </div>
                   <p className="font-body text-body-md text-on-surface">
-                    Liam initially proposed interviewing students at the library, but they agreed to use an{" "}
+                    Liam initially proposed interviewing students at the library, but they agreed to
+                    use an{" "}
                     <input
                       type="text"
                       value={q1Input}
-                      onChange={(e) => { setQ1Input(e.target.value); setCheckedMsg(null); }}
+                      onChange={(e) => {
+                        setQ1Input(e.target.value);
+                        setCheckedMsg(null);
+                      }}
                       aria-label="Question 1 answer"
                       className="inline-block w-40 mx-xs rounded border border-border bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     />{" "}
@@ -310,7 +307,10 @@ export function ListeningStudioView() {
                         key={opt.key}
                         type="button"
                         aria-pressed={q2Choice === opt.key}
-                        onClick={() => { setQ2Choice(opt.key); setCheckedMsg(null); }}
+                        onClick={() => {
+                          setQ2Choice(opt.key);
+                          setCheckedMsg(null);
+                        }}
                         className={`text-left p-sm rounded font-body text-body-sm text-on-surface ${
                           q2Choice === opt.key
                             ? "border-2 border-primary bg-primary-container"
@@ -329,21 +329,23 @@ export function ListeningStudioView() {
           {mode === "dictation" ? (
             <section className="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
               <div className="flex items-center justify-between gap-sm">
-                <h2 className="font-title text-title-lg text-on-surface">
-                  Dictation Practice
-                </h2>
+                <h2 className="font-title text-title-lg text-on-surface">Dictation Practice</h2>
                 <span className="px-sm py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-sm">
                   Segment 00:42–00:54
                 </span>
               </div>
               <p className="font-body text-body-sm text-on-surface-secondary">
-                Listen to the 12-second clip at 0.8x or 1.0x speed and type the exact sentence you hear.
+                Listen to the 12-second clip at 0.8x or 1.0x speed and type the exact sentence you
+                hear.
               </p>
               <textarea
                 rows={3}
                 value={dictationText}
                 aria-label="Dictation answer"
-                onChange={(e) => { setDictationText(e.target.value); setCheckedMsg(null); }}
+                onChange={(e) => {
+                  setDictationText(e.target.value);
+                  setCheckedMsg(null);
+                }}
                 className="w-full rounded-md border border-border bg-background p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
               />
               <div className="flex items-center justify-between gap-sm">
@@ -364,9 +366,7 @@ export function ListeningStudioView() {
           {mode === "shadowing" ? (
             <section className="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
               <div className="flex items-center justify-between gap-sm">
-                <h2 className="font-title text-title-lg text-on-surface">
-                  Shadowing Mode
-                </h2>
+                <h2 className="font-title text-title-lg text-on-surface">Shadowing Mode</h2>
                 <span className="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
                   Pacing & Stress
                 </span>
@@ -392,12 +392,14 @@ export function ListeningStudioView() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     mic_off
                   </span>
-                  <span>
-                    Recording unavailable
-                  </span>
+                  <span>Recording unavailable</span>
                 </button>
-                <span id="shadowing-unavailable" className="font-body text-body-sm text-on-surface-secondary">
-                  Recording and pronunciation scoring are not available yet. Listen to the model and practise aloud on your own.
+                <span
+                  id="shadowing-unavailable"
+                  className="font-body text-body-sm text-on-surface-secondary"
+                >
+                  Recording and pronunciation scoring are not available yet. Listen to the model and
+                  practise aloud on your own.
                 </span>
               </div>
             </section>
@@ -408,9 +410,7 @@ export function ListeningStudioView() {
         <aside className="lg:col-span-5 bg-surface border-t lg:border-t-0 lg:border-l border-border p-lg md:p-xl flex flex-col gap-lg">
           <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
             <div className="flex flex-col">
-              <h2 className="font-title text-title-lg text-on-surface">
-                Interactive Transcript
-              </h2>
+              <h2 className="font-title text-title-lg text-on-surface">Interactive Transcript</h2>
               <span className="font-label text-label-sm text-on-surface-secondary">
                 Tap any line to jump audio
               </span>
@@ -449,18 +449,14 @@ export function ListeningStudioView() {
                       </span>
                       <span
                         className={`font-label text-label-sm tabular-nums ${
-                          active
-                            ? "text-on-primary-container"
-                            : "text-on-surface-secondary"
+                          active ? "text-on-primary-container" : "text-on-surface-secondary"
                         }`}
                       >
                         {line.ts}
                         {active && playing ? " · Playing" : ""}
                       </span>
                     </div>
-                    <p className="font-body text-body-sm text-on-surface">
-                      {line.text}
-                    </p>
+                    <p className="font-body text-body-sm text-on-surface">{line.text}</p>
                   </button>
                 );
               })}

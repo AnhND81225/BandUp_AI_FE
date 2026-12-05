@@ -30,7 +30,7 @@ export function AdminConsoleView() {
     activeOperator,
     totals,
     openErrorCount,
-    failedJobCount
+    failedJobCount,
   } = state;
   return (
     <AppShell
@@ -46,7 +46,7 @@ export function AdminConsoleView() {
           onClick: () =>
             sendCoachQuestion(
               "Admin Console",
-              "Recommend safe daily Writing Check quotas and TPM limits for Free vs Pro IELTS learners to avoid OpenAI 429 errors."
+              "Recommend safe daily Writing Check quotas and TPM limits for Free vs Pro IELTS learners to avoid OpenAI 429 errors.",
             ),
         },
         {
@@ -55,7 +55,7 @@ export function AdminConsoleView() {
           onClick: () =>
             sendCoachQuestion(
               "Admin Console",
-              "How should BandUp handle OpenAI 429 rate limits and JSON schema validation errors during Writing Task 2 evaluations?"
+              "How should BandUp handle OpenAI 429 rate limits and JSON schema validation errors during Writing Task 2 evaluations?",
             ),
         },
       ]}
@@ -69,21 +69,23 @@ export function AdminConsoleView() {
               <span aria-hidden="true">/</span>
               <span>AI Governance &amp; Billing</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                Demo Role: {activeOperator.roleName}
-              </span>
+              <span className="tabular-nums">Demo Role: {activeOperator.roleName}</span>
             </div>
             <h1 className="font-headline text-headline-lg text-on-surface text-balance">
               Admin Console
             </h1>
             <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-              Monitor input/output token volume, OpenAI &amp; Gemini spend, AI job queues, learner quotas, incident logs, and operator permissions.
+              Monitor input/output token volume, OpenAI &amp; Gemini spend, AI job queues, learner
+              quotas, incident logs, and operator permissions.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-sm shrink-0">
             <div className="flex items-center gap-xs">
-              <label htmlFor="simulate-role" className="font-label text-label-sm text-on-surface-secondary whitespace-nowrap">
+              <label
+                htmlFor="simulate-role"
+                className="font-label text-label-sm text-on-surface-secondary whitespace-nowrap"
+              >
                 Simulate role:
               </label>
               <select
@@ -119,8 +121,13 @@ export function AdminConsoleView() {
           </div>
         </div>
 
-        <aside aria-label="Admin demo notice" className="p-md rounded-md border border-border bg-warning-container text-on-warning-container text-body-sm">
-          <strong>Demo workspace.</strong> All metrics, prices, jobs and operator roles are sample data. Edits reset when you leave or reload. No real billing, provider routing, quotas or server permissions are changed. This role selector is a preview, not authentication.
+        <aside
+          aria-label="Admin demo notice"
+          className="p-md rounded-md border border-border bg-warning-container text-on-warning-container text-body-sm"
+        >
+          <strong>Demo workspace.</strong> All metrics, prices, jobs and operator roles are sample
+          data. Edits reset when you leave or reload. No real billing, provider routing, quotas or
+          server permissions are changed. This role selector is a preview, not authentication.
         </aside>
 
         {/* Action Feedback Banner */}
@@ -130,9 +137,7 @@ export function AdminConsoleView() {
             aria-live="polite"
             className="p-md rounded-md bg-primary-container border border-border flex items-center justify-between gap-md"
           >
-            <span className="font-body text-body-sm text-on-primary-container">
-              {actionBanner}
-            </span>
+            <span className="font-body text-body-sm text-on-primary-container">{actionBanner}</span>
             <button
               type="button"
               onClick={() => setActionBanner(null)}
@@ -150,10 +155,16 @@ export function AdminConsoleView() {
             aria-label="Admin Console sections"
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-              const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
+              const tabs = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]'),
+              );
               const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
-              const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
-                : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+              const next =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? tabs.length - 1
+                    : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
               event.preventDefault();
               tabs[next]?.focus();
               tabs[next]?.click();
@@ -220,107 +231,114 @@ export function AdminConsoleView() {
       </section>
 
       {/* Top 4 KPI Summary Cards (Always visible across tabs for operational context) */}
-      {canViewLedger ? <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
-        <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-secondary">
-            Input Tokens ({timeframe})
-          </span>
-          <div className="flex items-baseline justify-between gap-sm">
-            <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
-              {formatCompactTokens(totals.inputTokens)}
+      {canViewLedger ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
+          <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-on-surface-secondary">
+              Input Tokens ({timeframe})
             </span>
-            <span className="font-label text-label-sm text-primary tabular-nums">
-              {Math.round((totals.inputTokens / Math.max(1, totals.totalTokens)) * 100)}% of total
+            <div className="flex items-baseline justify-between gap-sm">
+              <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
+                {formatCompactTokens(totals.inputTokens)}
+              </span>
+              <span className="font-label text-label-sm text-primary tabular-nums">
+                {Math.round((totals.inputTokens / Math.max(1, totals.totalTokens)) * 100)}% of total
+              </span>
+            </div>
+            <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
+              {totals.totalRequests.toLocaleString()} total AI requests
             </span>
-          </div>
-          <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
-            {totals.totalRequests.toLocaleString()} total AI requests
-          </span>
-        </article>
+          </article>
 
-        <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-secondary">
-            Output Tokens ({timeframe})
-          </span>
-          <div className="flex items-baseline justify-between gap-sm">
-            <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
-              {formatCompactTokens(totals.outputTokens)}
+          <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-on-surface-secondary">
+              Output Tokens ({timeframe})
             </span>
-            <span className="font-label text-label-sm text-on-ai-container tabular-nums">
-              {Math.round((totals.outputTokens / Math.max(1, totals.totalTokens)) * 100)}% of total
+            <div className="flex items-baseline justify-between gap-sm">
+              <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
+                {formatCompactTokens(totals.outputTokens)}
+              </span>
+              <span className="font-label text-label-sm text-on-ai-container tabular-nums">
+                {Math.round((totals.outputTokens / Math.max(1, totals.totalTokens)) * 100)}% of
+                total
+              </span>
+            </div>
+            <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
+              Avg {Math.round(totals.outputTokens / Math.max(1, totals.totalRequests))} out tok/req
             </span>
-          </div>
-          <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
-            Avg {Math.round(totals.outputTokens / Math.max(1, totals.totalRequests))} out tok/req
-          </span>
-        </article>
+          </article>
 
-        <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-secondary">
-            OpenAI Spend ({timeframe})
-          </span>
-          <div className="flex items-baseline justify-between gap-sm">
-            <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
-              {formatUsd(totals.openAiCost)}
+          <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-on-surface-secondary">
+              OpenAI Spend ({timeframe})
             </span>
-            <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
-              All LLMs: {formatUsd(totals.totalCost)}
+            <div className="flex items-baseline justify-between gap-sm">
+              <span className="font-mono font-semibold text-headline-md text-on-surface tabular-nums">
+                {formatUsd(totals.openAiCost)}
+              </span>
+              <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
+                All LLMs: {formatUsd(totals.totalCost)}
+              </span>
+            </div>
+            <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
+              Proj. {formatUsd(totals.projectedMonthly)} / {formatUsd(monthlyBudgetUsd)} cap
             </span>
-          </div>
-          <span className="font-body text-body-sm text-on-surface-secondary tabular-nums">
-            Proj. {formatUsd(totals.projectedMonthly)} / {formatUsd(monthlyBudgetUsd)} cap
-          </span>
-        </article>
+          </article>
 
-        <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
-          <span className="font-label text-label-sm text-on-surface-secondary">
-            Queue &amp; Incident Health
-          </span>
-          <div className="flex items-baseline justify-between gap-sm">
-            <span
-              className={`font-mono font-semibold text-headline-md tabular-nums ${
-                failedJobCount > 0 || openErrorCount > 0
-                  ? "text-on-warning-container"
-                  : "text-on-success-container"
-              }`}
-            >
-              {failedJobCount + openErrorCount}
+          <article className="min-w-0 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-on-surface-secondary">
+              Queue &amp; Incident Health
             </span>
-            <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
-              {failedJobCount} failed jobs · {openErrorCount} open errors
+            <div className="flex items-baseline justify-between gap-sm">
+              <span
+                className={`font-mono font-semibold text-headline-md tabular-nums ${
+                  failedJobCount > 0 || openErrorCount > 0
+                    ? "text-on-warning-container"
+                    : "text-on-success-container"
+                }`}
+              >
+                {failedJobCount + openErrorCount}
+              </span>
+              <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
+                {failedJobCount} failed jobs · {openErrorCount} open errors
+              </span>
+            </div>
+            <span className="font-body text-body-sm text-on-surface-secondary truncate">
+              Route: {primaryProvider} {batchPaused ? "· Batch Paused" : ""}
             </span>
-          </div>
-          <span className="font-body text-body-sm text-on-surface-secondary truncate">
-            Route: {primaryProvider} {batchPaused ? "· Batch Paused" : ""}
-          </span>
-        </article>
-      </section> : null}
-
-      <section id="admin-panel" role="tabpanel" aria-labelledby={`admin-tab-${activeTab}`} tabIndex={0} className="min-w-0">
-      {/* TAB 1: Tokens & OpenAI Cost */}
-      {activeTab === "overview" ? (
-        canViewLedger ? <AdminOverview state={state} /> : <p role="status" className="p-lg rounded border border-border bg-surface">Token ledger access is disabled for this demo role.</p>
+          </article>
+        </section>
       ) : null}
 
-      {/* TAB 2: AI Jobs */}
-      {activeTab === "jobs" ? (
-        <AdminJobs state={state} />
-      ) : null}
+      <section
+        id="admin-panel"
+        role="tabpanel"
+        aria-labelledby={`admin-tab-${activeTab}`}
+        tabIndex={0}
+        className="min-w-0"
+      >
+        {/* TAB 1: Tokens & OpenAI Cost */}
+        {activeTab === "overview" ? (
+          canViewLedger ? (
+            <AdminOverview state={state} />
+          ) : (
+            <p role="status" className="p-lg rounded border border-border bg-surface">
+              Token ledger access is disabled for this demo role.
+            </p>
+          )
+        ) : null}
 
-      {/* TAB 3: Quotas & Limits */}
-      {activeTab === "quotas" ? (
-        <AdminQuotas state={state} />
-      ) : null}
+        {/* TAB 2: AI Jobs */}
+        {activeTab === "jobs" ? <AdminJobs state={state} /> : null}
 
-      {/* TAB 4: Errors & Incident Triage */}
-      {activeTab === "errors" ? (
-        <AdminErrors state={state} />
-      ) : null}
+        {/* TAB 3: Quotas & Limits */}
+        {activeTab === "quotas" ? <AdminQuotas state={state} /> : null}
 
-      {/* TAB 5: Permissions & RBAC */}
-      {activeTab === "permissions" ? (
-        <AdminPermissions state={state} />
-      ) : null}
+        {/* TAB 4: Errors & Incident Triage */}
+        {activeTab === "errors" ? <AdminErrors state={state} /> : null}
+
+        {/* TAB 5: Permissions & RBAC */}
+        {activeTab === "permissions" ? <AdminPermissions state={state} /> : null}
       </section>
     </AppShell>
   );

@@ -42,12 +42,7 @@ const TIME_OPTIONS = [
   { time: "60 min / day", desc: "Intensive multi-skill + timed blocks" },
 ];
 
-const EXAM_PRESETS = [
-  "In 3–4 weeks",
-  "In 2 months",
-  "In 3+ months",
-  "Not booked yet",
-];
+const EXAM_PRESETS = ["In 3–4 weeks", "In 2 months", "In 3+ months", "Not booked yet"];
 
 const INTEREST_TOPICS = [
   "Technology & AI",
@@ -86,10 +81,16 @@ export function OnboardingView() {
     if (step < 5) {
       setStep((s) => s + 1);
     } else {
-      setSaving(true); setError(null);
-      try { await completeOnboarding(); navigate("diagnostic"); }
-      catch (error) { setError(error instanceof Error ? error.message : "Unable to save onboarding."); }
-      finally { setSaving(false); }
+      setSaving(true);
+      setError(null);
+      try {
+        await completeOnboarding();
+        navigate("diagnostic");
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Unable to save onboarding.");
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -121,10 +122,16 @@ export function OnboardingView() {
             type="button"
             disabled={saving}
             onClick={async () => {
-              setSaving(true); setError(null);
-              try { await skipOnboarding(); navigate("today"); }
-              catch (error) { setError(error instanceof Error ? error.message : "Unable to skip setup."); }
-              finally { setSaving(false); }
+              setSaving(true);
+              setError(null);
+              try {
+                await skipOnboarding();
+                navigate("today");
+              } catch (error) {
+                setError(error instanceof Error ? error.message : "Unable to skip setup.");
+              } finally {
+                setSaving(false);
+              }
             }}
             className="shrink-0 px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-150 whitespace-nowrap"
           >
@@ -133,7 +140,10 @@ export function OnboardingView() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl" aria-busy={saving}>
+      <main
+        className="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl"
+        aria-busy={saving}
+      >
         {error ? <p role="alert">{error}</p> : null}
         {/* Progress Step Bar */}
         <nav aria-label="Onboarding steps" className="flex flex-col gap-sm">
@@ -180,7 +190,8 @@ export function OnboardingView() {
                     Where is your English right now?
                   </h1>
                   <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Pick the level that feels closest today. You can fine-tune this with a 5-minute diagnostic right after.
+                    Pick the level that feels closest today. You can fine-tune this with a 5-minute
+                    diagnostic right after.
                   </p>
                 </div>
 
@@ -233,7 +244,8 @@ export function OnboardingView() {
                     What is your target IELTS band?
                   </h1>
                   <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Choose your exam track and target score so we weight Writing, Speaking, Reading, and Listening accordingly.
+                    Choose your exam track and target score so we weight Writing, Speaking, Reading,
+                    and Listening accordingly.
                   </p>
                 </div>
 
@@ -302,7 +314,8 @@ export function OnboardingView() {
                     How much time can you study most days?
                   </h1>
                   <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Consistency beats cramming. You can always switch between 5, 15, 30, or 60-minute sessions on your Today Dashboard.
+                    Consistency beats cramming. You can always switch between 5, 15, 30, or
+                    60-minute sessions on your Today Dashboard.
                   </p>
                 </div>
 
@@ -384,11 +397,15 @@ export function OnboardingView() {
                           type="button"
                           onClick={() => {
                             setDateLabel(preset);
-                            if (preset === "Not booked yet") { updateProfile({ examDate: "" }); return; }
+                            if (preset === "Not booked yet") {
+                              updateProfile({ examDate: "" });
+                              return;
+                            }
                             const date = new Date();
                             if (preset === "In 3–4 weeks") date.setDate(date.getDate() + 28);
-                            else date.setMonth(date.getMonth() + (preset === "In 2 months" ? 2 : 3));
-                            const local = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+                            else
+                              date.setMonth(date.getMonth() + (preset === "In 2 months" ? 2 : 3));
+                            const local = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
                             updateProfile({ examDate: local });
                           }}
                           className={`px-md py-sm rounded-full font-label text-label-md whitespace-nowrap ${
@@ -419,7 +436,8 @@ export function OnboardingView() {
                     Pick 2–4 topics you actually enjoy
                   </h1>
                   <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    We tailor your Reading passages, Speaking Part 2 prompts, and vocabulary examples to your interests.
+                    We tailor your Reading passages, Speaking Part 2 prompts, and vocabulary
+                    examples to your interests.
                   </p>
                 </div>
 
@@ -485,9 +503,7 @@ export function OnboardingView() {
                 </span>
               </span>
               <div className="flex flex-col">
-                <h2 className="font-title text-title-md text-on-surface">
-                  Your Learning Profile
-                </h2>
+                <h2 className="font-title text-title-md text-on-surface">Your Learning Profile</h2>
                 <span className="font-label text-label-sm text-on-surface-secondary">
                   Updates live as you choose
                 </span>
@@ -496,17 +512,13 @@ export function OnboardingView() {
 
             <dl className="flex flex-col gap-md pt-sm border-t border-border">
               <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">
-                  Current level
-                </dt>
+                <dt className="font-body text-body-sm text-on-surface-secondary">Current level</dt>
                 <dd className="font-label text-label-md text-on-surface text-right">
                   {profile.currentLevel}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">
-                  Exam goal
-                </dt>
+                <dt className="font-body text-body-sm text-on-surface-secondary">Exam goal</dt>
                 <dd className="font-label text-label-md text-primary text-right tabular-nums">
                   {profile.examTrack} · {profile.targetBand}
                 </dd>
@@ -520,17 +532,13 @@ export function OnboardingView() {
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">
-                  Timeline
-                </dt>
+                <dt className="font-body text-body-sm text-on-surface-secondary">Timeline</dt>
                 <dd className="font-label text-label-md text-on-surface text-right tabular-nums">
                   {dateLabel}
                 </dd>
               </div>
               <div className="flex flex-col gap-xs pt-xs border-t border-border">
-                <dt className="font-body text-body-sm text-on-surface-secondary">
-                  Focus topics
-                </dt>
+                <dt className="font-body text-body-sm text-on-surface-secondary">Focus topics</dt>
                 <dd className="flex flex-wrap gap-xs">
                   {profile.interests.length > 0 ? (
                     profile.interests.map((item) => (
@@ -551,11 +559,10 @@ export function OnboardingView() {
             </dl>
 
             <div className="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
-              <span className="font-label text-label-md text-on-surface">
-                Next up after setup
-              </span>
+              <span className="font-label text-label-md text-on-surface">Next up after setup</span>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Diagnostic assessment is a preview until the practice milestone. Your baseline has not been assessed.
+                Diagnostic assessment is a preview until the practice milestone. Your baseline has
+                not been assessed.
               </p>
             </div>
           </aside>

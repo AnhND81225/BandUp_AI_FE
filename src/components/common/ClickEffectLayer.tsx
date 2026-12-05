@@ -47,10 +47,8 @@ export function ClickEffectLayer() {
       const rect = target.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      const x =
-        typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
-      const y =
-        typeof clientY === "number" ? clientY - rect.top : rect.height / 2;
+      const x = typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
+      const y = typeof clientY === "number" ? clientY - rect.top : rect.height / 2;
 
       const maxDistX = Math.max(x, rect.width - x);
       const maxDistY = Math.max(y, rect.height - y);
@@ -83,7 +81,7 @@ export function ClickEffectLayer() {
     const findInteractive = (node: EventTarget | null): HTMLElement | null => {
       if (!(node instanceof Element)) return null;
       const el = node.closest(
-        'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"]:not(:disabled), a[href]'
+        'button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"]:not(:disabled), a[href]',
       );
       if (!(el instanceof HTMLElement)) return null;
       if (el.hasAttribute("data-no-ripple")) return null;
@@ -118,10 +116,7 @@ export function ClickEffectLayer() {
   if (ripples.length === 0) return null;
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-    >
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
       {ripples.map((r) => (
         <div
           key={r.id}

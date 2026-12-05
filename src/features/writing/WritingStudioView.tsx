@@ -52,7 +52,7 @@ export function WritingStudioView() {
 
   const toggleIdea = (idea: string) => {
     setPinnedIdeas((prev) =>
-      prev.includes(idea) ? prev.filter((i) => i !== idea) : [...prev, idea]
+      prev.includes(idea) ? prev.filter((i) => i !== idea) : [...prev, idea],
     );
   };
 
@@ -63,7 +63,7 @@ export function WritingStudioView() {
       setEssayDraft(essayDraft.replace(findText, replaceText));
     }
     setWritingIssues((prev) =>
-      prev.map((iss) => (iss.id === issueId ? { ...iss, resolved: true } : iss))
+      prev.map((iss) => (iss.id === issueId ? { ...iss, resolved: true } : iss)),
     );
   };
 
@@ -81,7 +81,11 @@ export function WritingStudioView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt: task.prompt + (isTask1 ? " Data: Car 60% to 45%, Bus 20% to 25%, Rail 15% to 20%, Bicycle 5% to 10% (2010 to 2020)." : ""),
+          prompt:
+            task.prompt +
+            (isTask1
+              ? " Data: Car 60% to 45%, Bus 20% to 25%, Rail 15% to 20%, Bicycle 5% to 10% (2010 to 2020)."
+              : ""),
           taskType: task.number,
           essay: activeText,
           targetBand: profile.targetBand,
@@ -105,7 +109,7 @@ export function WritingStudioView() {
                 findText?: string;
                 replaceText?: string;
               },
-              idx: number
+              idx: number,
             ) => ({
               id: `ai-iss-${idx}`,
               criterion: iss.criterion,
@@ -115,8 +119,8 @@ export function WritingStudioView() {
               hint2: iss.hint2,
               findText: iss.findText,
               replaceText: iss.replaceText,
-            })
-          )
+            }),
+          ),
         );
       }
 
@@ -159,9 +163,7 @@ export function WritingStudioView() {
 
       setCheckSuccess(`Draft analyzed · Est. Band ${data.estimatedBand}`);
     } catch (error) {
-      setCheckError(
-        error instanceof Error ? error.message : "Failed to check draft."
-      );
+      setCheckError(error instanceof Error ? error.message : "Failed to check draft.");
     } finally {
       setChecking(false);
     }
@@ -235,33 +237,43 @@ export function WritingStudioView() {
         {/* LEFT PANEL: Prompt, Brainstorming & Outline */}
         <aside className="lg:col-span-3 bg-surface border-b lg:border-b-0 lg:border-r border-border p-lg flex flex-col gap-lg">
           <section className="flex flex-col gap-sm">
-            <span className="font-label text-label-md text-primary">
-              Task {task.number} Prompt
-            </span>
+            <span className="font-label text-label-md text-primary">Task {task.number} Prompt</span>
             <div className="p-md rounded-md bg-background border border-border">
-              <p className="font-body text-body-sm text-on-surface text-pretty">
-                {task.prompt}
-              </p>
+              <p className="font-body text-body-sm text-on-surface text-pretty">{task.prompt}</p>
             </div>
             {isTask1 ? (
               <table className="w-full text-body-sm border-collapse">
-                <caption className="text-left font-label text-label-sm py-sm">Commuters by transport mode (%)</caption>
-                <thead><tr><th scope="col" className="text-left">Mode</th><th scope="col">2010</th><th scope="col">2020</th></tr></thead>
-                <tbody>{TASK1_TRANSPORT_DATA.map(([mode, before, after]) => (
-                  <tr key={mode} className="border-t border-border"><th scope="row" className="text-left py-sm">{mode}</th><td className="text-center">{before}%</td><td className="text-center">{after}%</td></tr>
-                ))}</tbody>
+                <caption className="text-left font-label text-label-sm py-sm">
+                  Commuters by transport mode (%)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-left">
+                      Mode
+                    </th>
+                    <th scope="col">2010</th>
+                    <th scope="col">2020</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {TASK1_TRANSPORT_DATA.map(([mode, before, after]) => (
+                    <tr key={mode} className="border-t border-border">
+                      <th scope="row" className="text-left py-sm">
+                        {mode}
+                      </th>
+                      <td className="text-center">{before}%</td>
+                      <td className="text-center">{after}%</td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             ) : null}
           </section>
 
           <section className="flex flex-col gap-sm pt-md border-t border-border">
             <div className="flex items-center justify-between gap-sm">
-              <span className="font-label text-label-md text-on-surface">
-                Brainstorm Ideas
-              </span>
-              <span className="font-label text-label-sm text-on-ai-container">
-                Tap to pin
-              </span>
+              <span className="font-label text-label-md text-on-surface">Brainstorm Ideas</span>
+              <span className="font-label text-label-sm text-on-ai-container">Tap to pin</span>
             </div>
             <div className="flex flex-col gap-xs">
               {task.ideas.map((idea) => {
@@ -285,9 +297,7 @@ export function WritingStudioView() {
           </section>
 
           <section className="flex flex-col gap-sm pt-md border-t border-border">
-            <span className="font-label text-label-md text-on-surface">
-              Essay Outline
-            </span>
+            <span className="font-label text-label-md text-on-surface">Essay Outline</span>
             <ol className="flex flex-col gap-sm">
               {task.outline.map(([title, detail]) => (
                 <li key={title} className="p-sm rounded bg-background border border-border">
@@ -338,9 +348,7 @@ export function WritingStudioView() {
 
           {checkError ? (
             <div className="p-md rounded-md bg-error-container border border-border flex items-center justify-between gap-md">
-              <span className="font-body text-body-sm text-on-error-container">
-                {checkError}
-              </span>
+              <span className="font-body text-body-sm text-on-error-container">{checkError}</span>
               <button
                 type="button"
                 onClick={() => setCheckError(null)}
@@ -381,7 +389,8 @@ export function WritingStudioView() {
 
             <div className="pt-md border-t border-border flex flex-wrap items-center justify-between gap-sm">
               <span className="font-body text-body-sm text-on-surface-secondary">
-                {writingIssues.filter((i) => !i.resolved).length} phrases flagged in AI Coach · Edit directly above to resolve
+                {writingIssues.filter((i) => !i.resolved).length} phrases flagged in AI Coach · Edit
+                directly above to resolve
               </span>
               <span role="status" className="font-label text-label-sm text-on-surface-secondary">
                 {saveStatus}
@@ -400,9 +409,7 @@ export function WritingStudioView() {
                 </span>
               </span>
               <div className="flex flex-col">
-                <span className="font-title text-title-md text-on-surface">
-                  AI Feedback
-                </span>
+                <span className="font-title text-title-md text-on-surface">AI Feedback</span>
                 <span className="font-label text-label-sm text-on-surface-secondary">
                   Guided self-correction
                 </span>
@@ -453,9 +460,7 @@ export function WritingStudioView() {
                   {!revealed ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        setRevealedHints((prev) => ({ ...prev, [issue.id]: true }))
-                      }
+                      onClick={() => setRevealedHints((prev) => ({ ...prev, [issue.id]: true }))}
                       className="px-sm py-xs rounded bg-ai-container text-on-ai-container font-label text-label-sm hover:opacity-90"
                     >
                       Next Hint
@@ -466,9 +471,7 @@ export function WritingStudioView() {
                     <button
                       type="button"
                       disabled={issue.resolved}
-                      onClick={() =>
-                        handleApplyFix(issue.id, issue.findText, issue.replaceText)
-                      }
+                      onClick={() => handleApplyFix(issue.id, issue.findText, issue.replaceText)}
                       className="px-sm py-xs rounded bg-surface border border-border text-on-surface font-label text-label-sm hover:bg-surface-subtle disabled:opacity-60"
                     >
                       {issue.resolved ? "Fixed" : "Test My Fix"}
@@ -484,7 +487,9 @@ export function WritingStudioView() {
               Live Criterion Check
             </span>
             <p className="font-body text-body-sm text-on-surface text-pretty">
-              {isTask1 ? "Summarise the main trends, compare the figures accurately and include a clear overview." : "Use precise topic sentences and natural transitions. Request Check Draft for feedback on your current text."}
+              {isTask1
+                ? "Summarise the main trends, compare the figures accurately and include a clear overview."
+                : "Use precise topic sentences and natural transitions. Request Check Draft for feedback on your current text."}
             </p>
           </div>
         </aside>

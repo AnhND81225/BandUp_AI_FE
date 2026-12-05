@@ -21,7 +21,14 @@ import type {
   QuotaPolicy,
 } from "../../types/admin";
 
-import { normalizeSpendSeries, computeRowCost, parseWholeNumber, selectVisibleJob, applyJobAction, copyTrace } from "./adminUtils";
+import {
+  normalizeSpendSeries,
+  computeRowCost,
+  parseWholeNumber,
+  selectVisibleJob,
+  applyJobAction,
+  copyTrace,
+} from "./adminUtils";
 
 export function useAdminConsole() {
   const { coachOpen, setCoachOpen, sendCoachQuestion } = useAppStore();
@@ -33,7 +40,9 @@ export function useAdminConsole() {
   const [budgetDraft, setBudgetDraft] = useState("600");
 
   // Provider routing state
-  const [primaryProvider, setPrimaryProvider] = useState<"OpenAI (gpt-4o)" | "Gemini Fallback">("OpenAI (gpt-4o)");
+  const [primaryProvider, setPrimaryProvider] = useState<"OpenAI (gpt-4o)" | "Gemini Fallback">(
+    "OpenAI (gpt-4o)",
+  );
   const [batchPaused, setBatchPaused] = useState(false);
 
   // Jobs state
@@ -60,7 +69,7 @@ export function useAdminConsole() {
 
   const activeOperator = useMemo(
     () => roles.find((r) => r.id === activeOperatorRoleId) ?? roles[0],
-    [roles, activeOperatorRoleId]
+    [roles, activeOperatorRoleId],
   );
 
   const canViewLedger = activeOperator.permissions.view_token_ledger;
@@ -84,7 +93,7 @@ export function useAdminConsole() {
         row.inputTokens,
         row.outputTokens,
         row.inputPricePer1M,
-        row.outputPricePer1M
+        row.outputPricePer1M,
       );
       inputTokens += row.inputTokens;
       outputTokens += row.outputTokens;
@@ -96,11 +105,7 @@ export function useAdminConsole() {
     }
 
     const projectedMonthly =
-      timeframe === "24h"
-        ? totalCost * 30
-        : timeframe === "7d"
-        ? (totalCost / 7) * 30
-        : totalCost;
+      timeframe === "24h" ? totalCost * 30 : timeframe === "7d" ? (totalCost / 7) * 30 : totalCost;
 
     return {
       inputTokens,
@@ -138,7 +143,9 @@ export function useAdminConsole() {
       return;
     }
     if (job.status !== "failed") return;
-    setJobs((prev) => prev.map((item) => item.id === job.id ? applyJobAction(item, "retry") : item));
+    setJobs((prev) =>
+      prev.map((item) => (item.id === job.id ? applyJobAction(item, "retry") : item)),
+    );
     appendAudit(`Queued demo retry for AI job ${job.id} (${job.endpoint})`, `Job · ${job.id}`);
   };
 
@@ -148,7 +155,9 @@ export function useAdminConsole() {
       return;
     }
     if (job.status !== "queued" && job.status !== "running") return;
-    setJobs((prev) => prev.map((item) => item.id === job.id ? applyJobAction(item, "cancel") : item));
+    setJobs((prev) =>
+      prev.map((item) => (item.id === job.id ? applyJobAction(item, "cancel") : item)),
+    );
     appendAudit(`Cancelled AI job ${job.id}`, `Job · ${job.id}`);
   };
 
@@ -162,9 +171,7 @@ export function useAdminConsole() {
       setActionBanner("Enter a positive whole-number quota limit.");
       return;
     }
-    setQuotas((prev) =>
-      prev.map((q) => (q.id === policyId ? { ...q, limit: parsed } : q))
-    );
+    setQuotas((prev) => prev.map((q) => (q.id === policyId ? { ...q, limit: parsed } : q)));
     setEditingQuotaId(null);
     appendAudit(`Updated quota limit to ${parsed}`, `Quota · ${policyId}`);
   };
@@ -176,9 +183,12 @@ export function useAdminConsole() {
     }
     const nextMode = policy.enforcement === "Hard Stop" ? "Soft Throttle" : "Hard Stop";
     setQuotas((prev) =>
-      prev.map((q) => (q.id === policy.id ? { ...q, enforcement: nextMode } : q))
+      prev.map((q) => (q.id === policy.id ? { ...q, enforcement: nextMode } : q)),
     );
-    appendAudit(`Switched ${policy.tier} (${policy.feature}) to ${nextMode}`, `Quota · ${policy.id}`);
+    appendAudit(
+      `Switched ${policy.tier} (${policy.feature}) to ${nextMode}`,
+      `Quota · ${policy.id}`,
+    );
   };
 
   const handleResetQuotaUsage = (policy: QuotaPolicy) => {
@@ -186,9 +196,7 @@ export function useAdminConsole() {
       setActionBanner(`Permission denied: ${activeOperator.roleName} cannot reset usage.`);
       return;
     }
-    setQuotas((prev) =>
-      prev.map((q) => (q.id === policy.id ? { ...q, used: 0 } : q))
-    );
+    setQuotas((prev) => prev.map((q) => (q.id === policy.id ? { ...q, used: 0 } : q)));
     appendAudit(`Reset current usage counter for ${policy.tier}`, `Quota · ${policy.id}`);
   };
 
@@ -197,14 +205,17 @@ export function useAdminConsole() {
       setActionBanner(`Permission denied: ${activeOperator.roleName} cannot triage errors.`);
       return;
     }
-    setErrors((prev) =>
-      prev.map((item) => (item.id === err.id ? { ...item, status } : item))
-    );
+    setErrors((prev) => prev.map((item) => (item.id === err.id ? { ...item, status } : item)));
     appendAudit(`Marked ${err.code} as ${status}`, `Incident · ${err.id}`);
   };
 
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (copyTimeout.current) clearTimeout(copyTimeout.current); }, []);
+  useEffect(
+    () => () => {
+      if (copyTimeout.current) clearTimeout(copyTimeout.current);
+    },
+    [],
+  );
 
   const handleCopyErrorTrace = async (err: AiErrorRecord) => {
     const copied = await copyTrace(err, navigator.clipboard);
@@ -243,8 +254,8 @@ export function useAdminConsole() {
                 [perm]: !role.permissions[perm],
               },
             }
-          : role
-      )
+          : role,
+      ),
     );
     appendAudit(`Toggled ${perm} on ${roleId}`, `RBAC · ${roleId}`);
   };
@@ -264,14 +275,14 @@ export function useAdminConsole() {
   const selectedJob = selectVisibleJob(filteredJobs, selectedJobId);
 
   const filteredErrors = errors.filter(
-    (err) => errorCategoryFilter === "all" || err.category === errorCategoryFilter
+    (err) => errorCategoryFilter === "all" || err.category === errorCategoryFilter,
   );
 
   const openErrorCount = errors.filter((e) => e.status === "open").length;
   const failedJobCount = jobs.filter((j) => j.status === "failed").length;
   const budgetUtilizationPct = Math.min(
     100,
-    Math.round((totals.projectedMonthly / Math.max(1, monthlyBudgetUsd)) * 100)
+    Math.round((totals.projectedMonthly / Math.max(1, monthlyBudgetUsd)) * 100),
   );
 
   return {
@@ -339,7 +350,7 @@ export function useAdminConsole() {
     filteredErrors,
     openErrorCount,
     failedJobCount,
-    budgetUtilizationPct
+    budgetUtilizationPct,
   };
 }
 

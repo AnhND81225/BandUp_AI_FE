@@ -1,0 +1,420 @@
+import { useState } from "react";
+import {
+  knowledgeCommand,
+  type RagCase,
+  type RagReport,
+  type RagGate,
+} from "../../services/knowledge";
+
+function ReviewAction({
+  path,
+  version,
+  report,
+  onSaved,
+}: {
+  path: string;
+  version: number;
+  report?: boolean;
+  onSaved: () => void;
+}) {
+  const [evidence, setEvidence] = useState(""),
+    [approved, setApproved] = useState(true),
+    [groundedness, setGroundedness] = useState(""),
+    [citations, setCitations] = useState("");
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-sm"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setMessage("");
+        try {
+          await knowledgeCommand(path, {
+            expectedVersion: version,
+            approved,
+            evidence,
+            groundedness: report ? Number(groundedness) : null,
+            citationValidity: report ? Number(citations) : null,
+          });
+          onSaved();
+        } catch (error) {
+          setMessage(error instanceof Error ? error.message : "Review could not be confirmed.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        Independent review evidence
+        <textarea
+          required
+          maxLength={2000}
+          value={evidence}
+          onChange={(event) => setEvidence(event.target.value)}
+          className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+        />
+      </label>
+      {report ? (
+        <div className="flex flex-wrap gap-md">
+          <label>
+            Measured groundedness (0–1)
+            <input
+              required
+              type="number"
+              min={0}
+              max={1}
+              step="any"
+              value={groundedness}
+              onChange={(event) => setGroundedness(event.target.value)}
+              className="block max-w-full border border-border rounded p-sm"
+            />
+          </label>
+          <label>
+            Measured citation validity (0–1)
+            <input
+              required
+              type="number"
+              min={0}
+              max={1}
+              step="any"
+              value={citations}
+              onChange={(event) => setCitations(event.target.value)}
+              className="block max-w-full border border-border rounded p-sm"
+            />
+          </label>
+        </div>
+      ) : null}
+      <label>
+        Decision
+        <select
+          value={String(approved)}
+          onChange={(event) => setApproved(event.target.value === "true")}
+          className="block max-w-full border border-border rounded p-sm"
+        >
+          <option value="true">Approve recorded evidence</option>
+          <option value="false">Reject</option>
+        </select>
+      </label>
+      <button disabled={busy} className="self-start underline">
+        Submit assigned review
+      </button>
+      {message ? <p role="alert">{message}</p> : null}
+    </form>
+  );
+}
+
+export function RagEvaluationPanel({
+  cases,
+  reports,
+  gates,
+  canAuthor,
+  canReview,
+  canPublish,
+  onSaved,
+}: {
+  cases: RagCase[];
+  reports: RagReport[];
+  gates: RagGate[];
+  canAuthor: boolean;
+  canReview: boolean;
+  canPublish: boolean;
+  onSaved: () => void;
+}) {
+  const [query, setQuery] = useState(""),
+    [track, setTrack] = useState("Academic"),
+    [skill, setSkill] = useState("grammar.agreement"),
+    [language, setLanguage] = useState("en"),
+    [category, setCategory] = useState("ANSWERABLE"),
+    [gold, setGold] = useState("");
+  const [reviewer, setReviewer] = useState(""),
+    [target, setTarget] = useState(""),
+    [selected, setSelected] = useState<string[]>([]);
+  const [thresholds, setThresholds] = useState({
+    minRecall5: "",
+    minGroundedness: "",
+    minCitationValidity: "",
+    minAbstentionRecall: "",
+    maxP95Ms: "",
+    reviewerId: "",
+    ownerApprovalRef: "",
+  });
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  async function send(path: string, body: unknown) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await knowledgeCommand(path, body);
+      onSaved();
+      setMessage("Saved; independent review and release gates remain required.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to confirm operation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="flex flex-col gap-lg">
+      <h3 className="font-title text-title-lg">Evaluation cases and quality gates</h3>
+      <p>
+        Use independently labelled, non-private queries. Synthetic provider runs verify engineering
+        only and cannot approve production activation.
+      </p>
+      {message ? <p role="status">{message}</p> : null}
+      {canAuthor ? (
+        <details>
+          <summary>Add evaluation case for independent review</summary>
+          <form
+            className="flex flex-col gap-md mt-md"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send("/rag/cases", {
+                queryText: query,
+                track,
+                skillId: skill,
+                language,
+                category,
+                goldChunks: gold.split(/[\s,]+/).filter(Boolean),
+                reviewerId: reviewer,
+                targetIndex: target || null,
+              });
+            }}
+          >
+            <label>
+              Synthetic / public evaluation query
+              <textarea
+                required
+                maxLength={1000}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              />
+            </label>
+            <div className="grid sm:grid-cols-2 gap-md">
+              {(
+                [
+                  ["Skill ID", skill, setSkill],
+                  ["Language", language, setLanguage],
+                  ["Assigned independent reviewer", reviewer, setReviewer],
+                  ["Optional target index ID", target, setTarget],
+                  ["Gold chunk IDs (empty for unanswerable)", gold, setGold],
+                ] as const
+              ).map(([label, value, setter]) => (
+                <label key={label}>
+                  {label}
+                  <input
+                    required={!label.startsWith("Optional") && !label.startsWith("Gold")}
+                    maxLength={label.startsWith("Gold") ? 760 : 255}
+                    value={value}
+                    onChange={(event) => setter(event.target.value)}
+                    className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+                  />
+                </label>
+              ))}
+              <label>
+                Track
+                <select
+                  value={track}
+                  onChange={(event) => setTrack(event.target.value)}
+                  className="block max-w-full border border-border rounded p-sm"
+                >
+                  <option>Academic</option>
+                  <option>General Training</option>
+                </select>
+              </label>
+              <label>
+                Category
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  className="block max-w-full border border-border rounded p-sm"
+                >
+                  {[
+                    "ANSWERABLE",
+                    "UNANSWERABLE",
+                    "INJECTION",
+                    "REVOKED",
+                    "WRONG_TRACK",
+                    "BILINGUAL",
+                  ].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <button disabled={busy} className="self-start underline">
+              Create pending case
+            </button>
+          </form>
+        </details>
+      ) : null}
+      <div className="flex flex-col gap-md">
+        {cases.map((item) => (
+          <details key={item.id} className="border border-border rounded p-md">
+            <summary>
+              {item.category} · {item.skill_id} · {item.state} · {item.query_text}
+            </summary>
+            <p className="text-body-sm break-all">
+              Case {item.id} · reviewer {item.reviewer_id} · corpus {item.corpus_hash}
+            </p>
+            <p className="break-all">
+              Gold: {item.gold_chunks.join(", ") || "No answerable evidence"}
+            </p>
+            {canPublish && item.state === "APPROVED" ? (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(item.id)}
+                  onChange={(event) =>
+                    setSelected((ids) =>
+                      event.target.checked ? [...ids, item.id] : ids.filter((id) => id !== item.id),
+                    )
+                  }
+                />{" "}
+                Include in report
+              </label>
+            ) : null}
+            {canReview && item.state === "PENDING_REVIEW" ? (
+              <ReviewAction
+                path={`/rag/cases/${item.id}/review`}
+                version={item.version}
+                onSaved={onSaved}
+              />
+            ) : null}
+          </details>
+        ))}
+      </div>
+      {canPublish ? (
+        <form
+          className="border border-border rounded p-md flex flex-col gap-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            send("/rag/reports", {
+              caseIds: selected,
+              reviewerId: reviewer,
+              targetIndex: target || null,
+            });
+          }}
+        >
+          <h4>Compare exact baseline and hybrid candidate</h4>
+          <p>{selected.length} selected reviewed cases; labels must match the target corpus.</p>
+          <label>
+            Assigned report reviewer
+            <input
+              required
+              value={reviewer}
+              maxLength={255}
+              onChange={(event) => setReviewer(event.target.value)}
+              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+            />
+          </label>
+          <label>
+            Optional shadow index ID
+            <input
+              value={target}
+              maxLength={36}
+              onChange={(event) => setTarget(event.target.value)}
+              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+            />
+          </label>
+          <button disabled={busy || selected.length === 0} className="self-start underline">
+            Queue metered evaluation
+          </button>
+        </form>
+      ) : null}
+      {reports.map((report) => (
+        <details key={report.id} className="border border-border rounded p-md">
+          <summary>
+            Report {report.id} · {report.state} · {report.provider_mode || "Pending"}
+          </summary>
+          <p>{report.error_code}</p>
+          <p className="break-all">
+            Target {report.target_index || "Current corpus"} · {report.model}
+          </p>
+          <pre className="text-body-sm whitespace-pre-wrap break-words max-h-96 overflow-auto">
+            {JSON.stringify(report.metrics, null, 2)}
+          </pre>
+          <details>
+            <summary>Per-case result IDs</summary>
+            <pre className="text-body-sm overflow-auto max-h-80">
+              {JSON.stringify(report.outcomes, null, 2)}
+            </pre>
+          </details>
+          {canReview && report.state === "COMPLETED" ? (
+            <ReviewAction
+              path={`/rag/reports/${report.id}/review`}
+              version={report.version}
+              report
+              onSaved={onSaved}
+            />
+          ) : null}
+        </details>
+      ))}
+      {canPublish ? (
+        <details>
+          <summary>Propose owner-approved release thresholds</summary>
+          <form
+            className="flex flex-col gap-md mt-md"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send("/rag/gates", {
+                ...thresholds,
+                minRecall5: Number(thresholds.minRecall5),
+                minGroundedness: Number(thresholds.minGroundedness),
+                minCitationValidity: Number(thresholds.minCitationValidity),
+                minAbstentionRecall: Number(thresholds.minAbstentionRecall),
+                maxP95Ms: Number(thresholds.maxP95Ms),
+              });
+            }}
+          >
+            <p>
+              Enter actual approved thresholds and the owner approval reference. No default policy
+              is considered approved.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-md">
+              {(Object.keys(thresholds) as Array<keyof typeof thresholds>).map((key) => (
+                <label key={key}>
+                  {key}
+                  <input
+                    required
+                    value={thresholds[key]}
+                    type={key === "reviewerId" || key === "ownerApprovalRef" ? "text" : "number"}
+                    min={key === "maxP95Ms" ? 1 : 0}
+                    max={key === "maxP95Ms" ? 10000 : 1}
+                    step={key === "maxP95Ms" ? 1 : "any"}
+                    maxLength={1000}
+                    onChange={(event) =>
+                      setThresholds({ ...thresholds, [key]: event.target.value })
+                    }
+                    className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+                  />
+                </label>
+              ))}
+            </div>
+            <button disabled={busy} className="self-start underline">
+              Propose policy for independent review
+            </button>
+          </form>
+        </details>
+      ) : null}
+      {gates.map((gate) => (
+        <details key={gate.id} className="border border-border rounded p-md">
+          <summary>
+            Threshold policy {gate.id} · {gate.state}
+          </summary>
+          <p>{gate.approval_ref}</p>
+          <pre className="text-body-sm overflow-auto">{JSON.stringify(gate.policy, null, 2)}</pre>
+          {canPublish && gate.state === "PROPOSED" ? (
+            <ReviewAction
+              path={`/rag/gates/${gate.id}/review`}
+              version={gate.version}
+              onSaved={onSaved}
+            />
+          ) : null}
+        </details>
+      ))}
+    </section>
+  );
+}

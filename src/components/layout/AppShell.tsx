@@ -472,6 +472,7 @@ export function AppShell({
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
         {![
+          "knowledge-hub",
           "settings",
           "today",
           "mistake-dna",

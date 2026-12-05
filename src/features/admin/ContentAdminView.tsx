@@ -1,3 +1,5 @@
+import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
+import { RagAdminView } from "./RagAdminView";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
@@ -228,6 +230,10 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   return (
     <section className="flex flex-col gap-lg border-t border-border pt-lg">
       <h2 className="font-title text-title-lg">Content governance</h2>
+      {canAuthor ? (
+        <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
+      ) : null}
+      <RagAdminView permissions={permissions} />
       <p>
         Review source permissions and the full revision before recording a decision. The server
         requires the assigned reviewer and rejects self-approval.

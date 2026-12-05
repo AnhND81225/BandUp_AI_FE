@@ -1,3 +1,4 @@
+import { RagMetricsView } from "./RagMetricsView";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 interface Job {
@@ -265,6 +266,9 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             </article>
           ))}
         </>
+      ) : null}
+      {tab === "Overview" || (tab === "AI Jobs" && operate) ? (
+        <RagMetricsView operate={tab === "AI Jobs" && operate} />
       ) : null}
     </section>
   );

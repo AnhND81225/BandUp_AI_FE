@@ -13,3 +13,5 @@ coverage
 work
 .context
 *.log
+**/__pycache__/
+**/*.pyc

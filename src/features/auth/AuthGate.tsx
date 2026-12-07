@@ -69,7 +69,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   };
   return (
     <main className="min-h-screen flex items-center justify-center bg-background p-xl">
-      <section className="bg-surface border border-border rounded-lg p-xl max-w-md flex flex-col gap-lg">
+      <section className="bg-surface border border-border rounded-lg p-xl w-full max-w-(--container-md) flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">BandUp AI</h1>
         <p role="status">
           {status === "loading"

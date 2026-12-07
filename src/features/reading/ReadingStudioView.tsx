@@ -228,7 +228,7 @@ export function ReadingStudioView() {
           {activeVocab ? (
             <aside
               aria-label="Contextual dictionary"
-              className="max-w-md bg-surface border-2 border-ai-accent rounded-lg p-lg shadow-md flex flex-col gap-sm"
+              className="max-w-(--container-md) bg-surface border-2 border-ai-accent rounded-lg p-lg shadow-md flex flex-col gap-sm"
             >
               <div className="flex items-start justify-between gap-md">
                 <div className="flex items-baseline gap-sm">

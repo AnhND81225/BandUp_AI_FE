@@ -53,7 +53,7 @@ export function AdminQuotas({ state }: { state: AdminConsoleState }) {
                   </span>
                 </div>
                 <h3 className="font-title text-title-md text-on-surface">{q.feature}</h3>
-                <div className="flex items-center gap-md pt-xs max-w-md">
+                <div className="flex items-center gap-md pt-xs max-w-(--container-md)">
                   <div className="flex-1 h-2 rounded-full bg-surface-subtle overflow-hidden">
                     <div
                       className={`h-full rounded-full ${pct >= 80 ? "bg-warning" : "bg-primary"}`}

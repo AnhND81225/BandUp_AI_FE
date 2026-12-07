@@ -369,7 +369,7 @@ export function OnboardingView() {
                 </div>
 
                 <div className="flex flex-col gap-lg">
-                  <div className="flex flex-col gap-xs max-w-xs">
+                  <div className="flex flex-col gap-xs max-w-(--container-xs)">
                     <label
                       htmlFor="exam-date-input"
                       className="font-label text-label-md text-on-surface"

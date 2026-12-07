@@ -150,3 +150,28 @@ test("a cancelled bounded read backoff makes no second request", async (t) => {
   await assert.rejects(api("/profile/me", { signal: abort.signal }), { name: "AbortError" });
   assert.equal(calls, 1);
 });
+
+test("a native request deadline reports TIMEOUT without fabricating HTTP or replaying a change", async (t) => {
+  const nativeTimeout = AbortSignal.timeout.bind(AbortSignal);
+  t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+    assert.equal(milliseconds, 15000);
+    return nativeTimeout(1);
+  });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    calls++;
+    // Keep the event loop alive while the real native deadline expires.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    init.signal!.throwIfAborted();
+    return Response.json({});
+  });
+  await assert.rejects(
+    api("/profile/preferences", { method: "PATCH", body: "{}" }),
+    (error) =>
+      error instanceof NetworkError &&
+      error.kind === "TIMEOUT" &&
+      error.unknownOutcome &&
+      !(error instanceof ApiError),
+  );
+  assert.equal(calls, 1);
+});

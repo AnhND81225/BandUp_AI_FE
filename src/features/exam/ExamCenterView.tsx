@@ -1,3 +1,4 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -55,8 +56,8 @@ export function ExamCenterView() {
             </p>
             <button
               onClick={() => {
-                sessionStorage.setItem(lastAttemptKey(subject), row.attemptId);
-                navigate("assessment");
+                sessionRecovery.setItem(lastAttemptKey(subject), row.attemptId);
+                navigate("assessment", { attempt: row.attemptId });
               }}
             >
               View saved feedback

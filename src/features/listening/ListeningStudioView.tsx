@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAppStore } from "../../store/useAppStore";
+import { usePrototypeStore } from "../../store/usePrototypeStore";
 
 const TRANSCRIPT_LINES = [
   {
@@ -23,7 +23,7 @@ const TARGET_DICTATION =
   "We originally planned to interview students outside the library, though an online survey will reach far more commuters.";
 
 export function ListeningStudioView() {
-  const { navigate, listeningStartMode } = useAppStore();
+  const { navigate, listeningStartMode } = usePrototypeStore();
   const [mode, setMode] = useState<"quiz" | "dictation" | "shadowing">(listeningStartMode);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState("1.0x");

@@ -4,7 +4,7 @@ import { DEFAULT_ESSAY_V1 } from "../../data/mockCurriculum";
 import { useSavedDraft } from "../../hooks/useSavedDraft";
 import { WRITING_TASKS, TASK1_TRANSPORT_DATA } from "../../data/writingTasks";
 import { WritingIssue } from "../../types/bandup";
-import { useAppStore } from "../../store/useAppStore";
+import { usePrototypeStore } from "../../store/usePrototypeStore";
 
 export function WritingStudioView() {
   const {
@@ -17,7 +17,7 @@ export function WritingStudioView() {
     writingIssues: task2Issues,
     setWritingIssues: setTask2Issues,
     setAssessment,
-  } = useAppStore();
+  } = usePrototypeStore();
 
   const isTask1 = route === "writing-task1";
   const task = isTask1 ? WRITING_TASKS.task1 : WRITING_TASKS.task2;

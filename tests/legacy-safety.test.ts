@@ -72,3 +72,25 @@ test("production routes are split into deferred page chunks with a small entry g
   assert.ok(!source.includes("Submission not confirmed"));
   assert.ok(!source.includes("Content governance"));
 });
+
+// Exclude both dormant UI and its domain fixture graph, even when a route is typed by hand.
+test("M8 production has no shared prototype learner, essay or Reading/Listening modules", () => {
+  const scripts = readdirSync("dist/assets").filter((file) => file.endsWith(".js"));
+  const bundle = scripts.map((file) => readFileSync(`dist/assets/${file}`, "utf8")).join("\n");
+  for (const marker of [
+    "As urban populations continue to expand",
+    "City planners are facing traffic problems",
+    "DEFAULT_ESSAY",
+    "bandup_saved_drafts",
+  ]) {
+    assert.ok(!bundle.includes(marker), `Unexpected prototype marker: ${marker}`);
+  }
+  assert.ok(
+    !scripts.some((file) =>
+      /^(ReadingStudioView|ListeningStudioView|WritingStudioView|KnowledgePrototypeView)-/.test(
+        file,
+      ),
+    ),
+  );
+  assert.ok(bundle.includes("practice is unavailable"));
+});

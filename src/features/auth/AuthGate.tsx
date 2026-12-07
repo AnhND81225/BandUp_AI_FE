@@ -1,3 +1,5 @@
+import { appLocation } from "../../services/routes";
+import { recoveryGet, recoverySet, recoveryRemove } from "../../services/recoveryStorage";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { loadAdminPermissions } from "../../services/admin";
 import { api, startSessionRequests, stopSessionRequests } from "../../services/api";
@@ -24,9 +26,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         if (s.authenticated && s.subject) {
           startSessionRequests();
-          const intended = sessionStorage.getItem("bandup_return_hash");
-          if (intended === "#admin" || intended === "#/admin") {
-            sessionStorage.removeItem("bandup_return_hash");
+          const intended = recoveryGet("bandup_return_hash", "session");
+          if (intended && appLocation(intended).route === "admin") {
+            recoveryRemove("bandup_return_hash", "session");
             window.location.hash = "#admin";
           }
           setSubject(s.subject);
@@ -62,7 +64,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </SubjectContext.Provider>
     );
   const login = () => {
-    sessionStorage.setItem("bandup_return_hash", window.location.hash);
+    recoverySet("bandup_return_hash", window.location.hash, "session");
     window.location.assign("/oauth2/authorization/bandup");
   };
   return (

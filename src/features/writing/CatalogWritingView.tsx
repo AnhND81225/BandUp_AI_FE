@@ -1,9 +1,13 @@
+import { appLocation, routeHash } from "../../services/routes";
+import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
 import { lastAttemptKey } from "../../services/ai";
 import { useEffect, useRef, useState } from "react";
 import { catalogItem, type CatalogItem } from "../../services/content";
 import { ApiError } from "../../services/api";
 import {
   getAttempt,
+  startKeys,
+  submissionIntent,
   listAttempts,
   startAttempt,
   startSession,
@@ -16,7 +20,8 @@ import { useAppStore } from "../../store/useAppStore";
 
 export function CatalogWritingView() {
   const subject = useSessionSubject();
-  const { navigate, route } = useAppStore();
+  const { navigate, route, locationKey } = useAppStore();
+  const [linkedAttempt, setLinkedAttempt] = useState<Attempt | null>(null);
   const [item, setItem] = useState<CatalogItem | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -24,34 +29,45 @@ export function CatalogWritingView() {
     const controller = new AbortController();
     setItem(null);
     setError("");
-    try {
-      const ref = JSON.parse(
-        sessionStorage.getItem(`bandup_content_selection:${encodeURIComponent(subject)}`) || "null",
-      );
-      if (!ref || typeof ref.id !== "string" || typeof ref.versionId !== "string") {
-        setError("Choose a published task in Learning Hub before opening the studio.");
+    setLinkedAttempt(null);
+    const linked = appLocation(locationKey);
+    async function load() {
+      if (linked.invalidResource)
+        throw new Error("This saved-work link is invalid. Choose an owned task from Learning Hub.");
+      if (linked.attemptId) {
+        const saved = await getAttempt(linked.attemptId, controller.signal);
+        if ((route === "writing-task1") !== (saved.content.type === "WRITING_TASK_1"))
+          throw new Error("Open the matching task type from your saved work.");
+        if (!controller.signal.aborted) {
+          setLinkedAttempt(saved);
+          setItem(saved.content);
+        }
         return;
       }
-      catalogItem(ref.id, ref.versionId, controller.signal)
-        .then((value) => {
-          if (controller.signal.aborted) return;
-          if ((route === "writing-task1") !== (value.type === "WRITING_TASK_1")) {
-            setError("Choose a matching task type in Learning Hub.");
-            return;
-          }
-          setItem(value);
-        })
-        .catch((reason) => {
-          if (!controller.signal.aborted)
-            setError(
-              reason.message || "This task is unavailable. Your saved attempts are retained.",
+      const ref =
+        linked.contentId && linked.versionId
+          ? { id: linked.contentId, versionId: linked.versionId }
+          : JSON.parse(
+              sessionRecovery.getItem(`bandup_content_selection:${encodeURIComponent(subject)}`) ||
+                "null",
             );
-        });
-    } catch {
-      setError("Choose the task again in Learning Hub.");
+      if (!ref || typeof ref.id !== "string" || typeof ref.versionId !== "string")
+        throw new Error("Choose a published task in Learning Hub before opening the studio.");
+      const value = await catalogItem(ref.id, ref.versionId, controller.signal);
+      if ((route === "writing-task1") !== (value.type === "WRITING_TASK_1"))
+        throw new Error("Choose a matching task type in Learning Hub.");
+      if (!controller.signal.aborted) setItem(value);
     }
+    load().catch((reason) => {
+      if (!controller.signal.aborted)
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "This task is unavailable. Check saved state in Learning Hub.",
+        );
+    });
     return () => controller.abort();
-  }, [subject, route, retry]);
+  }, [subject, route, locationKey, retry]);
   if (!item)
     return (
       <main className="p-xl flex flex-col gap-lg">
@@ -67,15 +83,27 @@ export function CatalogWritingView() {
         ) : null}
       </main>
     );
-  return <PracticeEditor key={item.versionId} item={item} />;
+  return (
+    <PracticeEditor
+      key={`${item.versionId}:${linkedAttempt?.id ?? "catalog"}`}
+      item={item}
+      initialAttempt={linkedAttempt}
+    />
+  );
 }
 interface Buffer {
   text: string;
   revision: number;
 }
-function PracticeEditor({ item }: { item: CatalogItem }) {
+function PracticeEditor({
+  item,
+  initialAttempt,
+}: {
+  item: CatalogItem;
+  initialAttempt: Attempt | null;
+}) {
   const subject = useSessionSubject();
-  const { navigate } = useAppStore();
+  const { navigate, route } = useAppStore();
   const root = `bandup_practice_v1:${encodeURIComponent(subject)}:${item.versionId}`;
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [text, setText] = useState("");
@@ -95,17 +123,12 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
     return `${root}:buffer:${id}`;
   }
   function keepBuffer(id: string, value: string, revision: number) {
-    try {
-      localStorage.setItem(bufferKey(id), JSON.stringify({ text: value, revision }));
-      return true;
-    } catch {
-      return false;
-    }
+    return localRecovery.setItem(bufferKey(id), JSON.stringify({ text: value, revision }));
   }
   function adopt(next: Attempt, retainLocal = false) {
     remote.current = next;
     setAttempt(next);
-    sessionStorage.setItem(lastAttemptKey(subject), next.id);
+    sessionRecovery.setItem(lastAttemptKey(subject), next.id);
     if (!retainLocal) {
       editor.current = next.text;
       setText(next.text);
@@ -118,12 +141,15 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
       setProblem("");
       setConflict(false);
       setStatus("Loading saved attempt…");
-      const list = await listAttempts(item.versionId, controller.signal);
+      const list = initialAttempt ? [] : await listAttempts(item.versionId, controller.signal);
       let saved: Attempt;
-      const assigned = sessionStorage.getItem(
+      const assigned = sessionRecovery.getItem(
         `bandup_assigned_attempt:${encodeURIComponent(subject)}`,
       );
-      if (assigned && list.some((a) => a.id === assigned))
+      if (initialAttempt)
+        saved =
+          reload === 0 ? initialAttempt : await getAttempt(initialAttempt.id, controller.signal);
+      else if (assigned && list.some((a) => a.id === assigned))
         saved = await getAttempt(assigned, controller.signal);
       else if (list.length)
         saved = await getAttempt(
@@ -131,11 +157,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
           controller.signal,
         );
       else {
-        const keys = JSON.parse(localStorage.getItem(`${root}:start`) || "null") || {
-          session: crypto.randomUUID(),
-          attempt: crypto.randomUUID(),
-        };
-        localStorage.setItem(`${root}:start`, JSON.stringify(keys));
+        const keys = startKeys(`${root}:start`);
         const session = await startSession(keys.session, item.track, controller.signal);
         saved = await startAttempt(
           keys.attempt,
@@ -147,7 +169,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
       adopt(saved);
       let buffer: Buffer | null = null;
       try {
-        buffer = JSON.parse(localStorage.getItem(bufferKey(saved.id)) || "null");
+        buffer = JSON.parse(localRecovery.getItem(bufferKey(saved.id)) || "null");
       } catch {
         /* server state remains authoritative */
       }
@@ -205,7 +227,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
           setStatus("Unsaved changes");
         } else {
           try {
-            localStorage.removeItem(bufferKey(next.id));
+            localRecovery.removeItem(bufferKey(next.id));
           } catch {
             /* server receipt is sufficient */
           }
@@ -306,7 +328,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
   function chooseServer() {
     if (!remote.current || !conflictReady) return;
     try {
-      localStorage.removeItem(bufferKey(remote.current.id));
+      localRecovery.removeItem(bufferKey(remote.current.id));
     } catch {}
     adopt(remote.current);
     setConflict(false);
@@ -330,11 +352,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
       if (!current || current.text !== editor.current) return;
       setBusy(true);
       setProblem("");
-      let intent = JSON.parse(localStorage.getItem(`${root}:submit:${current.id}`) || "null");
-      if (!intent || intent.revision !== current.revision) {
-        intent = { key: crypto.randomUUID(), revision: current.revision };
-        localStorage.setItem(`${root}:submit:${current.id}`, JSON.stringify(intent));
-      }
+      const intent = submissionIntent(`${root}:submit:${current.id}`, current.revision);
       const result = await submitAttempt(current.id, intent.key, intent.revision);
       if (!mounted.current) return;
       adopt({
@@ -367,11 +385,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
     setProblem("");
     try {
       const keyName = `${root}:reattempt:${attempt.id}`;
-      const keys = JSON.parse(localStorage.getItem(keyName) || "null") || {
-        session: crypto.randomUUID(),
-        attempt: crypto.randomUUID(),
-      };
-      localStorage.setItem(keyName, JSON.stringify(keys));
+      const keys = startKeys(keyName);
       const session = await startSession(keys.session, item.track);
       const next = await startAttempt(keys.attempt, {
         sessionId: session.id,
@@ -383,6 +397,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
         adopt(next);
         setConflict(false);
         setStatus("Saved on server");
+        navigate(route, { attempt: next.id });
       }
     } catch (reason) {
       setProblem(
@@ -440,6 +455,9 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
             className="min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
           />
           <p role="status">{status}</p>
+          <a className="underline" href={routeHash(route, { attempt: attempt.id })}>
+            Direct link to saved work
+          </a>
           {problem ? <p role="alert">{problem}</p> : null}
           {retainedText ? (
             <details>
@@ -495,7 +513,7 @@ function PracticeEditor({ item }: { item: CatalogItem }) {
         </section>
         <aside className="lg:col-span-3 p-lg bg-surface border-l border-border">
           <h2>Assessment</h2>
-          <button type="button" onClick={() => navigate("assessment")}>
+          <button type="button" onClick={() => navigate("assessment", { attempt: attempt.id })}>
             Open saved assessment
           </button>
           {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (

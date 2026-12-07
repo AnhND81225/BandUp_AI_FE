@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, ApiError, startSessionRequests, stopSessionRequests } from "./api";
+import { api, ApiError, NetworkError, startSessionRequests, stopSessionRequests } from "./api";
 
 test("validation errors retain stable code, field errors, recovery and real HTTP status", async (t) => {
   let calls = 0;
@@ -37,7 +37,14 @@ test("network failure is not converted into a fictional HTTP response or retried
   const mocked = t.mock.method(globalThis, "fetch", async () => {
     throw failure;
   });
-  await assert.rejects(api("/profile/me"), (error) => error === failure);
+  await assert.rejects(
+    api("/profile/me"),
+    (error) =>
+      error instanceof NetworkError &&
+      error.cause === failure &&
+      !(error instanceof ApiError) &&
+      !error.unknownOutcome,
+  );
   assert.equal(mocked.mock.callCount(), 1);
 });
 test("non-JSON server failure keeps status and safe recovery without dumping the body", async (t) => {
@@ -69,4 +76,77 @@ test("session expiry aborts protected requests and a new session gets a fresh co
   await assert.rejects(pending, { name: "AbortError" });
   assert.equal(signal!.aborted, true);
   startSessionRequests();
+});
+
+test("transient GET retries once, retains correlation and respects long Retry-After without replaying mutations", async (t) => {
+  let calls = 0;
+  const ids: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    calls++;
+    ids.push(new Headers(init.headers).get("X-Request-ID")!);
+    return calls === 1
+      ? Response.json({}, { status: 503, headers: { "Retry-After": "0" } })
+      : Response.json({ ok: true });
+  });
+  assert.deepEqual(await api("/profile/me"), { ok: true });
+  assert.equal(calls, 2);
+  assert.equal(ids[0], ids[1]);
+  assert.match(ids[0], /^[0-9a-f-]{36}$/);
+  calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    return Response.json(
+      { detail: "Wait for quota reset." },
+      { status: 429, headers: { "Retry-After": "60" } },
+    );
+  });
+  await assert.rejects(
+    api("/content/items"),
+    (error) => error instanceof ApiError && error.retryAfterSeconds === 60,
+  );
+  assert.equal(calls, 1);
+  calls = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls++;
+    return url.endsWith("/auth/csrf")
+      ? Response.json({ token: "csrf", headerName: "X-CSRF-TOKEN" })
+      : Response.json(
+          { detail: "Saved state must be checked." },
+          { status: 503, headers: { "Retry-After": "0" } },
+        );
+  });
+  await assert.rejects(
+    api("/practice/attempts/owned/submit", { method: "POST", body: "{}" }),
+    (error) => error instanceof ApiError && error.status === 503,
+  );
+  assert.equal(calls, 2);
+});
+test("HTTP error references use safe returned trace/header values without exposing raw non-JSON diagnostics", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response("<secret-internal-body>", {
+        status: 500,
+        headers: { "X-Request-ID": "real-reference-123" },
+      }),
+  );
+  await assert.rejects(
+    api("/profile/me"),
+    (error) =>
+      error instanceof ApiError &&
+      error.message.includes("real-reference-123") &&
+      !error.message.includes("secret-internal-body"),
+  );
+});
+test("a cancelled bounded read backoff makes no second request", async (t) => {
+  let calls = 0;
+  const abort = new AbortController();
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    setTimeout(() => abort.abort(), 10);
+    return Response.json({}, { status: 503 });
+  });
+  await assert.rejects(api("/profile/me", { signal: abort.signal }), { name: "AbortError" });
+  assert.equal(calls, 1);
 });

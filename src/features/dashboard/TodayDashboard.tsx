@@ -1,7 +1,8 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { SafeImage } from "../../components/common/SafeImage";
-import { ASSETS } from "../../data/mockCurriculum";
+import { ASSETS } from "../../data/assets";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import {
@@ -128,7 +129,7 @@ export function TodayDashboard() {
                   <button
                     className="text-primary text-left"
                     onClick={() => {
-                      sessionStorage.setItem(
+                      sessionRecovery.setItem(
                         adaptiveSelectionKey(subject),
                         JSON.stringify({ planId: plan.id, taskId: task.id }),
                       );

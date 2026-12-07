@@ -1,0 +1,2 @@
+
+Latest owner authorization07/12/2026: M8 and FE fixes PR15/17 are merged. Implement M9 on a new m9-operations branch; owner has no VPS/domains, so prepare and rehearse locally. Confirmed owner export/delete with controlled per-service review is approved; no automatic age-based deletion. Preserve design, lazy routes, native auth, five BE service boundaries, existing volumes/migrations and secret-env rules. Keys/live provider checks remain deferred. Stop with paired PR/evidence before merge, deployment or M10. Follow paired BE docs/engineering/M9-TASK.md and M9-OPERATIONS.md.

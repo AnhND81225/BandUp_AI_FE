@@ -1,0 +1,15 @@
+.git
+node_modules
+dist
+coverage
+.env*
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+.secrets
+**/.secrets
+work
+.context
+*.log

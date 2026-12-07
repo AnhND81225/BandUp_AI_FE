@@ -27,9 +27,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
         if (s.authenticated && s.subject) {
           startSessionRequests();
           const intended = recoveryGet("bandup_return_hash", "session");
-          if (intended && appLocation(intended).route === "admin") {
+          if (intended && ["admin", "settings"].includes(appLocation(intended).route)) {
             recoveryRemove("bandup_return_hash", "session");
-            window.location.hash = "#admin";
+            window.location.hash = intended;
           }
           setSubject(s.subject);
           setStatus("ready");

@@ -1,3 +1,4 @@
+import { PrivacyPanel } from "./PrivacyPanel";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -323,6 +324,7 @@ export function SettingsView() {
           </button>
         </aside>
       </section>
+      <PrivacyPanel />
     </AppShell>
   );
 }

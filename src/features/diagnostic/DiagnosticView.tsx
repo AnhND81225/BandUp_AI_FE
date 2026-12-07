@@ -1,3 +1,4 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -31,7 +32,7 @@ export function DiagnosticView() {
   const [outcome, setOutcome] = useState<BankOutcome | null>(null);
   const [writingOutcome, setWritingOutcome] = useState<string | null>(null);
   const [selected, setSelected] = useState(
-    () => sessionStorage.getItem(bankAttemptKey(subject)) || "",
+    () => sessionRecovery.getItem(bankAttemptKey(subject)) || "",
   );
   const [error, setError] = useState("");
   const [message, setMessage] = useState("Loading reviewed blueprints…");
@@ -165,7 +166,7 @@ export function DiagnosticView() {
         ),
         attempt: commandKey(`bank_attempt:${encodeURIComponent(subject)}:${item.versionId}`, token),
       });
-      sessionStorage.setItem(bankAttemptKey(subject), a.id);
+      sessionRecovery.setItem(bankAttemptKey(subject), a.id);
       setSelected(a.id);
       setRefresh((n) => n + 1);
     } catch (e) {
@@ -259,7 +260,7 @@ export function DiagnosticView() {
               value={selected}
               onChange={(e) => {
                 if (dirty && !window.confirm("Discard unsaved edits?")) return;
-                sessionStorage.setItem(bankAttemptKey(subject), e.target.value);
+                sessionRecovery.setItem(bankAttemptKey(subject), e.target.value);
                 setSelected(e.target.value);
               }}
               className="w-full bg-background border border-border rounded p-sm"

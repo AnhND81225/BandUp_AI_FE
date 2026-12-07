@@ -1,3 +1,4 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
 import { api } from "../../services/api";
@@ -19,7 +20,7 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [job, setJob] = useState<AiJob | null>(null);
-  const attemptId = sessionStorage.getItem(lastAttemptKey(subject));
+  const attemptId = sessionRecovery.getItem(lastAttemptKey(subject));
   useEffect(() => {
     setThread(null);
     setSession(null);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAppStore } from "../../store/useAppStore";
+import { usePrototypeStore } from "../../store/usePrototypeStore";
 
 interface VocabEntry {
   word: string;
@@ -33,7 +33,7 @@ const VOCAB_ENTRIES: Record<string, VocabEntry> = {
 };
 
 export function ReadingStudioView() {
-  const { navigate, saveFlashcard } = useAppStore();
+  const { navigate, saveFlashcard } = usePrototypeStore();
 
   const [secondsLeft, setSecondsLeft] = useState(18 * 60 + 40);
   const [activeWord, setActiveWord] = useState<string | null>("mitigate");

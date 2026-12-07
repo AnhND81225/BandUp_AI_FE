@@ -1,6 +1,7 @@
+import { ROUTES } from "../../services/routes";
 import { useAdminAccess } from "../../features/auth/AuthGate";
 import React, { useState } from "react";
-import { ASSETS } from "../../data/mockCurriculum";
+import { ASSETS } from "../../data/assets";
 import { useAppStore } from "../../store/useAppStore";
 import { AppRoute } from "../../types/bandup";
 import { MobileDrawer } from "../common/MobileDrawer";
@@ -88,8 +89,7 @@ export function AppShell({
     e.preventDefault();
     if (route === "diagnostic" || !coachInput.trim() || coachLoading) return;
     const q = coachInput;
-    setCoachInput("");
-    await sendCoachQuestion(coachContext, q);
+    if (await sendCoachQuestion(coachContext, q)) setCoachInput("");
   };
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
@@ -471,23 +471,14 @@ export function AppShell({
 
       {/* Main Workspace */}
       <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
-        {![
-          "knowledge-hub",
-          "settings",
-          "today",
-          "mistake-dna",
-          "my-progress",
-          "diagnostic",
-          "learning-session",
-        ].includes(route) ? (
-          <p role="status" className="border border-border rounded p-md bg-surface-subtle">
-            Preview: this screen still contains demonstration content. Live learning and AI features
-            are not enabled in this foundation release.
+        {ROUTES[route].note ? (
+          <p role="note" className="border border-border rounded p-md bg-surface-subtle">
+            {ROUTES[route].note}
           </p>
         ) : null}
         {onboardingIncomplete ? (
           <p role="status" className="border border-border rounded p-md">
-            Setup incomplete. Your baseline has not been assessed.{" "}
+            Setup incomplete. Complete your preferences to align available learning.{" "}
             <button type="button" onClick={() => navigate("onboarding")}>
               Continue setup
             </button>

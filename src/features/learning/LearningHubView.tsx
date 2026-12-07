@@ -1,3 +1,5 @@
+import { RecentWriting } from "./RecentWriting";
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { catalog, type CatalogItem } from "../../services/content";
@@ -50,22 +52,29 @@ export function LearningHubView() {
   }
   function start(item: CatalogItem) {
     // Keep the selected reference per verified account. The server revalidates publication/rights.
-    sessionStorage.setItem(
+    sessionRecovery.setItem(
       `bandup_content_selection:${encodeURIComponent(subject)}`,
       JSON.stringify({ id: item.id, versionId: item.versionId }),
     );
-    navigate(item.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio");
+    navigate(item.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio", {
+      content: item.id,
+      version: item.versionId,
+    });
   }
   return (
     <AppShell
       coachContext="Learning Hub"
       coachInsightTitle="Reviewed writing catalog"
-      coachInsightBody="Choose an available published task. Personalized recommendations and AI assessment are not connected yet."
+      coachInsightBody="Choose reviewed Writing practice, then save, submit and inspect persisted feedback. Today provides your current server-backed learning plan."
       coachPlaceholder="Ask about a task"
     >
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Learning Hub</h1>
-        <p>Published writing practice · {profile.examTrack}. Scores are not assessed yet.</p>
+        <p>
+          Published writing practice · {profile.examTrack}. Numeric IELTS estimates remain
+          unavailable until calibration.
+        </p>
+        <RecentWriting />
         <div className="flex flex-wrap gap-sm" role="group" aria-label="Task type filters">
           {[
             ["", "All writing"],

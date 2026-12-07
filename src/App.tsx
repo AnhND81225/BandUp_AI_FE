@@ -1,3 +1,5 @@
+import { appLocation } from "./services/routes";
+import { ConnectionStatus } from "./components/common/ConnectionStatus";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ClickEffectLayer } from "./components/common/ClickEffectLayer";
 const AIStudioView = lazy(() =>
@@ -31,10 +33,15 @@ const LearningHubView = lazy(() =>
     default: module.LearningHubView,
   })),
 );
+const legacyPreview = import.meta.env.DEV && import.meta.env.VITE_LEGACY_PREVIEW === "true";
 const ListeningStudioView = lazy(() =>
-  import("./features/listening/ListeningStudioView").then((module) => ({
-    default: module.ListeningStudioView,
-  })),
+  legacyPreview
+    ? import("./features/listening/ListeningStudioView").then((module) => ({
+        default: module.ListeningStudioView,
+      }))
+    : import("./features/learning/UnavailableFeature").then((module) => ({
+        default: () => <module.UnavailableFeature feature="Listening" />,
+      })),
 );
 const MistakeDNAView = lazy(() =>
   import("./features/mistakes/MistakeDNAView").then((module) => ({
@@ -47,9 +54,13 @@ const OnboardingView = lazy(() =>
   })),
 );
 const ReadingStudioView = lazy(() =>
-  import("./features/reading/ReadingStudioView").then((module) => ({
-    default: module.ReadingStudioView,
-  })),
+  legacyPreview
+    ? import("./features/reading/ReadingStudioView").then((module) => ({
+        default: module.ReadingStudioView,
+      }))
+    : import("./features/learning/UnavailableFeature").then((module) => ({
+        default: () => <module.UnavailableFeature feature="Reading" />,
+      })),
 );
 const LearningSessionView = lazy(() =>
   import("./features/session/LearningSessionView").then((module) => ({
@@ -142,9 +153,11 @@ function BandUpRouter() {
 }
 
 function AuthenticatedApp() {
-  const [adminRoute, setAdminRoute] = useState(() => /^#\/?admin$/.test(window.location.hash));
+  const [adminRoute, setAdminRoute] = useState(
+    () => appLocation(window.location.hash).route === "admin",
+  );
   useEffect(() => {
-    const update = () => setAdminRoute(/^#\/?admin$/.test(window.location.hash));
+    const update = () => setAdminRoute(appLocation(window.location.hash).route === "admin");
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
@@ -173,6 +186,7 @@ function AuthenticatedApp() {
 export default function App() {
   return (
     <AuthGate>
+      <ConnectionStatus />
       <AuthenticatedApp />
     </AuthGate>
   );

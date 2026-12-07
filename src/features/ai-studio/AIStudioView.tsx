@@ -6,7 +6,7 @@ import { AppRoute } from "../../types/bandup";
 const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: "shadowing" }> = {
   "Writing Coach": {
     route: "writing-studio",
-    subtitle: "Resume your Task 2 urban transport essay or pick a fresh prompt.",
+    subtitle: "Resume an owned saved draft or choose a published Writing task.",
   },
   "Speaking Examiner": {
     route: "speaking-studio",
@@ -14,16 +14,16 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
   },
   "AI Roleplay": {
     route: "speaking-studio",
-    subtitle: "Practice spontaneous university seminars and workplace dialogues.",
+    subtitle: "Roleplay scenarios are unavailable until the approved M10 expansion.",
   },
   "Shadowing Studio": {
     route: "listening-studio",
-    subtitle: "Mirror native rhythm, sentence stress, and /ɪ/ vs /iː/ vowel contrasts.",
+    subtitle: "Audio and shadowing are unavailable until the approved M10 expansion.",
     mode: "shadowing",
   },
   "Brainstorm Assistant": {
     route: "writing-studio",
-    subtitle: "Generate structured Task 2 arguments and counterpoints in 3 minutes.",
+    subtitle: "Use your owned guided Writing task for source-backed concepts and hints.",
   },
 };
 
@@ -38,6 +38,7 @@ export function AIStudioView() {
   } = useAppStore();
 
   const launchStudio = (studioName: string) => {
+    if (["AI Roleplay", "Shadowing Studio"].includes(studioName)) return;
     setSelectedAIStudio(studioName);
     const cfg = STUDIO_ROUTES[studioName];
     if (cfg?.mode === "shadowing") {
@@ -52,7 +53,7 @@ export function AIStudioView() {
     <AppShell
       coachContext="AI Studio"
       coachInsightTitle="Where should you start?"
-      coachInsightBody="If you have 15 minutes, open Writing Coach to revise your paragraph transitions. Short on energy? Try a 5-minute Shadowing Studio vowel drill."
+      coachInsightBody="Choose a published task for grounded Writing support. Saved guided text conversations are available; audio and roleplay remain unavailable."
       coachPlaceholder="e.g., How does Shadowing work?"
       coachInputLabel="Ask about a studio"
     >
@@ -239,7 +240,8 @@ export function AIStudioView() {
             <span className="font-label text-label-sm text-on-surface-secondary">5-min drills</span>
             <button
               type="button"
-              onClick={() => launchStudio("Shadowing Studio")}
+              disabled
+              aria-describedby="studio-availability"
               className="px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
               Start Drill
@@ -284,6 +286,9 @@ export function AIStudioView() {
         </article>
       </section>
 
+      <p id="studio-availability" role="note">
+        Roleplay and audio shadowing are unavailable. They are planned for M10.
+      </p>
       {/* Selected Studio Quick-Launch Banner */}
       <section className="bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
         <div className="flex items-center gap-md">
@@ -303,6 +308,7 @@ export function AIStudioView() {
         </div>
         <button
           type="button"
+          disabled={["AI Roleplay", "Shadowing Studio"].includes(selectedAIStudio)}
           onClick={() => launchStudio(selectedAIStudio)}
           className="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
         >

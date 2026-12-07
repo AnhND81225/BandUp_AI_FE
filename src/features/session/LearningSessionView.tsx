@@ -1,3 +1,4 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AssessmentFeedbackView } from "../assessment/AssessmentFeedbackView";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -21,7 +22,7 @@ export function LearningSessionView() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const raw = sessionStorage.getItem(adaptiveSelectionKey(subject));
+  const raw = sessionRecovery.getItem(adaptiveSelectionKey(subject));
   useEffect(() => {
     const c = new AbortController();
     if (!raw) return;
@@ -49,17 +50,22 @@ export function LearningSessionView() {
   }, [subject, raw, refresh]);
   function open(p: Plan, t: Task) {
     if (!t.attemptId) return;
-    sessionStorage.setItem(lastAttemptKey(subject), t.attemptId);
+    sessionRecovery.setItem(lastAttemptKey(subject), t.attemptId);
     if (["DIAGNOSTIC", "TRANSFER"].includes(t.content.type)) {
-      sessionStorage.setItem(bankAttemptKey(subject), t.attemptId);
+      sessionRecovery.setItem(bankAttemptKey(subject), t.attemptId);
       navigate("diagnostic");
     } else {
-      sessionStorage.setItem(
+      sessionRecovery.setItem(
         `bandup_content_selection:${encodeURIComponent(subject)}`,
         JSON.stringify({ id: t.content.id, versionId: t.content.versionId }),
       );
-      sessionStorage.setItem(`bandup_assigned_attempt:${encodeURIComponent(subject)}`, t.attemptId);
-      navigate(t.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio");
+      sessionRecovery.setItem(
+        `bandup_assigned_attempt:${encodeURIComponent(subject)}`,
+        t.attemptId,
+      );
+      navigate(t.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio", {
+        attempt: t.attemptId,
+      });
     }
   }
   async function act(action: "start" | "complete" | "skip") {

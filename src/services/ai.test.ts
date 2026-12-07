@@ -1,3 +1,4 @@
+import { NetworkError } from "./api";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { commandKey, lastAttemptKey, sendMessage, waitForJob } from "./ai";
@@ -38,7 +39,11 @@ test("unknown send outcome does not trigger another mutation and command intent 
     writes++;
     throw new TypeError("Network interrupted");
   });
-  await assert.rejects(sendMessage("owned-thread", body, first), { name: "TypeError" });
+  await assert.rejects(
+    sendMessage("owned-thread", body, first),
+    (error) =>
+      error instanceof NetworkError && error.unknownOutcome && error.cause instanceof TypeError,
+  );
   assert.equal(writes, 1);
 });
 test("failed/refused AI jobs stay failed; reading status never invokes a provider mutation", async (t) => {

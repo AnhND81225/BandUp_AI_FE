@@ -37,3 +37,35 @@ test("Session start never sends owner or fabricates assessment", async (t) => {
   });
   assert.deepEqual(await startSession("fixed-key", "Academic"), { id: "session" });
 });
+
+test("recent writing stays owner-derived and never accepts an owner query parameter", async (t) => {
+  const { recentWriting } = await import("./practice");
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert.equal(url, "/api/v1/practice/attempts?writingOnly=true&limit=10");
+    return Response.json([]);
+  });
+  assert.deepEqual(await recentWriting(), []);
+});
+test("corrupt intent hints are repaired and valid unknown-outcome keys are reused", async (t) => {
+  const { startKeys, submissionIntent } = await import("./practice");
+  const saved = new Map<string, string>();
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    },
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, "localStorage", old);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  });
+  saved.set("owner:start", "broken JSON");
+  const first = startKeys("owner:start");
+  assert.deepEqual(startKeys("owner:start"), first);
+  saved.set("owner:submit", '{"key":"invalid","revision":1}');
+  const intent = submissionIntent("owner:submit", 1);
+  assert.deepEqual(submissionIntent("owner:submit", 1), intent);
+  assert.notEqual(submissionIntent("owner:submit", 2).key, intent.key);
+});

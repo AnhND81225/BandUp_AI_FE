@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { MISTAKE_DNA_ITEMS } from "../../data/mockCurriculum";
-import { useAppStore } from "../../store/useAppStore";
+import { usePrototypeStore } from "../../store/usePrototypeStore";
 
 type KnowledgeTab = "srs" | "connections" | "saved";
 
@@ -88,7 +88,7 @@ const WORD_WEB_ITEMS = [
 
 export function KnowledgeHubView() {
   const { flashcards, saveFlashcard, navigate, coachOpen, setCoachOpen, setListeningStartMode } =
-    useAppStore();
+    usePrototypeStore();
 
   const [activeTab, setActiveTab] = useState<KnowledgeTab>("srs");
   const [cardIndex, setCardIndex] = useState(0);

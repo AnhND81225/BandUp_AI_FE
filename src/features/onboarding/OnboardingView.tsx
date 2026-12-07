@@ -561,8 +561,8 @@ export function OnboardingView() {
             <div className="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
               <span className="font-label text-label-md text-on-surface">Next up after setup</span>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Diagnostic assessment is a preview until the practice milestone. Your baseline has
-                not been assessed.
+                Diagnostic practice measures only supported, reviewed sub-skills. An overall IELTS
+                baseline has not been assessed.
               </p>
             </div>
           </aside>

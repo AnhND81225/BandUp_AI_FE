@@ -1,3 +1,4 @@
+import { recoveryGet, recoverySet } from "./recoveryStorage";
 import { api } from "./api";
 import type { Feedback } from "./assessment";
 export interface AiJob {
@@ -28,15 +29,22 @@ export const listThreads = (attemptId: string, signal?: AbortSignal) =>
   );
 export const getThread = (id: string, signal?: AbortSignal) =>
   api<Thread>(`/ai/coach/threads/${encodeURIComponent(id)}`, { signal });
-export const createThread = (attemptId: string, kind: Thread["kind"], key: string) =>
+export const createThread = (
+  attemptId: string,
+  kind: Thread["kind"],
+  key: string,
+  signal?: AbortSignal,
+) =>
   api<{ id: string }>("/ai/coach/threads", {
     method: "POST",
+    signal,
     headers: { "Idempotency-Key": key },
     body: JSON.stringify({ attemptId, kind }),
   });
-export const sendMessage = (id: string, text: string, key: string) =>
+export const sendMessage = (id: string, text: string, key: string, signal?: AbortSignal) =>
   api<AiJob>(`/ai/coach/threads/${encodeURIComponent(id)}/messages`, {
     method: "POST",
+    signal,
     headers: { "Idempotency-Key": key },
     body: JSON.stringify({ text }),
   });
@@ -45,25 +53,26 @@ export const getAiJob = (id: string, signal?: AbortSignal) =>
 export const lastAttemptKey = (subject: string) =>
   `bandup_last_attempt:${encodeURIComponent(subject)}`;
 export function commandKey(storageKey: string, body: string) {
-  const raw = localStorage.getItem(storageKey);
+  const raw = recoveryGet(storageKey);
   let saved: { body: string; key: string } | null = null;
   try {
     saved = raw ? JSON.parse(raw) : null;
   } catch {}
   if (!saved || saved.body !== body) {
     saved = { body, key: crypto.randomUUID() };
-    localStorage.setItem(storageKey, JSON.stringify(saved));
+    recoverySet(storageKey, JSON.stringify(saved));
   }
   return saved.key;
 }
-export async function ownCoach(subject: string, attemptId: string) {
-  const existing = (await listThreads(attemptId)).find((t) => t.kind === "COACH");
+export async function ownCoach(subject: string, attemptId: string, signal?: AbortSignal) {
+  const existing = (await listThreads(attemptId, signal)).find((t) => t.kind === "COACH");
   if (existing) return existing.id;
   return (
     await createThread(
       attemptId,
       "COACH",
       commandKey(`bandup_coach_start:${encodeURIComponent(subject)}:${attemptId}`, attemptId),
+      signal,
     )
   ).id;
 }

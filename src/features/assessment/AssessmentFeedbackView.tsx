@@ -1,3 +1,5 @@
+import { appLocation } from "../../services/routes";
+import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -16,16 +18,24 @@ import { commandKey, lastAttemptKey, type AiJob } from "../../services/ai";
 
 export function AssessmentFeedbackView() {
   const subject = useSessionSubject();
-  const { navigate } = useAppStore();
+  const { navigate, locationKey } = useAppStore();
+  const linked = appLocation(locationKey);
   const [rows, setRows] = useState<Assessment[]>([]);
   const [value, setValue] = useState<Assessment | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("Loading saved assessment…");
   const [refresh, setRefresh] = useState(0);
-  const [selected, setSelected] = useState(
-    () => sessionStorage.getItem(lastAttemptKey(subject)) || "",
+  const [selected, setSelected] = useState(() =>
+    linked.attemptId
+      ? `${linked.attemptId}${linked.evaluationId ? ":" + linked.evaluationId : ""}`
+      : sessionRecovery.getItem(lastAttemptKey(subject)) || "",
   );
+  useEffect(() => {
+    const next = appLocation(locationKey);
+    if (next.attemptId)
+      setSelected(`${next.attemptId}${next.evaluationId ? ":" + next.evaluationId : ""}`);
+  }, [locationKey]);
   useEffect(() => {
     const controller = new AbortController();
     assessmentHistory(controller.signal)
@@ -43,6 +53,10 @@ export function AssessmentFeedbackView() {
     setAttempt(null);
     setError("");
     async function load() {
+      if (linked.invalidResource) {
+        setError("This saved assessment link is invalid. Choose owned work from history.");
+        return;
+      }
       if (!selected) {
         setMessage("Submit a published writing task to view persisted feedback.");
         return;
@@ -60,9 +74,9 @@ export function AssessmentFeedbackView() {
           ? await getAssessment(evaluationId, controller.signal)
           : await byAttempt(attemptId, controller.signal);
         if (controller.signal.aborted) return;
-        if (result.submittedRevision !== saved.revision)
+        if (result.attemptId !== saved.id || result.submittedRevision !== saved.revision)
           throw new Error(
-            "This assessment refers to another submitted revision. Keep the server submission unchanged.",
+            "This assessment refers to another attempt or submitted revision. Keep the server submission unchanged.",
           );
         setValue(result);
         setMessage(
@@ -90,7 +104,7 @@ export function AssessmentFeedbackView() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [selected, refresh, subject]);
+  }, [selected, refresh, subject, locationKey]);
   async function retry() {
     if (!value) return;
     try {
@@ -117,7 +131,16 @@ export function AssessmentFeedbackView() {
   return (
     <div className="min-h-screen bg-background text-on-surface">
       <header className="sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
-        <button onClick={() => navigate("writing-studio")}>Back to Writing Studio</button>
+        <button
+          onClick={() =>
+            navigate(
+              attempt?.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
+              attempt ? { attempt: attempt.id } : {},
+            )
+          }
+        >
+          Back to Writing Studio
+        </button>
         <h1 className="font-headline text-title-lg">Assessment &amp; Feedback</h1>
         <button onClick={() => setRefresh((n) => n + 1)}>Refresh saved status</button>
       </header>
@@ -129,7 +152,10 @@ export function AssessmentFeedbackView() {
             value={selected}
             onChange={(e) => {
               setSelected(e.target.value);
-              sessionStorage.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
+              sessionRecovery.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
+              const [attempt, evaluation] = e.target.value.split(":");
+              if (attempt)
+                navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
             }}
             className="border border-border bg-surface p-sm rounded w-full"
           >
@@ -274,7 +300,7 @@ function FindingCard({
   const buffer = `bandup_correction_buffer:${encodeURIComponent(subject)}:${assessment.id}:${finding.id}`;
   useEffect(() => {
     const abort = new AbortController();
-    const local = localStorage.getItem(buffer);
+    const local = localRecovery.getItem(buffer);
     if (local !== null) setRevision(local);
     api<{ id: string; findingId: string; assessmentId: string; revision: string; state: string }[]>(
       `/practice/sessions/${attempt.sessionId}/steps`,
@@ -356,7 +382,7 @@ function FindingCard({
         onChange={(e) => {
           setRevision(e.target.value);
           try {
-            localStorage.setItem(buffer, e.target.value);
+            localRecovery.setItem(buffer, e.target.value);
           } catch {
             setError(
               "Device backup unavailable. Keep a copy until the server accepts your correction.",

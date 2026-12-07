@@ -1,3 +1,4 @@
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -142,11 +143,11 @@ export function MistakeDNAView() {
                       <button
                         className="text-primary text-left"
                         onClick={() => {
-                          sessionStorage.setItem(
-                            lastAttemptKey(subject),
-                            `${e.attemptId}:${e.evaluationId}`,
-                          );
-                          navigate("assessment");
+                          sessionRecovery.setItem(lastAttemptKey(subject), e.attemptId);
+                          navigate("assessment", {
+                            attempt: e.attemptId,
+                            evaluation: e.evaluationId,
+                          });
                         }}
                       >
                         Open assessment and correction

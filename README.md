@@ -39,3 +39,9 @@ npm audit --omit=dev
 ```
 
 FE không lưu token trong localStorage. Cấu hình và API key do chủ dự án cung cấp qua runtime/secret khi tích hợp cuối; agent không đọc hoặc sửa env bí mật. Corpus có quyền sử dụng, đánh giá độc lập và calibration vẫn là điều kiện riêng trước pilot thật. Dừng ở M8 để chủ dự án duyệt trước merge/deploy/M9.
+
+## M9 operations and privacy
+
+Settings → Your account data supports confirmed export/delete requests and fresh identity verification. Exports download only after a verified final completion manifest; partial streams cannot produce success. Deletion queues controlled review, with retained-copy status shown honestly and no automatic deletion by age. Admin uses real incident and privacy grants from the server.
+
+`docker build -t bandup/frontend:m9-local .` produces a nonroot Nginx static image. Use the paired BE `infra/compose.frontend.yaml` behind its trusted TLS template; runtime secrets remain in BE/IdP, never FE build arguments or Vite variables. The image denies private/metrics/dotfile routes and uses same-origin bounded proxying without unsafe retries. Manual image publication requires review; no deployment runs automatically. See paired BE `docs/engineering/M9-OPERATIONS.md` for the isolated local check and release gates.

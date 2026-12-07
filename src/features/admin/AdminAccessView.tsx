@@ -1,3 +1,4 @@
+import { OperationsPanel } from "./OperationsPanel";
 import { AiOperationsView } from "./AiOperationsView";
 import { ContentAdminView } from "./ContentAdminView";
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ export function AdminAccessView() {
     "AI Jobs",
     "Quotas",
     "Errors & Incidents",
+    "Privacy Requests",
     "Permissions & RBAC",
     "Content",
   ];
@@ -96,7 +98,9 @@ export function AdminAccessView() {
             ) : ["Overview", "AI Jobs", "Quotas"].includes(tab) ? (
               <AiOperationsView tab={tab} permissions={snapshot.permissions} />
             ) : tab === "Errors & Incidents" ? (
-              <p role="status">Incident management is not available yet.</p>
+              <OperationsPanel permissions={snapshot.permissions} />
+            ) : tab === "Privacy Requests" ? (
+              <OperationsPanel privacy permissions={snapshot.permissions} />
             ) : null}
           </>
         )}

@@ -19,3 +19,9 @@ jobs:
       - run: npm run test:api
       - run: npm run test:legacy
       - run: npm audit --audit-level=critical
+      - uses: aquasecurity/trivy-action@0.35.0
+        with: {scan-type: fs, scanners: secret, exit-code: '1', trivyignores: ''}
+      - run: docker build -t bandup-fe-check .
+      - run: python3 ops/check-container.py bandup-fe-check
+      - uses: aquasecurity/trivy-action@0.35.0
+        with: {image-ref: bandup-fe-check, scanners: vuln, severity: CRITICAL, exit-code: '1', trivyignores: ''}

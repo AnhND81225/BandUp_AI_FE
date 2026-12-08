@@ -49,7 +49,7 @@ export function RecordedSpeaking() {
   const latestDirty = useRef(false);
   const confirmIntent = useRef<{ body: string; key: string } | null>(null);
   const [micStarting, setMicStarting] = useState(false);
-  const style = "border border-border rounded p-md bg-background";
+  const style = "border border-border rounded p-md bg-background min-w-0 max-w-full";
   useEffect(() => {
     life.current = new AbortController();
     const signal = life.current.signal;
@@ -337,7 +337,7 @@ export function RecordedSpeaking() {
   }
   return (
     <section
-      className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
+      className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
       aria-label="Recorded speaking practice"
     >
       <h2 className="font-headline text-title-lg">Recorded speaking practice</h2>
@@ -451,7 +451,12 @@ export function RecordedSpeaking() {
               )}
               {preview && (
                 <>
-                  <audio controls src={preview} aria-label="Unsaved recording preview" />
+                  <audio
+                    className="w-full min-w-0"
+                    controls
+                    src={preview}
+                    aria-label="Unsaved recording preview"
+                  />
                   <button onClick={() => void action(save)} disabled={busy || !consent}>
                     Save recording privately
                   </button>
@@ -477,7 +482,12 @@ export function RecordedSpeaking() {
                 {media.duration_seconds ? ` · ${Number(media.duration_seconds).toFixed(1)}s` : ""}
               </p>
               {media.playbackUrl && (
-                <audio controls src={media.playbackUrl} aria-label="Saved private recording" />
+                <audio
+                  className="w-full min-w-0"
+                  controls
+                  src={media.playbackUrl}
+                  aria-label="Saved private recording"
+                />
               )}
               {["CREATED", "UPLOADED"].includes(media.state) && (
                 <button

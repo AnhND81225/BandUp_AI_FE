@@ -130,7 +130,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     read = ["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
   const headers = new Headers(init.headers);
   headers.set("X-Request-ID", requestId);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const recovery = read
     ? "Unable to load the requested data. Check your connection and retry the read."
     : "Unable to confirm this change. Check its current state before retrying.";

@@ -13,13 +13,13 @@ export const ROUTES: Record<
   "learning-hub": { status: "LIVE" },
   "ai-studio": {
     status: "PARTIAL",
-    note: "Saved guided writing/text conversations. Audio, roleplay and shadowing are unavailable.",
+    note: "Saved guided writing/text conversations and recorded Speaking. Roleplay and shadowing remain unavailable.",
   },
   "writing-studio": { status: "LIVE" },
   "writing-task1": { status: "LIVE" },
   "speaking-studio": {
     status: "PARTIAL",
-    note: "Text practice only. Microphone, transcription and pronunciation assessment are unavailable.",
+    note: "Private recorded turns, transcript review and grounded language feedback. No pronunciation score or calibrated IELTS band.",
   },
   "reading-studio": {
     status: "UNAVAILABLE",

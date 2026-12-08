@@ -25,6 +25,9 @@ interface Policy {
 }
 interface Summary {
   requests: number;
+  audioRequests: number;
+  audioSeconds: number | null;
+  unknownAudioRequests: number;
   inputTokens: number;
   outputTokens: number;
   unknownUsageRequests: number;
@@ -154,6 +157,13 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
                 <dt>Input / output tokens</dt>
                 <dd>
                   {summary.inputTokens} / {summary.outputTokens}
+                </dd>
+              </div>
+              <div>
+                <dt>Audio usage (seconds)</dt>
+                <dd>
+                  {summary.audioSeconds ?? "No reported seconds"} · {summary.audioRequests ?? 0}{" "}
+                  calls · {summary.unknownAudioRequests ?? 0} with unknown duration
                 </dd>
               </div>
               <div>

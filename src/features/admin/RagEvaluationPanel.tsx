@@ -53,7 +53,7 @@ function ReviewAction({
           maxLength={2000}
           value={evidence}
           onChange={(event) => setEvidence(event.target.value)}
-          className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+          className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
         />
       </label>
       {report ? (
@@ -68,7 +68,7 @@ function ReviewAction({
               step="any"
               value={groundedness}
               onChange={(event) => setGroundedness(event.target.value)}
-              className="block max-w-full border border-border rounded p-sm"
+              className="ui-control block max-w-full border border-border rounded p-sm"
             />
           </label>
           <label>
@@ -81,7 +81,7 @@ function ReviewAction({
               step="any"
               value={citations}
               onChange={(event) => setCitations(event.target.value)}
-              className="block max-w-full border border-border rounded p-sm"
+              className="ui-control block max-w-full border border-border rounded p-sm"
             />
           </label>
         </div>
@@ -91,13 +91,13 @@ function ReviewAction({
         <select
           value={String(approved)}
           onChange={(event) => setApproved(event.target.value === "true")}
-          className="block max-w-full border border-border rounded p-sm"
+          className="ui-control block max-w-full border border-border rounded p-sm"
         >
           <option value="true">Approve recorded evidence</option>
           <option value="false">Reject</option>
         </select>
       </label>
-      <button disabled={busy} className="self-start underline">
+      <button disabled={busy} className="ui-button self-start underline">
         Submit assigned review
       </button>
       {message ? <p role="alert">{message}</p> : null}
@@ -189,7 +189,7 @@ export function RagEvaluationPanel({
                 maxLength={1000}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+                className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
               />
             </label>
             <div className="grid sm:grid-cols-2 gap-md">
@@ -209,7 +209,7 @@ export function RagEvaluationPanel({
                     maxLength={label.startsWith("Gold") ? 760 : 255}
                     value={value}
                     onChange={(event) => setter(event.target.value)}
-                    className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+                    className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
                   />
                 </label>
               ))}
@@ -218,7 +218,7 @@ export function RagEvaluationPanel({
                 <select
                   value={track}
                   onChange={(event) => setTrack(event.target.value)}
-                  className="block max-w-full border border-border rounded p-sm"
+                  className="ui-control block max-w-full border border-border rounded p-sm"
                 >
                   <option>Academic</option>
                   <option>General Training</option>
@@ -229,7 +229,7 @@ export function RagEvaluationPanel({
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  className="block max-w-full border border-border rounded p-sm"
+                  className="ui-control block max-w-full border border-border rounded p-sm"
                 >
                   {[
                     "ANSWERABLE",
@@ -244,7 +244,7 @@ export function RagEvaluationPanel({
                 </select>
               </label>
             </div>
-            <button disabled={busy} className="self-start underline">
+            <button disabled={busy} className="ui-button self-start underline">
               Create pending case
             </button>
           </form>
@@ -252,7 +252,7 @@ export function RagEvaluationPanel({
       ) : null}
       <div className="flex flex-col gap-md">
         {cases.map((item) => (
-          <details key={item.id} className="border border-border rounded p-md">
+          <details key={item.id} className="ui-panel border border-border rounded p-md">
             <summary>
               {item.category} · {item.skill_id} · {item.state} · {item.query_text}
             </summary>
@@ -288,7 +288,7 @@ export function RagEvaluationPanel({
       </div>
       {canPublish ? (
         <form
-          className="border border-border rounded p-md flex flex-col gap-sm"
+          className="ui-panel border border-border rounded p-md flex flex-col gap-sm"
           onSubmit={(event) => {
             event.preventDefault();
             send("/rag/reports", {
@@ -307,7 +307,7 @@ export function RagEvaluationPanel({
               value={reviewer}
               maxLength={255}
               onChange={(event) => setReviewer(event.target.value)}
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
             />
           </label>
           <label>
@@ -316,16 +316,19 @@ export function RagEvaluationPanel({
               value={target}
               maxLength={36}
               onChange={(event) => setTarget(event.target.value)}
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
             />
           </label>
-          <button disabled={busy || selected.length === 0} className="self-start underline">
+          <button
+            disabled={busy || selected.length === 0}
+            className="ui-button self-start underline"
+          >
             Queue metered evaluation
           </button>
         </form>
       ) : null}
       {reports.map((report) => (
-        <details key={report.id} className="border border-border rounded p-md">
+        <details key={report.id} className="ui-panel border border-border rounded p-md">
           <summary>
             Report {report.id} · {report.state} · {report.provider_mode || "Pending"}
           </summary>
@@ -388,19 +391,19 @@ export function RagEvaluationPanel({
                     onChange={(event) =>
                       setThresholds({ ...thresholds, [key]: event.target.value })
                     }
-                    className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+                    className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
                   />
                 </label>
               ))}
             </div>
-            <button disabled={busy} className="self-start underline">
+            <button disabled={busy} className="ui-button self-start underline">
               Propose policy for independent review
             </button>
           </form>
         </details>
       ) : null}
       {gates.map((gate) => (
-        <details key={gate.id} className="border border-border rounded p-md">
+        <details key={gate.id} className="ui-panel border border-border rounded p-md">
           <summary>
             Threshold policy {gate.id} · {gate.state}
           </summary>

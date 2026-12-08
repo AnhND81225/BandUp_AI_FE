@@ -14,7 +14,7 @@ export class RouteBoundary extends Component<{ children: ReactNode }, { failed: 
         <main className="p-xl flex flex-col gap-lg">
           <h1>Page unavailable</h1>
           <p role="alert">The page could not load. Check your connection and reload this page.</p>
-          <button type="button" onClick={() => window.location.reload()}>
+          <button className="ui-button" type="button" onClick={() => window.location.reload()}>
             Reload page
           </button>
           <a href="#today">Return to workspace</a>

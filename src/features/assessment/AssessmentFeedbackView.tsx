@@ -130,8 +130,9 @@ export function AssessmentFeedbackView() {
       : null;
   return (
     <div className="min-h-screen bg-background text-on-surface">
-      <header className="sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
+      <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
         <button
+          className="ui-button"
           onClick={() =>
             navigate(
               attempt?.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
@@ -142,9 +143,11 @@ export function AssessmentFeedbackView() {
           Back to Writing Studio
         </button>
         <h1 className="font-headline text-title-lg">Assessment &amp; Feedback</h1>
-        <button onClick={() => setRefresh((n) => n + 1)}>Refresh saved status</button>
+        <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+          Refresh saved status
+        </button>
       </header>
-      <main className="max-w-6xl mx-auto p-lg md:p-2xl flex flex-col gap-xl">
+      <main className="ui-workspace max-w-6xl mx-auto p-lg md:p-2xl flex flex-col gap-xl">
         <label>
           Assessment history
           <select
@@ -157,7 +160,7 @@ export function AssessmentFeedbackView() {
               if (attempt)
                 navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
             }}
-            className="border border-border bg-surface p-sm rounded w-full"
+            className="ui-control border border-border bg-surface p-sm rounded w-full"
           >
             <option value="">Choose submitted work</option>
             {rows.map((row) => (
@@ -171,7 +174,9 @@ export function AssessmentFeedbackView() {
         {value?.rubricVersion === "exact-choice-v1" ? (
           <p>
             Objective results are available in Diagnostic &amp; Transfer.{" "}
-            <button onClick={() => navigate("diagnostic")}>Open diagnostic</button>
+            <button className="ui-button" onClick={() => navigate("diagnostic")}>
+              Open diagnostic
+            </button>
           </p>
         ) : null}
         {value?.status === "COMPLETED" ? (
@@ -190,18 +195,20 @@ export function AssessmentFeedbackView() {
           </p>
         ) : null}
         {value?.errorCode ? (
-          <section className="bg-surface border border-border rounded-lg p-lg">
+          <section className="ui-surface bg-surface border border-border rounded-lg p-lg">
             <h2>Assessment needs attention</h2>
             <p>
               {value.errorCode}. Your submitted work remains saved. Check quota, reviewed content or
               service availability before retrying.
             </p>
-            <button onClick={retry}>Request assessment retry</button>
+            <button className="ui-button" onClick={retry}>
+              Request assessment retry
+            </button>
           </section>
         ) : null}
         {feedback && attempt && value ? (
           <>
-            <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+            <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
               <h2 className="font-headline text-headline-md">
                 {feedback.scoreEstimate === null
                   ? "Feedback available · score calibration pending"
@@ -214,7 +221,10 @@ export function AssessmentFeedbackView() {
               <p>{feedback.uncertainty}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
                 {feedback.criteria.map((c) => (
-                  <article key={c.criterion} className="border border-border rounded-md p-md">
+                  <article
+                    key={c.criterion}
+                    className="ui-panel border border-border rounded-md p-md"
+                  >
                     <h3>{c.criterion.replaceAll("_", " ")}</h3>
                     <p>{c.score === null ? "No calibrated score" : c.score}</p>
                     <p>{c.why}</p>
@@ -224,7 +234,7 @@ export function AssessmentFeedbackView() {
               </div>
             </section>
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
-              <article className="lg:col-span-7 bg-surface border border-border rounded-lg p-xl">
+              <article className="ui-surface lg:col-span-7 bg-surface border border-border rounded-lg p-xl">
                 <h2 className="font-title text-title-lg">Submitted evidence</h2>
                 <p className="whitespace-pre-wrap leading-relaxed">
                   {evidenceSegments(attempt.text, feedback.findings).map((part, i) =>
@@ -254,7 +264,7 @@ export function AssessmentFeedbackView() {
                 <p>{feedback.nextAction}</p>
               </aside>
             </section>
-            <section className="bg-surface border border-border rounded-lg p-xl">
+            <section className="ui-surface bg-surface border border-border rounded-lg p-xl">
               <h2>Sources</h2>
               {feedback.citations.map((c) => (
                 <article key={c.chunkId} className="py-md">
@@ -362,7 +372,7 @@ function FindingCard({
     }
   }
   return (
-    <section className="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+    <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
       <h3>{finding.category}</h3>
       <blockquote>{finding.quote}</blockquote>
       <p>{finding.explanation}</p>
@@ -389,15 +399,17 @@ function FindingCard({
             );
           }
         }}
-        className="border border-border rounded bg-background p-md"
+        className="ui-control border border-border rounded bg-background p-md"
       />
-      <button disabled={busy || !revision.trim()} onClick={submit}>
+      <button className="ui-button" disabled={busy || !revision.trim()} onClick={submit}>
         Check my correction
       </button>
       {check ? (
         <>
           <p role="status">Correction {check.state.toLowerCase()} · assisted practice</p>
-          <button onClick={refresh}>Check correction status</button>
+          <button className="ui-button" onClick={refresh}>
+            Check correction status
+          </button>
           {check.job?.result ? (
             <p>
               {check.job.result.passed

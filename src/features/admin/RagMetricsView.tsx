@@ -81,7 +81,11 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
     <section className="border-t border-border pt-lg flex flex-col gap-md">
       <div className="flex justify-between">
         <h3 className="font-title text-title-lg">RAG quality metrics</h3>
-        <button disabled={busy} className="underline" onClick={() => setAttempt((n) => n + 1)}>
+        <button
+          disabled={busy}
+          className="ui-button underline"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
           Refresh RAG metrics
         </button>
       </div>
@@ -122,14 +126,18 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
               maxLength={2000}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
             />
           </label>
           {jobs.map((job) => (
             <p key={job.id} className="break-words">
               {job.id} · {job.state} · {job.error_code}
               {["FAILED", "CANCELLED"].includes(job.state) && job.attempts < 3 ? (
-                <button disabled={busy} className="ml-md underline" onClick={() => retry(job)}>
+                <button
+                  disabled={busy}
+                  className="ui-button ml-md underline"
+                  onClick={() => retry(job)}
+                >
                   Retry ingestion
                 </button>
               ) : null}

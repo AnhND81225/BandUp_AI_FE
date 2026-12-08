@@ -1,0 +1,342 @@
+import assert from "node:assert/strict";
+
+export const permissions = [
+  "admin:access",
+  "content:author",
+  "content:review",
+  "content:publish",
+  "ai:usage:read",
+  "ai:jobs:operate",
+  "ai:budget:manage",
+  "incidents:read",
+  "incidents:operate",
+  "privacy:manage",
+];
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const projection = { revision: 1, status: "CURRENT", asOf: null };
+const skill = {
+  id: "grammar.agreement",
+  label: "Subject–verb agreement",
+  parentId: null,
+  objective: "Match subjects and verbs in a sentence.",
+  state: "UNASSESSED",
+  accuracy: null,
+  measurements: [],
+};
+const tasks = [1, 2].map((n) => ({
+  id: id(n),
+  versionId: id(n + 10),
+  revision: 1,
+  title: `Synthetic Writing Task ${n}`,
+  type: `WRITING_TASK_${n}`,
+  track: "Academic",
+  language: "en",
+  skillId: "grammar.agreement",
+  objective: "Explain your ideas clearly.",
+  prompt: "Synthetic browser fixture. Describe how you would improve access to public libraries.",
+  minutes: 20,
+  minWords: 50,
+  contentHash: "fixture-hash",
+  source: { id: id(30), label: "Synthetic fixture", attribution: "Browser verification only" },
+}));
+let attempt;
+const plan = (minutes) => ({
+  duration: minutes,
+  version: 1,
+  studyDate: "2026-12-09",
+  timezone: "Asia/Ho_Chi_Minh",
+  availability: "NO_ELIGIBLE_REVIEWED_CONTENT",
+  updatedAt: null,
+  tasks: [],
+  completedTasks: 0,
+});
+const voice = {
+  id: id(70),
+  state: "OPEN",
+  version: 1,
+  context_attempt_id: null,
+  cue: {
+    title: "A place you enjoy",
+    prompt: "Describe a place you enjoy visiting.",
+    version: "personal-topic-v1",
+    notice: "Synthetic fixture. No provider call.",
+  },
+  turns: [],
+  recordings: [],
+  snapshots: [],
+};
+const reference = {
+  id: id(80),
+  versionId: id(81),
+  title: "Agreement in everyday sentences",
+  objective: "Match a verb to its subject.",
+  skillId: skill.id,
+  track: "Academic",
+  language: "en",
+  sourceLabel: "Synthetic reference",
+  attribution: "Browser fixture only",
+};
+
+export function fixture(request, url) {
+  const path = url.pathname.replace("/api/v1", ""),
+    method = request.method();
+  const reply = (body) => ({ body });
+  if (path === "/profile/dashboard")
+    return reply({
+      skills: { items: [skill], projection },
+      mistakes: [],
+      projection,
+      completedTaskCount: 0,
+      trend: [],
+    });
+  if (path === "/profile/skills") return reply({ items: [skill], projection });
+  if (path === "/profile/mistakes") return reply({ items: [], projection, trend: [] });
+  if (path.startsWith("/profile/plans/today"))
+    return reply(plan(Number(url.searchParams.get("minutes"))));
+  if (path === "/content/skills") return reply([skill]);
+  if (path === "/content/items")
+    return reply({
+      items:
+        url.searchParams.get("type") === "DIAGNOSTIC"
+          ? []
+          : tasks.filter(
+              (t) => !url.searchParams.get("type") || t.type === url.searchParams.get("type"),
+            ),
+      nextCursor: null,
+    });
+  if (path.startsWith("/content/items/")) return reply(tasks.find((t) => path.endsWith(t.id)));
+  if (path === "/content/knowledge") return reply({ items: [reference], nextCursor: null });
+  if (path.startsWith("/content/knowledge/"))
+    return reply({
+      ...reference,
+      sourceId: id(82),
+      sourceUrl: null,
+      chunks: [
+        {
+          id: id(83),
+          section: "Core idea",
+          text: "A singular subject normally takes a singular verb.",
+        },
+      ],
+    });
+  if (path === "/practice/sessions" && method === "POST") return reply({ id: id(40) });
+  if (path === "/practice/attempts" && method === "POST") {
+    const body = request.postDataJSON(),
+      content = tasks.find((t) => t.id === body.contentId);
+    attempt = {
+      id: id(content.type.endsWith("1") ? 51 : 52),
+      sessionId: body.sessionId,
+      state: "DRAFT",
+      revision: 1,
+      text: "",
+      contentId: content.id,
+      contentVersionId: content.versionId,
+      contentVersion: 1,
+      content,
+      mode: "GUIDED",
+      startedAt: "2026-12-09T00:00:00Z",
+      submittedAt: null,
+      assessmentStatus: "NOT_SUBMITTED",
+      publicationStatus: null,
+      previousAttemptId: null,
+    };
+    return reply(attempt);
+  }
+  if (path === "/practice/attempts") return reply([]);
+  if (path.startsWith("/practice/attempts/") && path.endsWith("/draft")) {
+    const body = request.postDataJSON();
+    assert.equal(body.expectedRevision, attempt.revision);
+    attempt = { ...attempt, text: body.text, revision: attempt.revision + 1 };
+    return reply(attempt);
+  }
+  if (path.startsWith("/practice/attempts/")) return reply(attempt);
+  if (path === "/practice/speaking/voice-sessions") return reply([voice]);
+  if (path.startsWith("/practice/speaking/voice-sessions/")) return reply(voice);
+  if (
+    path === "/practice/speaking/sessions" ||
+    path === "/ai/coach/threads" ||
+    path === "/assessments"
+  )
+    return reply([]);
+  if (path === "/ai/speech/capabilities") return reply({ configured: false });
+  if (path === "/admin/ai/usage/summary")
+    return reply({
+      requests: 0,
+      audioRequests: 0,
+      audioSeconds: null,
+      unknownAudioRequests: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      unknownUsageRequests: 0,
+      simulatedRequests: 0,
+      unknownCostRequests: 0,
+      estimatedCostUsd: null,
+      p95LatencyMs: null,
+      asOf: "2026-12-09T00:00:00Z",
+    });
+  if (path === "/admin/content/rag")
+    return reply({
+      control: { active_policy: "exact-v1", version: 1 },
+      model: "fixture",
+      dimension: 1536,
+      indexes: [],
+      retrieval: { requests: 0, noContext: 0, p95Ms: null },
+      reviewedCases: 0,
+      productionQualityGate: "NOT_REVIEWED",
+      recentTraces: [],
+    });
+  if (path === "/admin/content/rag/metrics")
+    return reply({
+      retrieval: { requests: 0, noContext: 0, p95Ms: null, window: "24h" },
+      reports: [],
+    });
+  if (path === "/admin/incidents") return reply({ items: [], nextCursor: null });
+  if (path.startsWith("/admin/") && method === "GET") return reply([]);
+}
+
+export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
+  const screens = [
+    ["today", "Today’s Plan"],
+    ["onboarding", "Tell us a little about yourself"],
+    ["diagnostic", "Diagnostic & Transfer"],
+    ["learning-hub", "Learning Hub"],
+    ["ai-studio", "AI Studio"],
+    ["writing-studio", "Writing Studio"],
+    ["writing-task1", "Writing Studio"],
+    ["speaking-studio", "Speaking Studio"],
+    ["reading-studio", "Reading Studio"],
+    ["listening-studio", "Listening Studio"],
+    ["mistake-dna", "Mistake DNA"],
+    ["my-progress", "Skill Tree"],
+    ["knowledge-hub", "Knowledge Hub"],
+    ["exam-center", "Exam Center"],
+    ["learning-session", "Learning Session"],
+    ["assessment", "Assessment & Feedback"],
+    ["settings", "Profile & Study Settings"],
+    ["admin", "Admin Console"],
+  ];
+  setIdentity(true, permissions);
+  for (const width of [1680, 1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 1050 });
+    for (const [route] of screens) {
+      const query = route.startsWith("writing-")
+        ? `?content=${tasks[route === "writing-task1" ? 0 : 1].id}&version=${tasks[route === "writing-task1" ? 0 : 1].versionId}`
+        : "";
+      await page.goto(`${origin}/#${route}${query}`);
+      await page.locator("h1").first().waitFor();
+      if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
+      if (route === "speaking-studio")
+        await page.getByRole("button", { name: "Record a turn", exact: true }).waitFor();
+      await page.waitForTimeout(60);
+      const overflow = await page.evaluate(() => ({
+        width: innerWidth,
+        scroll: document.documentElement.scrollWidth,
+        elements: [...document.querySelectorAll("body *")]
+          .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+          .slice(0, 8)
+          .map((e) => [e.tagName, e.className]),
+      }));
+      assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      const shapes = await page
+        .locator(".ui-button:not(.ui-nav-item), .ui-control, .ui-surface")
+        .evaluateAll((elements) =>
+          elements.map((e) => [
+            e.classList.contains("ui-button")
+              ? "button"
+              : e.classList.contains("ui-control")
+                ? "control"
+                : "surface",
+            parseFloat(getComputedStyle(e).borderTopLeftRadius),
+          ]),
+        );
+      for (const [kind, radius] of shapes)
+        assert.ok(
+          radius >= (kind === "button" ? 999 : kind === "surface" ? 29 : 14),
+          `${route}: ${kind} radius ${radius}`,
+        );
+      if (
+        [1680, 390].includes(width) &&
+        [
+          "today",
+          "ai-studio",
+          "speaking-studio",
+          "writing-studio",
+          "knowledge-hub",
+          "admin",
+        ].includes(route)
+      ) {
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${artifacts}/${route}-${width}.png`, fullPage: true });
+      }
+    }
+    console.log(`PASS Rounded presentation on all 18 routes at ${width}px`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/#today");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Navigation menu" });
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Open navigation menu" })
+      .evaluate((e) => e === document.activeElement),
+    true,
+  );
+  await page.getByRole("button", { name: "AI Coach", exact: true }).click();
+  await page.getByRole("dialog", { name: "AI Coach" }).waitFor();
+  await page.keyboard.press("Escape");
+  console.log("PASS Rounded mobile drawers preserve Escape and focus return");
+
+  await page.goto(origin + "/#knowledge-hub");
+  await page.getByRole("button", { name: reference.title, exact: true }).click();
+  await page
+    .getByRole("region", { name: "Knowledge reference" })
+    .getByText("Core idea", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Close reference" }).click();
+  await page.goto(origin + "/#speaking-studio");
+  const record = page.getByRole("button", { name: "Record a turn", exact: true });
+  await record.waitFor();
+  assert.equal(await record.isDisabled(), true);
+  await page.locator("input[type=checkbox]").check();
+  assert.equal(await record.isEnabled(), true);
+  console.log("PASS Knowledge detail and Speaking consent gate survive styling");
+
+  for (const width of [1680, 390, 320]) {
+    await page.setViewportSize({ width, height: 1050 });
+    await page.goto(origin + "/#admin");
+    const navigation = page.getByRole("navigation", { name: "Admin sections" });
+    await navigation.waitFor();
+    for (const tab of [
+      "Overview",
+      "AI Jobs",
+      "Quotas",
+      "Errors & Incidents",
+      "Privacy Requests",
+      "Content",
+      "Permissions & RBAC",
+    ]) {
+      await navigation.getByRole("button", { name: tab, exact: true }).click();
+      await page.waitForTimeout(100);
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        `Admin ${tab} at ${width}px overflows`,
+      );
+    }
+  }
+  console.log("PASS All 7 Admin tabs at desktop and mobile widths");
+  setIdentity(true, null);
+  await page.goto(origin + "/#admin");
+  await page.reload();
+  await page.getByRole("status").filter({ hasText: "Admin access is not permitted" }).waitFor();
+  setIdentity(false, null);
+  await page.goto(origin + "/#today");
+  await page.reload();
+  await page.getByRole("button", { name: "Sign in / Create account" }).waitFor();
+  await page.screenshot({ path: `${artifacts}/sign-in-320.png` });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  console.log("PASS Unauthorized Admin and signed-out screens remain truthful and styled");
+}

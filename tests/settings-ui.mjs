@@ -55,6 +55,9 @@ let profile = {
 let failSave = false,
   requests = [],
   rows = [];
+let extraFixture = null,
+  authenticated = true,
+  adminPermissions = null;
 const errors = [];
 const context = await browser.newContext({
   viewport: { width: 1680, height: 1050 },
@@ -85,13 +88,15 @@ await context.route("**/*", async (route) => {
       body: request.postData(),
       headers: request.headers(),
     });
-  if (path === "/api/v1/auth/session")
-    return json({ authenticated: true, subject: "settings-fixture" });
+  if (path === "/api/v1/auth/session") return json({ authenticated, subject: "settings-fixture" });
   if (path === "/api/v1/auth/csrf")
     return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
   if (path === "/api/v1/auth/logout")
     return route.fulfill({ contentType: "text/html", body: "Synthetic logout destination" });
-  if (path === "/api/v1/admin/me/permissions") return json({ detail: "Learner only" }, 403);
+  if (path === "/api/v1/admin/me/permissions")
+    return adminPermissions
+      ? json({ roles: ["synthetic-operator"], permissions: adminPermissions })
+      : json({ detail: "Learner only" }, 403);
   if (path === "/api/v1/profile/me") return json(profile);
   if (path === "/api/v1/profile/preferences") {
     if (failSave)
@@ -137,11 +142,16 @@ await context.route("**/*", async (route) => {
     return json(rows[0]);
   }
   if (path.startsWith("/api/v1/profile/privacy/requests/")) return json(rows[0]);
+  if (extraFixture) {
+    const value = extraFixture(request, url);
+    if (value) return json(value.body, value.status ?? 200);
+  }
   if (path === "/api/v1/content/items") return json({ items: [], nextCursor: null });
   if (path === "/api/v1/practice/diagnostics") return json([]);
   throw new Error(`Unexpected fixture request: ${request.method()} ${path}`);
 });
 const page = await context.newPage();
+page.setDefaultTimeout(10000);
 page.on("pageerror", (error) => errors.push(error.message));
 const settings = async () => {
   await page.goto(origin + "/#settings");
@@ -276,6 +286,21 @@ try {
   assert.match(logoutRequest.postData(), /_csrf=synthetic-csrf/);
   assert.deepEqual(errors, []);
   console.log("PASS Native sign-out form retains CSRF; zero browser runtime errors");
+  if (process.argv.includes("--all-routes")) {
+    const rounded = await import("./rounded-ui.mjs");
+    extraFixture = rounded.fixture;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await rounded.checkRoundedUi({
+      page,
+      origin,
+      artifacts,
+      setIdentity: (value, grants) => {
+        authenticated = value;
+        adminPermissions = grants;
+      },
+    });
+    assert.deepEqual(errors, []);
+  }
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

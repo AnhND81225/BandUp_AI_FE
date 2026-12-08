@@ -73,6 +73,7 @@ export function OperationsPanel({
   return (
     <section className="flex flex-col gap-md">
       <button
+        className="ui-button"
         disabled={busy}
         onClick={() => {
           setCursor(undefined);
@@ -87,7 +88,9 @@ export function OperationsPanel({
             Approval queues controlled processing. It does not erase data immediately. Retained
             copies remain under independent review; no automatic age-based deletion.
           </p>
-          <button onClick={reauthenticatePrivacy}>Verify identity again</button>
+          <button className="ui-button" onClick={reauthenticatePrivacy}>
+            Verify identity again
+          </button>
         </>
       ) : (
         <p>Redacted operational metadata. Resolution requires operator review.</p>
@@ -97,7 +100,7 @@ export function OperationsPanel({
         <label>
           Review reason (exclude private data)
           <input
-            className="border border-border rounded p-sm w-full"
+            className="ui-control border border-border rounded p-sm w-full"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={1000}
@@ -106,7 +109,10 @@ export function OperationsPanel({
       ) : null}
       {!rows.length && !error ? <p role="status">No saved operations on this page.</p> : null}
       {rows.map((row) => (
-        <article key={row.id} className="border border-border rounded p-md flex flex-col gap-sm">
+        <article
+          key={row.id}
+          className="ui-panel border border-border rounded p-md flex flex-col gap-sm"
+        >
           <p className="break-all">{row.id}</p>
           <p>
             {row.state} · version {row.version}
@@ -124,6 +130,7 @@ export function OperationsPanel({
             <div className="flex flex-wrap gap-md">
               {privacy ? (
                 <button
+                  className="ui-button"
                   disabled={busy || reason.trim().length < 8 || row.state !== "REQUESTED"}
                   onClick={() => act(row, "approve")}
                 >
@@ -132,12 +139,14 @@ export function OperationsPanel({
               ) : (
                 <>
                   <button
+                    className="ui-button"
                     disabled={busy || reason.trim().length < 8 || row.state !== "OPEN"}
                     onClick={() => act(row, "acknowledge")}
                   >
                     Acknowledge incident
                   </button>
                   <button
+                    className="ui-button"
                     disabled={busy || reason.trim().length < 8 || row.state === "RESOLVED"}
                     onClick={() => act(row, "resolve")}
                   >
@@ -150,7 +159,11 @@ export function OperationsPanel({
         </article>
       ))}
       {!privacy && nextCursor ? (
-        <button disabled={busy} onClick={() => setCursor(nextCursor ?? undefined)}>
+        <button
+          className="ui-button"
+          disabled={busy}
+          onClick={() => setCursor(nextCursor ?? undefined)}
+        >
           Next incident page
         </button>
       ) : null}

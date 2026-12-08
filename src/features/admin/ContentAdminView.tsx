@@ -131,7 +131,10 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           ? `/admin/content/items/${row.item_id}/versions/${row.id}`
           : `/admin/content/knowledge/documents/${row.document_id}/versions/${row.id}`;
       return (
-        <article key={row.id} className="p-lg rounded border border-border flex flex-col gap-sm">
+        <article
+          key={row.id}
+          className="ui-panel p-lg rounded border border-border flex flex-col gap-sm"
+        >
           <h4>
             {row.title} · Revision {row.revision}
           </h4>
@@ -140,11 +143,12 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           </p>
           <p className="text-body-sm break-all">Reviewer identity: {row.reviewer_id}</p>
           <div className="flex flex-wrap gap-sm">
-            <button type="button" onClick={() => inspect(row, kind)}>
+            <button className="ui-button" type="button" onClick={() => inspect(row, kind)}>
               Read revision
             </button>
             {canAuthor && row.state === "DRAFT" ? (
               <button
+                className="ui-button"
                 type="button"
                 disabled={busy || !evidence.trim()}
                 onClick={() =>
@@ -158,6 +162,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               <>
                 {[true, false].map((approved) => (
                   <button
+                    className="ui-button"
                     key={String(approved)}
                     type="button"
                     disabled={busy || !evidence.trim()}
@@ -176,6 +181,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             ) : null}
             {canPublish && kind === "content" && ["APPROVED", "PUBLISHED"].includes(row.state) ? (
               <button
+                className="ui-button"
                 type="button"
                 disabled={busy || !evidence.trim()}
                 onClick={() =>
@@ -190,6 +196,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             ) : null}
             {canPublish && kind === "knowledge" && ["APPROVED", "INDEXING"].includes(row.state) ? (
               <button
+                className="ui-button"
                 type="button"
                 disabled={busy || !evidence.trim()}
                 onClick={() =>
@@ -244,12 +251,17 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           value={evidence}
           maxLength={2000}
           onChange={(e) => setEvidence(e.target.value)}
-          className={inputClass}
+          className={`ui-control ${inputClass}`}
         />
       </label>
       {message ? <p role="alert">{message}</p> : null}
       {busy ? <p role="status">Processing content request…</p> : null}
-      <button type="button" disabled={busy} onClick={() => setAttempt((n) => n + 1)}>
+      <button
+        className="ui-button"
+        type="button"
+        disabled={busy}
+        onClick={() => setAttempt((n) => n + 1)}
+      >
         Refresh content
       </button>
       {preview ? (
@@ -261,12 +273,13 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         <section>
           <h3>Ingestion jobs</h3>
           {ingest.map((job) => (
-            <article key={job.id} className="border border-border p-md">
+            <article key={job.id} className="ui-panel border border-border p-md">
               <p>
                 {job.id} · {job.state} · {job.error_code}
               </p>
               {["FAILED", "CANCELLED"].includes(job.state) ? (
                 <button
+                  className="ui-button"
                   disabled={busy || !evidence.trim()}
                   onClick={() =>
                     command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`, {
@@ -287,7 +300,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         <p>No sources registered.</p>
       ) : (
         sources.map((source) => (
-          <article key={source.id} className="p-lg border border-border rounded">
+          <article key={source.id} className="ui-panel p-lg border border-border rounded">
             <h4>
               {source.title} · {source.rights_status}
             </h4>
@@ -302,6 +315,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
             {canPublish && source.rights_status === "VERIFIED" ? (
               <button
+                className="ui-button"
                 type="button"
                 disabled={busy || !evidence.trim()}
                 onClick={() =>
@@ -318,6 +332,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               <div className="flex gap-md">
                 {[true, false].map((approved) => (
                   <button
+                    className="ui-button"
                     key={String(approved)}
                     type="button"
                     disabled={busy || !evidence.trim()}
@@ -372,13 +387,13 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 <input
                   required
                   maxLength={1000}
-                  className={inputClass}
+                  className={`ui-control ${inputClass}`}
                   value={String(value)}
                   onChange={(e) => (setter as (value: string) => void)(e.target.value)}
                 />
               </label>
             ))}
-            <button disabled={busy} type="submit">
+            <button className="ui-button" disabled={busy} type="submit">
               Register unverified source
             </button>
           </form>
@@ -409,7 +424,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               required
               value={sourceId}
               onChange={(e) => setSourceId(e.target.value)}
-              className={inputClass}
+              className={`ui-control ${inputClass}`}
             >
               <option value="">Choose a source</option>
               {sources.map((s) => (
@@ -425,7 +440,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 maxLength={200}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className={inputClass}
+                className={`ui-control ${inputClass}`}
               />
             </label>
             <label>
@@ -435,7 +450,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 maxLength={16000}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                className={inputClass}
+                className={`ui-control ${inputClass}`}
               />
             </label>
             <label>
@@ -444,10 +459,10 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 required
                 value={reviewer}
                 onChange={(e) => setReviewer(e.target.value)}
-                className={inputClass}
+                className={`ui-control ${inputClass}`}
               />
             </label>
-            <button disabled={busy} type="submit">
+            <button className="ui-button" disabled={busy} type="submit">
               Create draft revision
             </button>
           </form>

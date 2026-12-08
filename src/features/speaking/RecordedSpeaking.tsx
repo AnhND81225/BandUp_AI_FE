@@ -337,7 +337,7 @@ export function RecordedSpeaking() {
   }
   return (
     <section
-      className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
+      className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
       aria-label="Recorded speaking practice"
     >
       <h2 className="font-headline text-title-lg">Recorded speaking practice</h2>
@@ -350,7 +350,7 @@ export function RecordedSpeaking() {
         <label htmlFor="voice-session">Saved voice session</label>
         <select
           id="voice-session"
-          className={style}
+          className={`ui-control ${style}`}
           value={voice?.id ?? ""}
           disabled={busy || recording || micStarting}
           onChange={(event) =>
@@ -372,7 +372,11 @@ export function RecordedSpeaking() {
             </option>
           ))}
         </select>
-        <button onClick={() => void action(refresh)} disabled={busy || recording || micStarting}>
+        <button
+          className="ui-button"
+          onClick={() => void action(refresh)}
+          disabled={busy || recording || micStarting}
+        >
           Refresh saved voice state
         </button>
       </div>
@@ -381,7 +385,7 @@ export function RecordedSpeaking() {
           <label htmlFor="voice-topic">Your discussion topic</label>
           <textarea
             id="voice-topic"
-            className={style}
+            className={`ui-control ${style}`}
             value={topic}
             maxLength={500}
             onChange={(event) => setTopic(event.target.value)}
@@ -390,7 +394,7 @@ export function RecordedSpeaking() {
           <label htmlFor="voice-skill">Language focus</label>
           <select
             id="voice-skill"
-            className={style}
+            className={`ui-control ${style}`}
             value={skill}
             onChange={(event) => setSkill(event.target.value)}
           >
@@ -401,6 +405,7 @@ export function RecordedSpeaking() {
             ))}
           </select>
           <button
+            className="ui-button"
             onClick={() => void action(create)}
             disabled={busy || !topic.trim() || !skills.some((s) => s.id === skill)}
           >
@@ -430,15 +435,24 @@ export function RecordedSpeaking() {
               </label>
               <div className="flex flex-wrap gap-md">
                 <button
+                  className="ui-button"
                   onClick={() => void record()}
                   disabled={!consent || busy || recording || micStarting}
                 >
                   Record a turn
                 </button>
-                <button onClick={() => recorder.current?.stop()} disabled={!recording}>
+                <button
+                  className="ui-button"
+                  onClick={() => recorder.current?.stop()}
+                  disabled={!recording}
+                >
                   Stop recording
                 </button>
-                <button onClick={discard} disabled={!recording && !micStarting && !blob}>
+                <button
+                  className="ui-button"
+                  onClick={discard}
+                  disabled={!recording && !micStarting && !blob}
+                >
                   Discard recording
                 </button>
               </div>
@@ -457,7 +471,11 @@ export function RecordedSpeaking() {
                     src={preview}
                     aria-label="Unsaved recording preview"
                   />
-                  <button onClick={() => void action(save)} disabled={busy || !consent}>
+                  <button
+                    className="ui-button"
+                    onClick={() => void action(save)}
+                    disabled={busy || !consent}
+                  >
                     Save recording privately
                   </button>
                 </>
@@ -467,6 +485,7 @@ export function RecordedSpeaking() {
           <div className="flex flex-wrap gap-md">
             {voice.recordings.map((r) => (
               <button
+                className="ui-button"
                 key={r.id}
                 disabled={busy || recording || micStarting}
                 onClick={() => void action(() => loadMedia(r.id))}
@@ -491,6 +510,7 @@ export function RecordedSpeaking() {
               )}
               {["CREATED", "UPLOADED"].includes(media.state) && (
                 <button
+                  className="ui-button"
                   disabled={busy}
                   onClick={() =>
                     void action(async () => {
@@ -510,6 +530,7 @@ export function RecordedSpeaking() {
               )}
               {media.state === "READY" && (
                 <button
+                  className="ui-button"
                   disabled={busy || !consent || !capability || !!speech}
                   onClick={() => void action(transcribe)}
                 >
@@ -523,6 +544,7 @@ export function RecordedSpeaking() {
                 </p>
               )}
               <button
+                className="ui-button"
                 disabled={busy || recording || micStarting}
                 onClick={() => {
                   if (
@@ -559,6 +581,7 @@ export function RecordedSpeaking() {
               )}
               {speech?.state === "FAILED" && (
                 <button
+                  className="ui-button"
                   disabled={busy || speech.attempts >= 2}
                   onClick={() =>
                     void action(async () => {
@@ -614,7 +637,7 @@ export function RecordedSpeaking() {
                       <label htmlFor="voice-transcript">Review or correct this transcript</label>
                       <textarea
                         id="voice-transcript"
-                        className={style}
+                        className={`ui-control ${style}`}
                         value={draft}
                         maxLength={5000}
                         onChange={(event) => {
@@ -629,6 +652,7 @@ export function RecordedSpeaking() {
                           : "The original STT transcript is retained."}
                       </p>
                       <button
+                        className="ui-button"
                         disabled={busy || !draft.trim() || draft.length > 5000}
                         onClick={() => void action(confirm)}
                       >
@@ -654,12 +678,14 @@ export function RecordedSpeaking() {
           {voice.state === "OPEN" && (
             <div className="flex flex-wrap gap-md">
               <button
+                className="ui-button"
                 disabled={busy || recording || micStarting || !voice.turns.length}
                 onClick={() => void action(() => freeze("FOLLOW_UP"))}
               >
                 Ask a grounded follow-up
               </button>
               <button
+                className="ui-button"
                 disabled={busy || recording || micStarting || !voice.turns.length}
                 onClick={() => void action(() => freeze("FINAL"))}
               >
@@ -669,6 +695,7 @@ export function RecordedSpeaking() {
           )}
           {voice.snapshots.map((saved) => (
             <button
+              className="ui-button"
               key={saved.id}
               disabled={busy || recording || micStarting}
               onClick={() =>
@@ -704,6 +731,7 @@ export function RecordedSpeaking() {
           )}
           {snapshot && evaluation?.state === "FAILED" && (
             <button
+              className="ui-button"
               disabled={busy}
               onClick={() =>
                 void action(async () => {

@@ -133,7 +133,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
   if (!read) return <p role="status">This account has no AI operation read permission.</p>;
   return (
     <section className="flex flex-col gap-md">
-      <button disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
+      <button className="ui-button" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
         Refresh operational data
       </button>
       {error ? <p role="alert">{error}</p> : null}
@@ -141,7 +141,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
         <>
           <label>
             Usage range
-            <select value={days} onChange={(e) => setDays(e.target.value)}>
+            <select className="ui-control" value={days} onChange={(e) => setDays(e.target.value)}>
               <option value="1">Last day</option>
               <option value="7">Last7 days</option>
               <option value="30">Last30 days</option>
@@ -202,7 +202,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={2000}
-            className="border border-border rounded p-sm w-full"
+            className="ui-control border border-border rounded p-sm w-full"
           />
         </label>
       ) : null}
@@ -216,7 +216,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
           {jobs.map((job) => (
             <article
               key={`${job.ownerService}:${job.id}`}
-              className="border border-border rounded p-md"
+              className="ui-panel border border-border rounded p-md"
             >
               <p>
                 {job.ownerService} · {job.feature || "Assessment"} · {job.state}
@@ -226,6 +226,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
               {operate ? (
                 <div className="flex gap-md">
                   <button
+                    className="ui-button"
                     disabled={
                       busy ||
                       !reason.trim() ||
@@ -237,6 +238,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
                     Retry job
                   </button>
                   <button
+                    className="ui-button"
                     disabled={
                       busy ||
                       !reason.trim() ||
@@ -260,7 +262,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             the documented API.
           </p>
           {policies.map((policy) => (
-            <article key={policy.id} className="border border-border rounded p-md">
+            <article key={policy.id} className="ui-panel border border-border rounded p-md">
               <h4>
                 {policy.scope} · {policy.scope_key}
               </h4>
@@ -269,7 +271,11 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
                 {policy.max_tokens} tokens per UTC day · {policy.max_concurrent} concurrent
               </p>
               {budget ? (
-                <button disabled={busy || !reason.trim()} onClick={() => toggle(policy)}>
+                <button
+                  className="ui-button"
+                  disabled={busy || !reason.trim()}
+                  onClick={() => toggle(policy)}
+                >
                   {policy.enabled ? "Disable policy" : "Enable policy"}
                 </button>
               ) : null}

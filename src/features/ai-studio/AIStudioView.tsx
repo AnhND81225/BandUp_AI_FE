@@ -71,7 +71,7 @@ export function AIStudioView() {
           type="button"
           onClick={() => setCoachOpen(!coachOpen)}
           aria-expanded={coachOpen}
-          className="hidden lg:inline-flex items-center gap-sm px-lg py-sm rounded bg-ai-container text-on-ai-container font-label text-label-lg hover:opacity-90 transition-opacity duration-150 shrink-0 whitespace-nowrap"
+          className="ui-button hidden lg:inline-flex items-center gap-sm px-lg py-sm rounded bg-ai-container text-on-ai-container font-label text-label-lg hover:opacity-90 transition-opacity duration-150 shrink-0 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             auto_awesome
@@ -83,7 +83,7 @@ export function AIStudioView() {
       {/* 5 Studios Bento Grid */}
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-xl items-stretch">
         {/* 1. Writing Coach */}
-        <article className="xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
               <span className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-primary-container text-on-primary-container">
@@ -124,10 +124,13 @@ export function AIStudioView() {
             <button
               type="button"
               onClick={() => launchStudio("Writing Coach")}
-              className="inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
+              className="ui-button inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
             >
               <span>Open Studio</span>
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span
+                className="ui-arrow-island material-symbols-outlined text-[18px]"
+                aria-hidden="true"
+              >
                 arrow_forward
               </span>
             </button>
@@ -135,7 +138,7 @@ export function AIStudioView() {
         </article>
 
         {/* 2. Speaking Examiner */}
-        <article className="xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
               <span className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-ai-container text-on-ai-container">
@@ -173,7 +176,7 @@ export function AIStudioView() {
             <button
               type="button"
               onClick={() => launchStudio("Speaking Examiner")}
-              className="inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
+              className="ui-button inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
             >
               <span>Start Interview</span>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -184,7 +187,7 @@ export function AIStudioView() {
         </article>
 
         {/* 3. AI Roleplay */}
-        <article className="xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+        <article className="ui-surface xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
               <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
@@ -207,7 +210,7 @@ export function AIStudioView() {
             <button
               type="button"
               onClick={() => setSelectedAIStudio("AI Roleplay")}
-              className="px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
+              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
               Choose Scene
             </button>
@@ -215,7 +218,7 @@ export function AIStudioView() {
         </article>
 
         {/* 4. Shadowing Studio */}
-        <article className="xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+        <article className="ui-surface xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
               <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
@@ -242,7 +245,7 @@ export function AIStudioView() {
               type="button"
               disabled
               aria-describedby="studio-availability"
-              className="px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
+              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
               Start Drill
             </button>
@@ -250,7 +253,7 @@ export function AIStudioView() {
         </article>
 
         {/* 5. Brainstorm Assistant */}
-        <article className="md:col-span-2 xl:col-span-12 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
+        <article className="ui-surface md:col-span-2 xl:col-span-12 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between gap-sm">
               <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
@@ -278,7 +281,7 @@ export function AIStudioView() {
             <button
               type="button"
               onClick={() => launchStudio("Brainstorm Assistant")}
-              className="px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
+              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
               Brainstorm
             </button>
@@ -290,7 +293,7 @@ export function AIStudioView() {
         Roleplay and audio shadowing are unavailable. They are planned for M10.
       </p>
       {/* Selected Studio Quick-Launch Banner */}
-      <section className="bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+      <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
         <div className="flex items-center gap-md">
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-ai-container text-on-ai-container shrink-0">
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -310,7 +313,7 @@ export function AIStudioView() {
           type="button"
           disabled={["AI Roleplay", "Shadowing Studio"].includes(selectedAIStudio)}
           onClick={() => launchStudio(selectedAIStudio)}
-          className="px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
+          className="ui-button px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
         >
           Launch Workspace
         </button>

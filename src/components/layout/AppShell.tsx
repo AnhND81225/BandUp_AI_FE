@@ -93,7 +93,7 @@ export function AppShell({
   };
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
-    <nav className="flex flex-col gap-xs">
+    <nav className="ui-nav flex flex-col gap-xs">
       {NAV_ITEMS.filter((item) => item.route !== "admin" || adminAccess).map((item) => {
         const isActive =
           item.route === route || (item.matchRoutes ? item.matchRoutes.includes(route) : false);
@@ -108,7 +108,7 @@ export function AppShell({
             aria-label={item.label}
             title={sidebarCollapsed && !onAfterSelect ? item.label : undefined}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-md px-md py-sm rounded font-label text-label-lg transition-colors duration-150 ease-out text-left whitespace-nowrap shrink-0 ${
+            className={`ui-button ui-nav-item flex items-center gap-md px-md py-sm rounded font-label text-label-lg transition-colors duration-150 ease-out text-left whitespace-nowrap shrink-0 ${
               isActive
                 ? "bg-primary-container text-on-primary-container"
                 : "text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
@@ -156,7 +156,7 @@ export function AppShell({
               type="button"
               onClick={onClose}
               aria-label="Collapse AI Coach panel"
-              className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+              className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 close
@@ -164,7 +164,7 @@ export function AppShell({
             </button>
           </div>
 
-          <div className="p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
+          <div className="ui-panel p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
             <span className="font-label text-label-md text-on-ai-container">
               {coachInsightTitle}
             </span>
@@ -181,7 +181,7 @@ export function AppShell({
                   key={act.label}
                   type="button"
                   onClick={act.onClick}
-                  className="w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-150 flex items-center justify-between gap-sm"
+                  className="ui-button w-full text-left p-md rounded-md border border-border bg-surface hover:bg-surface-subtle transition-colors duration-150 flex items-center justify-between gap-sm"
                 >
                   <span className="font-body text-body-sm text-on-surface">{act.label}</span>
                   <span
@@ -203,7 +203,7 @@ export function AppShell({
               {coachRecentItems.map((item) => (
                 <div
                   key={item.title}
-                  className="p-md rounded-md border border-border bg-background flex flex-col gap-xs"
+                  className="ui-panel p-md rounded-md border border-border bg-background flex flex-col gap-xs"
                 >
                   <span className="font-label text-label-md text-on-surface">{item.title}</span>
                   <span className="font-body text-body-sm text-on-surface-secondary">
@@ -219,7 +219,7 @@ export function AppShell({
               {messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`p-md rounded-md text-body-sm ${
+                  className={`ui-panel p-md rounded-md text-body-sm ${
                     m.role === "user"
                       ? "bg-primary-container text-on-primary-container ml-md"
                       : m.role === "error"
@@ -234,7 +234,7 @@ export function AppShell({
           ) : null}
 
           {coachLoading ? (
-            <div className="p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
+            <div className="ui-panel p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
               Thinking...
             </div>
           ) : null}
@@ -257,13 +257,13 @@ export function AppShell({
               value={coachInput}
               onChange={(e) => setCoachInput(e.target.value)}
               placeholder={coachPlaceholder}
-              className="flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="ui-control flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <button
               type="submit"
               disabled={coachLoading}
               aria-label="Send question to AI Coach"
-              className="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
+              className="ui-icon-button inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 send
@@ -275,9 +275,9 @@ export function AppShell({
     );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
+    <div className="ui-app-shell min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
       {/* Mobile / Tablet Top Bar */}
-      <header className="lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
+      <header className="ui-mobile-bar lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
         <div className="flex items-center gap-md">
           <button
             type="button"
@@ -285,7 +285,7 @@ export function AppShell({
             aria-label="Open navigation menu"
             aria-haspopup="dialog"
             aria-expanded={mobileNavOpen}
-            className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150"
+            className="ui-icon-button inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               menu
@@ -294,7 +294,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => navigate("today")}
-            className="flex items-center gap-sm text-left"
+            className="ui-brand-button flex items-center gap-sm text-left"
           >
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary text-on-primary">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -312,7 +312,7 @@ export function AppShell({
           onClick={() => setMobileCoachOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={mobileCoachOpen}
-          className="inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
+          className="ui-button inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             auto_awesome
@@ -346,7 +346,7 @@ export function AppShell({
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle"
+                  className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     close
@@ -386,7 +386,7 @@ export function AppShell({
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         aria-label="Primary navigation"
-        className={`hidden lg:flex lg:flex-col justify-between shrink-0 min-h-screen bg-surface border-r border-border p-lg transition-[width] duration-200 ease-out sticky top-0 h-screen ${
+        className={`ui-sidebar hidden lg:flex lg:flex-col justify-between shrink-0 min-h-screen bg-surface border-r border-border p-lg sticky top-0 h-screen ${
           sidebarCollapsed ? "w-[76px]" : "w-[248px]"
         }`}
       >
@@ -396,7 +396,7 @@ export function AppShell({
               type="button"
               onClick={() => navigate("today")}
               aria-label="BandUp AI — Today"
-              className="flex items-center gap-md min-w-0 text-left"
+              className="ui-icon-button flex items-center gap-md min-w-0 text-left"
             >
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -420,7 +420,7 @@ export function AppShell({
                 onClick={() => setSidebarCollapsed(true)}
                 aria-label="Collapse sidebar"
                 aria-expanded="true"
-                className="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+                className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   dock_to_right
@@ -435,7 +435,7 @@ export function AppShell({
               onClick={() => setSidebarCollapsed(false)}
               aria-label="Expand sidebar"
               aria-expanded="false"
-              className="inline-flex items-center justify-center w-10 h-10 mx-auto rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
+              className="ui-icon-button inline-flex items-center justify-center w-10 h-10 mx-auto rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 dock_to_left
@@ -449,7 +449,7 @@ export function AppShell({
         <button
           type="button"
           onClick={() => navigate("settings")}
-          className="pt-lg border-t border-border flex items-center gap-md px-xs text-left hover:opacity-90"
+          className="ui-profile-button pt-lg border-t border-border flex items-center gap-md px-xs text-left hover:opacity-90"
         >
           <SafeImage
             src={ASSETS.learnerAvatar}
@@ -470,7 +470,7 @@ export function AppShell({
       </aside>
 
       {/* Main Workspace */}
-      <main className="flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
+      <main className="ui-workspace flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
         {ROUTES[route].note ? (
           <p role="note" className="border border-border rounded p-md bg-surface-subtle">
             {ROUTES[route].note}
@@ -479,7 +479,7 @@ export function AppShell({
         {onboardingIncomplete ? (
           <p role="status" className="border border-border rounded p-md">
             Setup incomplete. Complete your preferences to align available learning.{" "}
-            <button type="button" onClick={() => navigate("onboarding")}>
+            <button className="ui-button" type="button" onClick={() => navigate("onboarding")}>
               Continue setup
             </button>
           </p>
@@ -491,7 +491,7 @@ export function AppShell({
       {coachOpen ? (
         <aside
           aria-label="Contextual AI Coach"
-          className="hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
+          className="ui-coach-panel hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
         >
           {renderCoachContent(() => setCoachOpen(false))}
         </aside>

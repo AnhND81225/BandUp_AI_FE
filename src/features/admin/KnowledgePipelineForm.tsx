@@ -56,7 +56,10 @@ export function KnowledgePipelineForm({
     }
   }
   return (
-    <form onSubmit={submit} className="border border-border rounded p-lg flex flex-col gap-md">
+    <form
+      onSubmit={submit}
+      className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
+    >
       <h3 className="font-title text-title-lg">Create knowledge draft</h3>
       <p>
         Use sources with verified rights. Imports and generated drafts follow the independent review
@@ -65,7 +68,7 @@ export function KnowledgePipelineForm({
       <label>
         Operation
         <select
-          className="block max-w-full border border-border rounded p-sm"
+          className="ui-control block max-w-full border border-border rounded p-sm"
           value={operation}
           onChange={(event) => setOperation(event.target.value)}
         >
@@ -77,7 +80,7 @@ export function KnowledgePipelineForm({
         Verified source
         <select
           required
-          className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+          className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
           aria-label="Verified source"
           value={metadata.sourceId}
           onChange={(event) => setMetadata({ ...metadata, sourceId: event.target.value })}
@@ -107,7 +110,7 @@ export function KnowledgePipelineForm({
             <input
               required
               maxLength={max}
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
               value={metadata[key]}
               onChange={(event) => setMetadata({ ...metadata, [key]: event.target.value })}
             />
@@ -116,7 +119,7 @@ export function KnowledgePipelineForm({
         <label>
           Track
           <select
-            className="block max-w-full border border-border rounded p-sm"
+            className="ui-control block max-w-full border border-border rounded p-sm"
             value={metadata.track}
             onChange={(event) => setMetadata({ ...metadata, track: event.target.value })}
           >
@@ -145,7 +148,7 @@ export function KnowledgePipelineForm({
             Published chunk IDs (1–3, same source and skill)
             <textarea
               required
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
               value={chunks}
               onChange={(event) => setChunks(event.target.value)}
               maxLength={120}
@@ -158,7 +161,10 @@ export function KnowledgePipelineForm({
           </p>
         </>
       )}
-      <button disabled={busy} className="self-start border border-border rounded px-lg py-sm">
+      <button
+        disabled={busy}
+        className="ui-button self-start border border-border rounded px-lg py-sm"
+      >
         {busy ? "Saving…" : "Create draft"}
       </button>
       {message ? (

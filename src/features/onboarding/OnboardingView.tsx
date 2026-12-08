@@ -97,7 +97,7 @@ export function OnboardingView() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-surface">
       {/* Minimal Onboarding Header */}
-      <header className="sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
+      <header className="ui-onboarding-header sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
         <div className="flex items-center gap-md">
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -133,7 +133,7 @@ export function OnboardingView() {
                 setSaving(false);
               }
             }}
-            className="shrink-0 px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-150 whitespace-nowrap"
+            className="ui-button shrink-0 px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-150 whitespace-nowrap"
           >
             Skip setup
           </button>
@@ -176,7 +176,7 @@ export function OnboardingView() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
           {/* Active Step Form Card */}
-          <section className="lg:col-span-8 bg-surface border border-border rounded-lg p-xl md:p-2xl shadow-sm flex flex-col justify-between gap-xl min-h-[460px]">
+          <section className="ui-surface lg:col-span-8 bg-surface border border-border rounded-lg p-xl md:p-2xl shadow-sm flex flex-col justify-between gap-xl min-h-[460px]">
             {step === 1 ? (
               <div className="flex flex-col gap-xl">
                 <div className="flex flex-col gap-sm">
@@ -207,7 +207,7 @@ export function OnboardingView() {
                         key={opt.title}
                         type="button"
                         onClick={() => updateProfile({ currentLevel: opt.title })}
-                        className={`text-left p-lg rounded-md transition-colors duration-150 flex flex-col gap-xs ${
+                        className={`ui-button text-left p-lg rounded-md transition-colors duration-150 flex flex-col gap-xs ${
                           selected
                             ? "border-2 border-primary bg-primary-container"
                             : "border border-border bg-surface hover:border-primary"
@@ -249,7 +249,7 @@ export function OnboardingView() {
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border w-fit">
+                <div className="ui-panel inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border w-fit">
                   {(["Academic", "General Training"] as const).map((track) => {
                     const active = profile.examTrack === track;
                     return (
@@ -257,7 +257,7 @@ export function OnboardingView() {
                         key={track}
                         type="button"
                         onClick={() => updateProfile({ examTrack: track })}
-                        className={`px-lg py-sm rounded-sm font-label text-label-lg whitespace-nowrap ${
+                        className={`ui-button px-lg py-sm rounded-sm font-label text-label-lg whitespace-nowrap ${
                           active
                             ? "bg-surface text-primary shadow-sm"
                             : "text-on-surface-secondary hover:text-on-surface"
@@ -277,7 +277,7 @@ export function OnboardingView() {
                         key={b.band}
                         type="button"
                         onClick={() => updateProfile({ targetBand: b.band })}
-                        className={`p-lg rounded-md text-center flex flex-col gap-xs ${
+                        className={`ui-button p-lg rounded-md text-center flex flex-col gap-xs ${
                           active
                             ? "border-2 border-primary bg-primary-container"
                             : "border border-border bg-surface hover:border-primary"
@@ -327,7 +327,7 @@ export function OnboardingView() {
                         key={t.time}
                         type="button"
                         onClick={() => updateProfile({ dailyCommitment: t.time })}
-                        className={`text-left p-lg rounded-md flex flex-col gap-xs ${
+                        className={`ui-button text-left p-lg rounded-md flex flex-col gap-xs ${
                           active
                             ? "border-2 border-primary bg-primary-container"
                             : "border border-border bg-surface hover:border-primary"
@@ -384,7 +384,7 @@ export function OnboardingView() {
                         updateProfile({ examDate: e.target.value });
                         setDateLabel(e.target.value || "Flexible");
                       }}
-                      className="rounded border border-border bg-surface px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums"
+                      className="ui-control rounded border border-border bg-surface px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums"
                     />
                   </div>
 
@@ -408,7 +408,7 @@ export function OnboardingView() {
                             const local = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
                             updateProfile({ examDate: local });
                           }}
-                          className={`px-md py-sm rounded-full font-label text-label-md whitespace-nowrap ${
+                          className={`ui-button px-md py-sm rounded-full font-label text-label-md whitespace-nowrap ${
                             active
                               ? "border border-primary bg-primary-container text-on-primary-container"
                               : "border border-border bg-surface text-on-surface-secondary hover:text-on-surface"
@@ -449,7 +449,7 @@ export function OnboardingView() {
                         key={topic}
                         type="button"
                         onClick={() => toggleInterest(topic)}
-                        className={`px-lg py-sm rounded-full font-label text-label-lg whitespace-nowrap ${
+                        className={`ui-button px-lg py-sm rounded-full font-label text-label-lg whitespace-nowrap ${
                           active
                             ? "border-2 border-primary bg-primary-container text-on-primary-container"
                             : "border border-border bg-surface text-on-surface hover:border-primary"
@@ -468,7 +468,7 @@ export function OnboardingView() {
                 type="button"
                 disabled={step === 1}
                 onClick={() => setStep((s) => Math.max(1, s - 1))}
-                className={`inline-flex items-center gap-sm px-lg py-md rounded border border-border text-on-surface font-label text-label-lg transition-colors duration-150 shrink-0 whitespace-nowrap ${
+                className={`ui-button inline-flex items-center gap-sm px-lg py-md rounded border border-border text-on-surface font-label text-label-lg transition-colors duration-150 shrink-0 whitespace-nowrap ${
                   step === 1
                     ? "bg-surface-subtle opacity-60 pointer-events-none"
                     : "bg-surface hover:bg-surface-subtle"
@@ -484,10 +484,13 @@ export function OnboardingView() {
                 type="button"
                 disabled={saving}
                 onClick={handleNext}
-                className="inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0 whitespace-nowrap"
+                className="ui-button inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0 whitespace-nowrap"
               >
                 <span>{nextLabels[step]}</span>
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                <span
+                  className="ui-arrow-island material-symbols-outlined text-[18px]"
+                  aria-hidden="true"
+                >
                   arrow_forward
                 </span>
               </button>
@@ -495,7 +498,7 @@ export function OnboardingView() {
           </section>
 
           {/* Live Learning Profile Preview */}
-          <aside className="lg:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+          <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
             <div className="flex items-center gap-sm">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container">
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -558,7 +561,7 @@ export function OnboardingView() {
               </div>
             </dl>
 
-            <div className="p-md rounded-md bg-background border border-border flex flex-col gap-xs">
+            <div className="ui-panel p-md rounded-md bg-background border border-border flex flex-col gap-xs">
               <span className="font-label text-label-md text-on-surface">Next up after setup</span>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
                 Diagnostic practice measures only supported, reviewed sub-skills. An overall IELTS

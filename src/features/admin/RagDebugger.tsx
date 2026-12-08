@@ -36,7 +36,10 @@ export function RagDebugger() {
     }
   }
   return (
-    <form onSubmit={submit} className="border border-border rounded p-lg flex flex-col gap-md">
+    <form
+      onSubmit={submit}
+      className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
+    >
       <h3 className="font-title text-title-lg">Synthetic retrieval debugger</h3>
       <p>
         Query embeddings use the system AI budget. Do not enter learner text or private information.
@@ -46,7 +49,7 @@ export function RagDebugger() {
         <textarea
           required
           maxLength={1000}
-          className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+          className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -63,7 +66,7 @@ export function RagDebugger() {
             {label}
             <input
               required={label !== "Optional shadow index ID"}
-              className="block w-full min-w-0 max-w-full border border-border rounded p-sm"
+              className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
               maxLength={80}
               value={value}
               onChange={(event) => setter(event.target.value)}
@@ -73,7 +76,7 @@ export function RagDebugger() {
         <label>
           Track
           <select
-            className="block max-w-full border border-border rounded p-sm"
+            className="ui-control block max-w-full border border-border rounded p-sm"
             value={track}
             onChange={(event) => setTrack(event.target.value)}
           >
@@ -84,7 +87,7 @@ export function RagDebugger() {
         <label>
           Candidate policy
           <select
-            className="block max-w-full border border-border rounded p-sm"
+            className="ui-control block max-w-full border border-border rounded p-sm"
             value={policy}
             onChange={(event) => setPolicy(event.target.value)}
           >
@@ -102,7 +105,10 @@ export function RagDebugger() {
         />{" "}
         This is synthetic, non-private evaluation text.
       </label>
-      <button disabled={busy} className="self-start border border-border rounded px-lg py-sm">
+      <button
+        disabled={busy}
+        className="ui-button self-start border border-border rounded px-lg py-sm"
+      >
         {busy ? "Retrieving…" : "Preview eligible evidence"}
       </button>
       {error ? <p role="alert">{error}</p> : null}

@@ -32,16 +32,20 @@ export function ExamCenterView() {
       coachPlaceholder="Ask about a saved task"
     >
       <h1 className="font-headline text-headline-lg">Exam Center</h1>
-      <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+      <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
         <h2>Full IELTS Mock</h2>
         <p>
           Full exam simulation is not available yet. Writing practice and its assessment history are
           available separately.
         </p>
-        <button disabled>Full Mock · unavailable</button>
-        <button onClick={() => navigate("learning-hub")}>Choose writing practice</button>
+        <button className="ui-button" disabled>
+          Full Mock · unavailable
+        </button>
+        <button className="ui-button" onClick={() => navigate("learning-hub")}>
+          Choose writing practice
+        </button>
       </section>
-      <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+      <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
         <h2>Saved writing assessments</h2>
         {!loaded && !error ? <p role="status">Loading history…</p> : null}
         {error ? <p role="alert">{error}</p> : null}
@@ -55,6 +59,7 @@ export function ExamCenterView() {
               {new Date(row.createdAt).toLocaleString()} · {row.status}
             </p>
             <button
+              className="ui-button"
               onClick={() => {
                 sessionRecovery.setItem(lastAttemptKey(subject), row.attemptId);
                 navigate("assessment", { attempt: row.attemptId });
@@ -65,6 +70,7 @@ export function ExamCenterView() {
           </article>
         ))}
         <button
+          className="ui-button"
           onClick={() => {
             setError("");
             setRetry((n) => n + 1);

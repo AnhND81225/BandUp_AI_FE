@@ -72,7 +72,7 @@ export function MistakeDNAView() {
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="bg-surface border border-border p-sm rounded"
+              className="ui-control bg-surface border border-border p-sm rounded"
             >
               <option value="all">All skills</option>
               {[...new Set(rows.map((r) => r.skillId))].map((s) => (
@@ -80,7 +80,9 @@ export function MistakeDNAView() {
               ))}
             </select>
           </label>
-          <button onClick={() => setRefresh((n) => n + 1)}>Refresh saved evidence</button>
+          <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+            Refresh saved evidence
+          </button>
         </div>
         {error ? <p role="alert">{error}</p> : null}
       </header>
@@ -93,7 +95,7 @@ export function MistakeDNAView() {
                 key={m.id}
                 aria-expanded={selected === m.id}
                 onClick={() => setSelected(m.id)}
-                className="text-left bg-surface border border-border rounded-lg p-xl flex flex-col gap-sm"
+                className="ui-select-card text-left bg-surface border border-border rounded-lg p-xl flex flex-col gap-sm"
               >
                 <span className="font-title text-title-lg">
                   {m.patternKey.replaceAll("_", " ")}
@@ -118,7 +120,7 @@ export function MistakeDNAView() {
             <p>No recorded mistakes yet. Absence of findings is not proof of mastery.</p>
           ) : null}
         </section>
-        <section className="lg:col-span-7 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+        <section className="ui-surface lg:col-span-7 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
           <h2 className="font-title text-title-lg">Your evidence</h2>
           {!detail ? (
             <p>Select a pattern to inspect your own submitted evidence.</p>
@@ -130,7 +132,7 @@ export function MistakeDNAView() {
               {detail.evidence.map((e) => (
                 <article
                   key={e.findingId}
-                  className="bg-background border border-border rounded-md p-md flex flex-col gap-sm"
+                  className="ui-panel bg-background border border-border rounded-md p-md flex flex-col gap-sm"
                 >
                   {e.finding ? (
                     <>
@@ -141,7 +143,7 @@ export function MistakeDNAView() {
                       </blockquote>
                       <p>{e.finding.explanation}</p>
                       <button
-                        className="text-primary text-left"
+                        className="ui-button text-primary text-left"
                         onClick={() => {
                           sessionRecovery.setItem(lastAttemptKey(subject), e.attemptId);
                           navigate("assessment", {
@@ -165,20 +167,23 @@ export function MistakeDNAView() {
               {detail.transfers.map((t) => (
                 <p key={t.id}>Independent transfer due {new Date(t.dueAt).toLocaleString()}</p>
               ))}
-              <button className="text-primary text-left" onClick={() => navigate("today")}>
+              <button
+                className="ui-button text-primary text-left"
+                onClick={() => navigate("today")}
+              >
                 Check today's reviewed transfer tasks
               </button>
             </>
           )}
         </section>
       </div>
-      <section className="mt-xl bg-surface border border-border rounded-lg p-xl">
+      <section className="ui-surface mt-xl bg-surface border border-border rounded-lg p-xl">
         <h2 className="font-title text-title-lg">Dated evidence trend</h2>
         <p>
           Counts reflect submitted assessments, not inferred improvement on days without practice.
         </p>
         <div className="overflow-x-auto">
-          <table className="w-full text-left mt-md">
+          <table className="ui-table w-full text-left mt-md">
             <thead>
               <tr>
                 <th>Study date</th>

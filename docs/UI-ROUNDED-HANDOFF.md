@@ -1,0 +1,45 @@
+# Rounded presentation across the FE — 09/12/2026
+
+Owner approved the Settings visual direction and requested it across the project. Branch `ui-rounded-system` starts at merged Settings PR23/main `370ac154e59d9187ddc1b9975ce645f2f5607a83`. Scope is production FE presentation, not a new business milestone.
+
+## Implementation
+
+- Shared `src/styles/rounded.css` and theme tokens define 29px surfaces, 18px nested panels, 14px form controls and pill actions. Existing semantic colours and layout utilities remain authoritative. Structural card rails use CSS instead of adding wrapper components throughout the application.
+- Presentation classes cover every production route, Admin content/RAG/AI/operations, native auth gate/error recovery, notices, form controls, tables, file selection and studios. Settings retains its approved layout. Existing development-only prototypes are not re-enabled.
+- AppShell navigation and AI Coach use detached rounded enclosures. Mobile drawers retain native dialog semantics, focus trap, Escape, focus return and viewport closing. Writing and Assessment headers/editor panes use the same shape system.
+- CSS hover/press/entry motion uses transforms/opacity and custom curves, with reduced-motion support. Sidebar width animation was removed. No new runtime dependencies, scroll listeners or persistent animation layers. Existing lazy route boundaries remain.
+
+The production TSX diff changes only className attributes and formatting. `ops/check-ui-presentation.mjs` parses the before/after TSX and compares the AST after removing presentation attributes/position metadata. It verifies preserved JSX structure/text, handlers, validation, ownership, consent, role attributes and disabled conditions in all32 affected TSX files. API/service/hooks and provider code are unchanged. BR-AUTH-01/03/08/10, BR-PRO-02/07, diagnostic independence and voice consent policies remain intact.
+
+No backend, hosted Keycloak theme, API contract, database, volume or existing secret env changes. No paid calls. The agent does not run the owner's env-loading launcher or replace their containers.
+
+## Verification
+
+Commands from the FE checkout:
+
+```sh
+npm run lint
+npm run format:check
+node --input-type=module -e "import {build} from 'vite'; await build({envDir:false});"
+node ops/check-ui-presentation.mjs 370ac154e59d9187ddc1b9975ce645f2f5607a83
+npm run test:admin
+npm run test:api
+npm run test:legacy
+BANDUP_PLAYWRIGHT_MODULE=/absolute/path/BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs \
+BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
+npm run test:rounded-ui
+```
+
+Browser verification reuses the Settings regression harness and existing BE Playwright installation. It serves the production build with isolated synthetic HTTP fixtures, not the owner's stack. All18 routes are checked at320,390,768,1024,1280,1680px (108 route/viewport combinations), including shape consistency and horizontal overflow. Seven Admin tabs are additionally checked at320,390,1680px. It also verifies Settings save/error/reload/import/privacy/logout, mobile dialog Escape/focus return, Knowledge detail, Speaking consent gating, unauthorized Admin and signed-out state. Zero browser runtime errors required. Artifacts under ignored `artifacts/settings/` contain only synthetic data.
+
+Local results: lint/format/build PASS; AST comparison PASS32/32; Admin7 + API43 + legacy4 =54 PASS; all108 browser route/viewport combinations and21 Admin tab/viewport combinations PASS, with the remaining interaction/auth checks above PASS and zero browser runtime errors. Desktop/mobile Today, studios and Admin screenshots were visually inspected.
+
+These are FE fixture acceptance checks, not new backend, acoustic, paid-provider, corpus or deployment receipts. The AST comparison complements browser checks; it does not establish equivalence of every possible layout state.
+
+Production build entry:246.56kB /78.23kB gzip (previous246.46kB /78.20kB). Shared CSS:36.96kB /8.32kB gzip (previous30.88kB /6.74kB). No new animation runtime.
+
+## Apply locally / backout
+
+Source is kept in `Downloads/java/BandUp_AI_FE` and the workspace checkout on `ui-rounded-system`. After review, the owner may run `./scripts/run-local.sh` from sibling BE to rebuild their local frontend, then refresh `http://localhost:3000`. Agent checks do not load existing env secrets.
+
+Backout uses the previous frontend image/source; no data or env rollback. Stop at PR handoff; no auto-merge or next milestone.

@@ -78,7 +78,7 @@ export async function startRecording(signal: AbortSignal): Promise<Recording> {
   signal.addEventListener("abort", earlyAbort, { once: true });
   let recorder: MediaRecorder;
   try {
-    context = new AudioContext();
+    context = new AudioContext({ sampleRate: RATE });
     await context.resume();
     signal.throwIfAborted();
     const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((m) =>

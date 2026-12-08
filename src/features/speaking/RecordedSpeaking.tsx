@@ -153,6 +153,7 @@ export function RecordedSpeaking() {
     setCapability((await api<{ configured: boolean }>("/ai/speech/capabilities")).configured);
     if (media) await loadMedia(media.id);
     if (snapshot) {
+      setEvaluation(null);
       try {
         setEvaluation(await voiceEvaluation(snapshot));
       } catch (reason) {
@@ -313,6 +314,7 @@ export function RecordedSpeaking() {
   }
   async function freeze(phase: "FOLLOW_UP" | "FINAL") {
     if (!voice) return;
+    setEvaluation(null);
     const body = JSON.stringify({ expectedVersion: voice.version, phase });
     const saved = await api<{ id: string }>(
       `/practice/speaking/voice-sessions/${voice.id}/snapshots`,
@@ -662,6 +664,7 @@ export function RecordedSpeaking() {
               onClick={() =>
                 void action(async () => {
                   setSnapshot(saved.id);
+                  setEvaluation(null);
                   try {
                     setEvaluation(await voiceEvaluation(saved.id));
                   } catch (reason) {

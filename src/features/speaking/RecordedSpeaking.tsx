@@ -436,7 +436,7 @@ export function RecordedSpeaking() {
                 <button onClick={() => recorder.current?.stop()} disabled={!recording}>
                   Stop recording
                 </button>
-                <button onClick={discard} disabled={!recording && !micStarting}>
+                <button onClick={discard} disabled={!recording && !micStarting && !blob}>
                   Discard recording
                 </button>
               </div>

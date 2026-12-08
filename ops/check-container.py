@@ -42,6 +42,9 @@ try:
             response = error
         with response:
             assert response.code == status, (path, response.code)
+            if path == '/':
+                assert 'microphone=(self)' in response.headers.get('Permissions-Policy','')
+                assert "media-src 'self' blob:" in response.headers.get('Content-Security-Policy','')
             if status == 503:
                 assert json.loads(response.read())['action'] == 'CHECK_CURRENT_STATE'
     print('PASS nonroot readonly runtime, private-path denial, legacy410 and bounded RFC9457 outage')

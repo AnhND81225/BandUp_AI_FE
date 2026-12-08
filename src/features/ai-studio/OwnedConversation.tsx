@@ -126,7 +126,7 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
       </h2>
       <p>
         {speaking
-          ? "Practise a written discussion around your selected task. Microphone, audio analysis and pronunciation scores are not available yet."
+          ? "This is the text-only alternative around your selected task. It produces no recording, acoustic metrics or pronunciation score."
           : "Ask for a concept or targeted hint tied to your owned guided attempt. Replies use eligible reviewed knowledge."}
       </p>
       {!attemptId ? (

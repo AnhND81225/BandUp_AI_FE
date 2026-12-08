@@ -13,6 +13,7 @@
     "test:admin": "tsx --test src/features/admin/adminUtils.test.ts",
     "test:api": "tsx --test src/services/*.test.ts",
     "test:legacy": "tsx --test tests/legacy-safety.test.ts",
+    "test:settings-ui": "node tests/settings-ui.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" server.ts",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" server.ts"
   },

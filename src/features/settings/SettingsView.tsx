@@ -1,4 +1,6 @@
 import { PrivacyPanel } from "./PrivacyPanel";
+import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
+import "./settings.css";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -75,256 +77,296 @@ export function SettingsView() {
       coachPlaceholder="e.g., Should I pick Academic or General?"
       coachInputLabel="Ask about your study plan"
     >
-      <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
-        <div className="flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-            Profile &amp; Study Settings
-          </h1>
-          <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-            Adjust your IELTS exam track, target band score, daily commitment, or re-run onboarding
-            and diagnostic checks.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCoachOpen(!coachOpen)}
-          aria-expanded={coachOpen}
-          className="hidden lg:inline-flex items-center gap-sm px-lg py-sm rounded bg-ai-container text-on-ai-container font-label text-label-lg hover:opacity-90 shrink-0 whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            auto_awesome
-          </span>
-          <span>AI Coach</span>
-        </button>
-      </section>
-
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-xl items-start">
-        <form
-          onSubmit={handleSave}
-          className="xl:col-span-8 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-lg">
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-name" className="font-label text-label-md text-on-surface">
-                Learner Name
-              </label>
-              <input
-                id="set-name"
-                type="text"
-                disabled={saving}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-level" className="font-label text-label-md text-on-surface">
-                Current CEFR Level
-              </label>
-              <select
-                disabled={saving}
-                id="set-level"
-                value={currentLevel}
-                onChange={(e) => setCurrentLevel(e.target.value)}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              >
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-track" className="font-label text-label-md text-on-surface">
-                IELTS Exam Track
-              </label>
-              <select
-                disabled={saving}
-                id="set-track"
-                value={examTrack}
-                onChange={(e) => setExamTrack(e.target.value as "Academic" | "General Training")}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              >
-                <option value="Academic">Academic</option>
-                <option value="General Training">General Training</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-target" className="font-label text-label-md text-on-surface">
-                Target Band
-              </label>
-              <select
-                disabled={saving}
-                id="set-target"
-                value={targetBand}
-                onChange={(e) => setTargetBand(e.target.value)}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              >
-                {TARGET_BANDS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-commit" className="font-label text-label-md text-on-surface">
-                Daily Commitment
-              </label>
-              <select
-                disabled={saving}
-                id="set-commit"
-                value={dailyCommitment}
-                onChange={(e) => setDailyCommitment(e.target.value)}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              >
-                {COMMITMENTS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <label htmlFor="set-date" className="font-label text-label-md text-on-surface">
-                Target Exam Date
-              </label>
-              <input
-                id="set-date"
-                type="date"
-                disabled={saving}
-                value={examDate}
-                onChange={(e) => setExamDate(e.target.value)}
-                className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-xs">
-            <label htmlFor="set-official" className="font-label text-label-md text-on-surface">
-              Official IELTS Score (self-reported, optional)
-            </label>
-            <input
-              id="set-official"
-              type="text"
-              disabled={saving}
-              value={officialScore}
-              onChange={(e) => setOfficialScore(e.target.value)}
-              placeholder="None recorded"
-              className="rounded border border-border bg-background px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
-            />
-          </div>
-
-          {error ? <p role="alert">{error}</p> : null}
-          <div className="flex flex-wrap items-center justify-between gap-md pt-md border-t border-border">
-            {savedNotice ? (
-              <span className="px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
-                Preferences saved
-              </span>
-            ) : (
-              <span className="font-body text-body-sm text-on-surface-secondary">
-                Preferences are saved securely to your account.
-              </span>
-            )}
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-xl py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 whitespace-nowrap shrink-0"
-            >
-              {saving ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
-        </form>
-
-        <aside className="xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
-          <a href="/oauth2/authorization/bandup?action=password">Change password securely</a>
-          <p>
-            {examDateStatus === "EXPIRED"
-              ? "Your saved exam date has passed. Update it or clear it when ready."
-              : examDateStatus === "NOT_BOOKED"
-                ? "Exam not booked."
-                : "Exam scheduled."}
-          </p>
-          <fieldset disabled={saving} className="flex flex-col gap-sm">
-            <legend>Import an old profile from this browser</legend>
+      <div className="settings-page">
+        <header className="settings-heading">
+          <div>
+            <span className="settings-eyebrow">Your workspace · Settings</span>
+            <h1>Profile &amp; Study Settings</h1>
             <p>
-              This replaces your account's editable preferences and self-reported score. Progress,
-              estimated scores, roles and drafts are excluded. The original stays in this browser.
+              A study routine that fits your life. Fine-tune your goals, preferences and account.
             </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={importConsent}
-                onChange={(e) => setImportConsent(e.target.checked)}
-              />{" "}
-              I confirm this browser profile belongs to me and consent to import it into this
-              account.
-            </label>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCoachOpen(!coachOpen)}
+            aria-expanded={coachOpen}
+            className="settings-button settings-button-quiet hidden lg:inline-flex shrink-0"
+          >
+            AI Coach <SettingsArrow />
+          </button>
+        </header>
+
+        <div className="settings-grid">
+          <SettingsSurface>
+            <form onSubmit={handleSave} aria-label="Learning preferences" aria-busy={saving}>
+              <div className="settings-section-heading">
+                <span className="settings-step" aria-hidden="true">
+                  01
+                </span>
+                <div>
+                  <h2>Learning preferences</h2>
+                  <p>Your goals. Your pace.</p>
+                </div>
+              </div>
+              <div className="settings-fields">
+                <div className="settings-field">
+                  <label htmlFor="set-name">Learner Name</label>
+                  <input
+                    id="set-name"
+                    type="text"
+                    disabled={saving}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+
+                <div className="settings-field">
+                  <label htmlFor="set-level">Current CEFR Level</label>
+                  <select
+                    disabled={saving}
+                    id="set-level"
+                    value={currentLevel}
+                    onChange={(e) => setCurrentLevel(e.target.value)}
+                  >
+                    {LEVELS.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="settings-field">
+                  <label htmlFor="set-track">IELTS Exam Track</label>
+                  <select
+                    disabled={saving}
+                    id="set-track"
+                    value={examTrack}
+                    onChange={(e) =>
+                      setExamTrack(e.target.value as "Academic" | "General Training")
+                    }
+                  >
+                    <option value="Academic">Academic</option>
+                    <option value="General Training">General Training</option>
+                  </select>
+                </div>
+
+                <div className="settings-field">
+                  <label htmlFor="set-target">Target Band</label>
+                  <select
+                    disabled={saving}
+                    id="set-target"
+                    value={targetBand}
+                    onChange={(e) => setTargetBand(e.target.value)}
+                  >
+                    {TARGET_BANDS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="settings-field">
+                  <label htmlFor="set-commit">Daily Commitment</label>
+                  <select
+                    disabled={saving}
+                    id="set-commit"
+                    value={dailyCommitment}
+                    onChange={(e) => setDailyCommitment(e.target.value)}
+                  >
+                    {COMMITMENTS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="settings-field">
+                  <label htmlFor="set-date">Target Exam Date</label>
+                  <input
+                    id="set-date"
+                    type="date"
+                    disabled={saving}
+                    value={examDate}
+                    onChange={(e) => setExamDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="settings-field settings-field-wide">
+                  <label htmlFor="set-official">
+                    Official IELTS Score (self-reported, optional)
+                  </label>
+                  <input
+                    id="set-official"
+                    type="text"
+                    disabled={saving}
+                    value={officialScore}
+                    onChange={(e) => setOfficialScore(e.target.value)}
+                    placeholder="None recorded"
+                  />
+                </div>
+              </div>
+              {error ? (
+                <p role="alert" className="settings-message settings-message-error">
+                  {error}
+                </p>
+              ) : null}
+              <div className="settings-actions settings-form-footer">
+                {savedNotice ? (
+                  <span role="status" className="settings-muted">
+                    Preferences saved
+                  </span>
+                ) : (
+                  <span className="settings-muted">
+                    Preferences are saved securely to your account.
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="settings-button settings-button-primary"
+                >
+                  {saving ? "Saving…" : "Save Changes"} <SettingsArrow />
+                </button>
+              </div>
+            </form>
+          </SettingsSurface>
+          <SettingsSurface>
+            <div className="settings-section-heading">
+              <span className="settings-step" aria-hidden="true">
+                02
+              </span>
+              <div>
+                <h2>Study setup</h2>
+                <p>Make room for your next step.</p>
+              </div>
+            </div>
+            <div className="settings-callout">
+              <strong>
+                {examDateStatus === "EXPIRED"
+                  ? "Time for a new target"
+                  : examDateStatus === "NOT_BOOKED"
+                    ? "No exam date? No rush."
+                    : "Your exam is scheduled"}
+              </strong>
+              <p>
+                {examDateStatus === "EXPIRED"
+                  ? "Your saved exam date has passed. Update it or clear it when ready."
+                  : examDateStatus === "NOT_BOOKED"
+                    ? "Set a date when you are ready. You can keep learning in the meantime."
+                    : "Keep your study preferences aligned with the time you have."}
+              </p>
+            </div>
+            <p className="settings-muted">
+              Revisit your goals or check your skills with an available reviewed diagnostic.
+            </p>
             <button
               type="button"
-              disabled={!importConsent || saving}
-              onClick={async () => {
-                setSaving(true);
-                setError(null);
-                setImportNotice("");
-                try {
-                  await importLegacyProfile();
-                  setImportNotice("Import recorded. The account preferences are shown above.");
-                } catch (error) {
-                  setError(
-                    error instanceof Error ? error.message : "Unable to import preferences.",
-                  );
-                } finally {
-                  setSaving(false);
-                }
-              }}
+              onClick={() => navigate("onboarding")}
+              className="settings-link-row"
             >
-              Import preferences
+              <span>Open Onboarding Wizard</span>
+              <SettingsArrow />
             </button>
-            <p role="status">{importNotice}</p>
-          </fieldset>
-          <button
-            type="button"
-            onClick={() => {
-              void logout().catch((error) => setError(error.message));
-            }}
-          >
-            Sign out
-          </button>
-          <h2 className="font-title text-title-lg text-on-surface">Setup &amp; Calibration</h2>
-          <p className="font-body text-body-sm text-on-surface-secondary">
-            Revisit your personalized study setup or re-calibrate your starting band estimates
-            anytime.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate("onboarding")}
-            className="w-full py-sm px-md rounded border border-border bg-surface text-on-surface font-label text-label-md hover:bg-surface-subtle text-left flex items-center justify-between gap-sm"
-          >
-            <span>Open Onboarding Wizard</span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_forward
+            <button
+              type="button"
+              onClick={() => navigate("diagnostic")}
+              className="settings-link-row"
+            >
+              <span>Retake Adaptive Diagnostic</span>
+              <SettingsArrow />
+            </button>
+          </SettingsSurface>
+        </div>
+
+        <SettingsSurface>
+          <div className="settings-section-heading">
+            <span className="settings-step" aria-hidden="true">
+              03
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("diagnostic")}
-            className="w-full py-sm px-md rounded bg-primary-container text-on-primary-container font-label text-label-md hover:opacity-90 text-left flex items-center justify-between gap-sm"
-          >
-            <span>Retake Adaptive Diagnostic</span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_forward
-            </span>
-          </button>
-        </aside>
-      </section>
-      <PrivacyPanel />
+            <div>
+              <h2>Account &amp; access</h2>
+              <p>A few essentials, all in one place.</p>
+            </div>
+          </div>
+          <div className="settings-account-grid">
+            <div>
+              <p className="settings-muted">
+                Manage your password securely, or sign out of this device.
+              </p>
+              <div className="settings-actions mt-5">
+                <a
+                  className="settings-button settings-button-quiet"
+                  href="/oauth2/authorization/bandup?action=password"
+                >
+                  Change password securely <SettingsArrow />
+                </a>
+                <button
+                  type="button"
+                  className="settings-button settings-button-quiet"
+                  onClick={() => {
+                    void logout().catch((error) => setError(error.message));
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+            <details className="settings-import">
+              <summary>Import an old profile from this browser</summary>
+              <fieldset disabled={saving}>
+                <p className="settings-muted">
+                  Import editable preferences and your self-reported score. Progress, estimated
+                  scores, roles and drafts are excluded. The original stays in this browser.
+                </p>
+                <label className="settings-consent">
+                  <input
+                    type="checkbox"
+                    checked={importConsent}
+                    onChange={(e) => setImportConsent(e.target.checked)}
+                  />
+                  <span>
+                    I confirm this browser profile belongs to me and consent to import it into this
+                    account.
+                  </span>
+                </label>
+                <div className="settings-actions">
+                  <button
+                    type="button"
+                    className="settings-button"
+                    disabled={!importConsent || saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      setError(null);
+                      setImportNotice("");
+                      try {
+                        await importLegacyProfile();
+                        setImportNotice(
+                          "Import recorded. The account preferences are shown above.",
+                        );
+                      } catch (error) {
+                        setError(
+                          error instanceof Error ? error.message : "Unable to import preferences.",
+                        );
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                  >
+                    Import preferences <SettingsArrow />
+                  </button>
+                </div>
+                <p role="status" className="settings-muted">
+                  {importNotice}
+                </p>
+              </fieldset>
+            </details>
+          </div>
+        </SettingsSurface>
+        <PrivacyPanel />
+      </div>
     </AppShell>
   );
 }

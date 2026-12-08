@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
 import { commandKey } from "../../services/ai";
 import { recoverySet } from "../../services/recoveryStorage";
 import {
@@ -49,137 +50,204 @@ export function PrivacyPanel() {
     }
   }
   return (
-    <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-      <h2 className="font-title text-title-lg">Your account data</h2>
-      <p>
-        Export your owned learning records or request controlled account deletion. Deletion requires
-        a security review and identity disablement. Shared licensed provenance, audit, provider
-        records and retained copies need separate review. No automatic deletion by age is enabled.
-      </p>
-      <button disabled={busy} onClick={reauthenticatePrivacy}>
-        Verify identity again
-      </button>
-      <fieldset disabled={busy} className="flex flex-col gap-sm">
-        <label>
-          Data request
-          <select
-            className="border border-border rounded p-sm"
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as PrivacyRequest["kind"]);
-              setConfirmation("");
-            }}
-          >
-            <option value="EXPORT">Export learning data</option>
-            <option value="DELETE">Request account deletion</option>
-          </select>
-        </label>
-        <label>
-          Type {exact}
-          <input
-            className="border border-border rounded p-sm w-full"
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-            maxLength={40}
-            autoComplete="off"
-          />
-        </label>
-        <button
-          disabled={confirmation !== exact}
-          onClick={() =>
-            run(async () => {
-              const result = await requestPrivacy(
-                kind,
-                confirmation,
-                commandKey(
-                  `bandup_privacy:${encodeURIComponent(subject)}:${kind}`,
-                  JSON.stringify([kind, confirmation, rows[0]?.id]),
-                ),
-              );
-              setConfirmation("");
-              setNotice(`Saved request ${result.id}: ${result.state}.`);
-            })
-          }
-        >
-          Submit data request
-        </button>
-      </fieldset>
-      {error ? <p role="alert">{error}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
-      <button
-        disabled={busy}
-        onClick={() => {
-          setError("");
-          setRefresh((n) => n + 1);
-        }}
-      >
-        Refresh data requests
-      </button>
-      {rows.map((row) => (
-        <article key={row.id} className="border border-border rounded p-md flex flex-col gap-sm">
-          <p className="break-all">
-            {row.kind} · {row.state} · {row.id}
+    <SettingsSurface>
+      <div className="settings-section-heading">
+        <span className="settings-step" aria-hidden="true">
+          04
+        </span>
+        <div>
+          <h2>Your account data</h2>
+          <p>Your records, under your control.</p>
+        </div>
+      </div>
+      <div className="settings-privacy-layout">
+        <div className="settings-privacy-copy">
+          <p className="settings-muted">
+            Export your learning records or request account deletion. Before submitting, verify your
+            identity again and type the confirmation shown.
           </p>
-          {row.errorCode ? <p>{row.errorCode}</p> : null}
           <button
+            type="button"
+            className="settings-button settings-button-quiet"
             disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const detail = await privacyRequest(row.id);
-                setRows((current) => current.map((r) => (r.id === row.id ? detail : r)));
-                setNotice(
-                  detail.steps?.map((s) => `${s.service}: ${s.state}`).join(" · ") ||
-                    `Saved state: ${detail.state}`,
-                );
-              })
-            }
+            onClick={reauthenticatePrivacy}
           >
-            Check request details
+            Verify identity again <SettingsArrow />
           </button>
-          {row.kind === "EXPORT" && ["REQUESTED", "COMPLETED"].includes(row.state) ? (
-            <button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  const blob = await downloadLearningData(row.id),
-                    url = URL.createObjectURL(blob),
-                    link = document.createElement("a");
-                  link.href = url;
-                  link.download = `bandup-learning-data-${row.id}.jsonl`;
-                  link.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
-                  setNotice(
-                    "Complete export verified and handed to your browser. Keep the downloaded personal data secure.",
-                  );
-                })
-              }
+          <details className="settings-import mt-5">
+            <summary>What happens to my data?</summary>
+            <p className="settings-muted">
+              Deletion requires a security review and identity disablement. Shared licensed
+              provenance, audit, provider records and retained copies need separate review. No
+              automatic deletion by age is enabled.
+            </p>
+          </details>
+        </div>
+        <fieldset
+          disabled={busy}
+          className="settings-privacy-form"
+          aria-label="Data request"
+          aria-busy={busy}
+        >
+          <label className="settings-field">
+            <span>Data request</span>
+            <select
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value as PrivacyRequest["kind"]);
+                setConfirmation("");
+              }}
             >
-              Download complete export
-            </button>
+              <option value="EXPORT">Export learning data</option>
+              <option value="DELETE">Request account deletion</option>
+            </select>
+          </label>
+          <label className="settings-field">
+            <span>Type {exact}</span>
+            <input
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+              maxLength={40}
+              autoComplete="off"
+            />
+          </label>
+          {kind === "DELETE" ? (
+            <p className="settings-danger-note">
+              Deletion is reviewed before processing. You can cancel while the request is still
+              eligible.
+            </p>
           ) : null}
-          {["REQUESTED", "APPROVED"].includes(row.state) ? (
+          <div className="settings-actions">
             <button
-              disabled={busy}
+              type="button"
+              className={`settings-button ${kind === "DELETE" ? "settings-button-danger" : "settings-button-primary"}`}
+              disabled={confirmation !== exact}
               onClick={() =>
                 run(async () => {
-                  await privacyAction(
-                    row,
-                    "cancel",
-                    "",
+                  const result = await requestPrivacy(
+                    kind,
+                    confirmation,
                     commandKey(
-                      `bandup_privacy_cancel:${encodeURIComponent(subject)}:${row.id}`,
-                      String(row.version),
+                      `bandup_privacy:${encodeURIComponent(subject)}:${kind}`,
+                      JSON.stringify([kind, confirmation, rows[0]?.id]),
                     ),
                   );
-                  setNotice("Cancellation saved.");
+                  setConfirmation("");
+                  setNotice(`Saved request ${result.id}: ${result.state}.`);
                 })
               }
             >
-              Cancel request before processing
+              Submit data request <SettingsArrow />
             </button>
-          ) : null}
-        </article>
-      ))}
-    </section>
+          </div>
+        </fieldset>
+      </div>
+      {error ? (
+        <p role="alert" className="settings-message settings-message-error">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="settings-message">
+          {notice}
+        </p>
+      ) : null}
+      <div className="settings-request-history">
+        <div className="settings-history-heading">
+          <h3>Request history</h3>
+          <button
+            type="button"
+            className="settings-button settings-button-quiet"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setRefresh((n) => n + 1);
+            }}
+          >
+            Refresh data requests
+          </button>
+        </div>
+        {!rows.length ? (
+          <p className="settings-muted">
+            No data requests yet. Your requests and their status will appear here.
+          </p>
+        ) : null}
+        {rows.map((row) => (
+          <article key={row.id} className="settings-request">
+            <p className="settings-request-title">
+              {row.kind === "EXPORT" ? "Learning data export" : "Account deletion"}
+              <span className="settings-status">{row.state}</span>
+            </p>
+            <p className="settings-request-id">Reference: {row.id}</p>
+            {row.errorCode ? <p>{row.errorCode}</p> : null}
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="settings-button settings-button-quiet"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    const detail = await privacyRequest(row.id);
+                    setRows((current) => current.map((r) => (r.id === row.id ? detail : r)));
+                    setNotice(
+                      detail.steps?.map((s) => `${s.service}: ${s.state}`).join(" · ") ||
+                        `Saved state: ${detail.state}`,
+                    );
+                  })
+                }
+              >
+                Check request details
+              </button>
+              {row.kind === "EXPORT" && ["REQUESTED", "COMPLETED"].includes(row.state) ? (
+                <button
+                  type="button"
+                  className="settings-button settings-button-quiet"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const blob = await downloadLearningData(row.id),
+                        url = URL.createObjectURL(blob),
+                        link = document.createElement("a");
+                      link.href = url;
+                      link.download = `bandup-learning-data-${row.id}.jsonl`;
+                      link.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      setNotice(
+                        "Complete export verified and handed to your browser. Keep the downloaded personal data secure.",
+                      );
+                    })
+                  }
+                >
+                  Download complete export
+                </button>
+              ) : null}
+              {["REQUESTED", "APPROVED"].includes(row.state) ? (
+                <button
+                  type="button"
+                  className="settings-button settings-button-quiet"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await privacyAction(
+                        row,
+                        "cancel",
+                        "",
+                        commandKey(
+                          `bandup_privacy_cancel:${encodeURIComponent(subject)}:${row.id}`,
+                          String(row.version),
+                        ),
+                      );
+                      setNotice("Cancellation saved.");
+                    })
+                  }
+                >
+                  Cancel request before processing
+                </button>
+              ) : null}
+            </div>
+          </article>
+        ))}
+      </div>
+    </SettingsSurface>
   );
 }

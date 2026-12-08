@@ -68,7 +68,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
     <section className="border-t border-border pt-lg flex flex-col gap-lg">
       <div className="flex justify-between gap-md">
         <h2 className="font-title text-title-lg">Knowledge & RAG operations</h2>
-        <button className="underline" disabled={busy} onClick={refresh}>
+        <button className="ui-button underline" disabled={busy} onClick={refresh}>
           Refresh operation status
         </button>
       </div>
@@ -90,7 +90,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
               <p>No generation jobs visible to your identity.</p>
             ) : (
               jobs.map((job) => (
-                <details key={job.id} className="border border-border rounded p-md">
+                <details key={job.id} className="ui-panel border border-border rounded p-md">
                   <summary>
                     {job.id} · {job.state}
                   </summary>
@@ -104,7 +104,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
                   ) : null}
                   {canAuthor && job.state === "FAILED" ? (
                     <button
-                      className="underline"
+                      className="ui-button underline"
                       onClick={async () => {
                         const reason = window.prompt(
                           "Reason for retry (saved provider outcome will be checked first)",

@@ -73,11 +73,11 @@ export function CatalogWritingView() {
       <main className="p-xl flex flex-col gap-lg">
         <h1>Writing Studio</h1>
         <p role="status">{error || "Loading published task…"}</p>
-        <button type="button" onClick={() => navigate("learning-hub")}>
+        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Choose a task
         </button>
         {error ? (
-          <button type="button" onClick={() => setRetry((n) => n + 1)}>
+          <button className="ui-button" type="button" onClick={() => setRetry((n) => n + 1)}>
             Retry task
           </button>
         ) : null}
@@ -415,18 +415,18 @@ function PracticeEditor({
         <h1>Writing Studio</h1>
         <p role="status">{status}</p>
         {problem ? <p role="alert">{problem}</p> : null}
-        <button type="button" onClick={() => setReload((n) => n + 1)}>
+        <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
           Reload saved attempt
         </button>
-        <button type="button" onClick={() => navigate("learning-hub")}>
+        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Back to catalog
         </button>
       </main>
     );
   return (
     <div className="min-h-screen bg-background text-on-surface">
-      <header className="sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
-        <button type="button" onClick={() => navigate("learning-hub")}>
+      <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
+        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Back to Learning Hub
         </button>
         <h1 className="font-headline text-title-md">Writing Studio · {attempt.content.title}</h1>
@@ -435,8 +435,8 @@ function PracticeEditor({
           {new Date(attempt.startedAt).toLocaleTimeString()}
         </span>
       </header>
-      <main className="grid grid-cols-1 lg:grid-cols-12 min-w-0">
-        <aside className="lg:col-span-3 p-lg bg-surface border-r border-border flex flex-col gap-md">
+      <main className="ui-editor-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
+        <aside className="ui-editor-pane lg:col-span-3 p-lg bg-surface border-r border-border flex flex-col gap-md">
           <h2>Task prompt</h2>
           <p className="whitespace-pre-wrap">{attempt.content.prompt}</p>
           <p>
@@ -444,7 +444,7 @@ function PracticeEditor({
           </p>
           <p className="break-all text-body-sm">Attempt: {attempt.id}</p>
         </aside>
-        <section className="lg:col-span-6 p-lg flex flex-col gap-lg min-w-0">
+        <section className="ui-editor-pane lg:col-span-6 p-lg flex flex-col gap-lg min-w-0">
           <label htmlFor="essay-editor">Your draft</label>
           <textarea
             id="essay-editor"
@@ -452,7 +452,7 @@ function PracticeEditor({
             readOnly={attempt.state === "SUBMITTED" || submitting}
             value={text}
             onChange={(e) => edit(e.target.value)}
-            className="min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
+            className="ui-control min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
           />
           <p role="status">{status}</p>
           <a className="underline" href={routeHash(route, { attempt: attempt.id })}>
@@ -470,24 +470,35 @@ function PracticeEditor({
             </details>
           ) : null}
           {conflict ? (
-            <section className="border border-border p-md">
+            <section className="ui-panel border border-border p-md">
               <h2>Server draft for comparison</h2>
               <pre className="whitespace-pre-wrap break-words">{remote.current?.text}</pre>
-              <button type="button" disabled={!conflictReady} onClick={chooseServer}>
+              <button
+                className="ui-button"
+                type="button"
+                disabled={!conflictReady}
+                onClick={chooseServer}
+              >
                 Use server version
               </button>
-              <button type="button" disabled={!conflictReady} onClick={chooseLocal}>
+              <button
+                className="ui-button"
+                type="button"
+                disabled={!conflictReady}
+                onClick={chooseLocal}
+              >
                 Keep my text and save against latest revision
               </button>
             </section>
           ) : null}
           <div className="flex flex-wrap gap-md">
-            <button type="button" disabled={busy} onClick={checkServer}>
+            <button className="ui-button" type="button" disabled={busy} onClick={checkServer}>
               Check saved status
             </button>
             {attempt.state === "DRAFT" ? (
               <>
                 <button
+                  className="ui-button"
                   type="button"
                   disabled={busy || conflict}
                   onClick={() => {
@@ -497,6 +508,7 @@ function PracticeEditor({
                   Save draft
                 </button>
                 <button
+                  className="ui-button"
                   type="button"
                   disabled={busy || conflict || !!problem || !text.trim()}
                   onClick={submit}
@@ -505,15 +517,19 @@ function PracticeEditor({
                 </button>
               </>
             ) : (
-              <button type="button" disabled={busy} onClick={reattempt}>
+              <button className="ui-button" type="button" disabled={busy} onClick={reattempt}>
                 Start linked reattempt
               </button>
             )}
           </div>
         </section>
-        <aside className="lg:col-span-3 p-lg bg-surface border-l border-border">
+        <aside className="ui-editor-pane lg:col-span-3 p-lg bg-surface border-l border-border">
           <h2>Assessment</h2>
-          <button type="button" onClick={() => navigate("assessment", { attempt: attempt.id })}>
+          <button
+            className="ui-button"
+            type="button"
+            onClick={() => navigate("assessment", { attempt: attempt.id })}
+          >
             Open saved assessment
           </button>
           {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (

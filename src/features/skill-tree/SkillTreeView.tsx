@@ -40,8 +40,10 @@ export function SkillTreeView() {
             : "No verified baseline yet."}
         </p>
         <div className="flex gap-lg">
-          <button onClick={() => setRefresh((n) => n + 1)}>Refresh evidence</button>
-          <button className="text-primary" onClick={() => navigate("diagnostic")}>
+          <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+            Refresh evidence
+          </button>
+          <button className="ui-button text-primary" onClick={() => navigate("diagnostic")}>
             Take a reviewed diagnostic
           </button>
         </div>
@@ -51,7 +53,7 @@ export function SkillTreeView() {
         {rows.map((s) => (
           <article
             key={s.id}
-            className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
+            className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
           >
             <div className="flex items-center gap-md">
               <span className="material-symbols-outlined text-primary" aria-hidden="true">
@@ -70,7 +72,7 @@ export function SkillTreeView() {
               s.measurements.map((m) => (
                 <div
                   key={m.comparisonKey}
-                  className="bg-background border border-border rounded-md p-md flex flex-col gap-sm"
+                  className="ui-panel bg-background border border-border rounded-md p-md flex flex-col gap-sm"
                 >
                   <p>{m.comparisonKey}</p>
                   <p>

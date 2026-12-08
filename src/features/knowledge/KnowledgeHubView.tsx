@@ -94,7 +94,7 @@ export function KnowledgeHubView() {
           <label>
             Track
             <select
-              className="block border border-border rounded p-sm"
+              className="ui-control block border border-border rounded p-sm"
               value={track}
               onChange={(event) => {
                 setTrack(event.target.value);
@@ -108,7 +108,7 @@ export function KnowledgeHubView() {
           <label>
             Skill
             <select
-              className="block border border-border rounded p-sm"
+              className="ui-control block border border-border rounded p-sm"
               value={skill}
               onChange={(event) => {
                 setSkill(event.target.value);
@@ -128,14 +128,14 @@ export function KnowledgeHubView() {
           <label className="grow">
             Find a concept
             <input
-              className="block w-full border border-border rounded p-sm"
+              className="ui-control block w-full border border-border rounded p-sm"
               maxLength={200}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
           <button
-            className="px-lg py-sm rounded bg-primary text-on-primary self-end"
+            className="ui-button px-lg py-sm rounded bg-primary text-on-primary self-end"
             disabled={busy}
           >
             Search
@@ -146,7 +146,7 @@ export function KnowledgeHubView() {
         ) : error ? (
           <p role="alert">
             {error}{" "}
-            <button className="underline" onClick={() => setRetry((n) => n + 1)}>
+            <button className="ui-button underline" onClick={() => setRetry((n) => n + 1)}>
               Retry
             </button>
           </p>
@@ -159,13 +159,16 @@ export function KnowledgeHubView() {
             {cards.map((card) => (
               <article
                 key={card.id}
-                className="border border-border rounded-md p-lg bg-surface flex flex-col gap-sm"
+                className="ui-panel border border-border rounded-md p-lg bg-surface flex flex-col gap-sm"
               >
                 <p className="text-label-sm text-on-surface-secondary">
                   {card.skillId} · {card.track}
                 </p>
                 <h2 className="font-title text-title-lg">
-                  <button className="text-left underline" onClick={() => setSelected(card.id)}>
+                  <button
+                    className="ui-button text-left underline"
+                    onClick={() => setSelected(card.id)}
+                  >
                     {card.title}
                   </button>
                 </h2>
@@ -176,12 +179,12 @@ export function KnowledgeHubView() {
           </div>
         )}
         {next && !busy ? (
-          <button className="underline self-start" onClick={() => setCursor(next)}>
+          <button className="ui-button underline self-start" onClick={() => setCursor(next)}>
             Next page
           </button>
         ) : null}
         {cursor ? (
-          <button className="underline self-start" onClick={() => setCursor(undefined)}>
+          <button className="ui-button underline self-start" onClick={() => setCursor(undefined)}>
             First page
           </button>
         ) : null}
@@ -191,7 +194,7 @@ export function KnowledgeHubView() {
             className="border-t border-border pt-lg flex flex-col gap-md"
           >
             <button
-              className="underline self-start"
+              className="ui-button underline self-start"
               onClick={() => {
                 setSelected(null);
                 setDetail(null);

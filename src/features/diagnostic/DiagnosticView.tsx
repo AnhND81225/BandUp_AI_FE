@@ -234,12 +234,16 @@ export function DiagnosticView() {
         {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
         {error ? <p role="alert">{error}</p> : null}
         <div className="flex gap-lg">
-          <button onClick={reload}>Reload saved status</button>
-          <button onClick={() => navigate("today")}>Back to Today</button>
+          <button className="ui-button" onClick={reload}>
+            Reload saved status
+          </button>
+          <button className="ui-button" onClick={() => navigate("today")}>
+            Back to Today
+          </button>
         </div>
       </header>
       <div className="mt-xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
-        <aside className="lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+        <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
           <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
           {bank.map((b) => (
             <div key={b.versionId}>
@@ -247,7 +251,7 @@ export function DiagnosticView() {
               <p>
                 {b.minutes} min · version {b.revision}
               </p>
-              <button disabled={busy} className="text-primary" onClick={() => start(b)}>
+              <button disabled={busy} className="ui-button text-primary" onClick={() => start(b)}>
                 Start new diagnostic
               </button>
             </div>
@@ -263,7 +267,7 @@ export function DiagnosticView() {
                 sessionRecovery.setItem(bankAttemptKey(subject), e.target.value);
                 setSelected(e.target.value);
               }}
-              className="w-full bg-background border border-border rounded p-sm"
+              className="ui-control w-full bg-background border border-border rounded p-sm"
             >
               <option value="">Choose saved work</option>
               {history.map((h) => (
@@ -277,7 +281,7 @@ export function DiagnosticView() {
         <section className="lg:col-span-8 flex flex-col gap-xl">
           {content && attempt ? (
             <>
-              <article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl">
+              <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl">
                 <h2 className="font-headline text-headline-md">{content.title}</h2>
                 <p>{content.objective}</p>
                 {content.questions.map((q, index) => (
@@ -326,7 +330,7 @@ export function DiagnosticView() {
                           setWriting(e.target.value);
                           setDirty(true);
                         }}
-                        className="w-full bg-background border border-border rounded p-md"
+                        className="ui-control w-full bg-background border border-border rounded p-md"
                       />
                     </label>
                     <p>
@@ -353,14 +357,14 @@ export function DiagnosticView() {
                     <button
                       disabled={busy || !dirty || conflict}
                       onClick={save}
-                      className="bg-primary text-on-primary rounded px-lg py-md"
+                      className="ui-button bg-primary text-on-primary rounded px-lg py-md"
                     >
                       Save answers
                     </button>
                     <button
                       disabled={busy || dirty || conflict || attempt.revision === 0}
                       onClick={submit}
-                      className="border border-border rounded px-lg py-md"
+                      className="ui-button border border-border rounded px-lg py-md"
                     >
                       Submit saved answers
                     </button>
@@ -370,7 +374,7 @@ export function DiagnosticView() {
                 )}
               </article>
               {outcome?.feedback ? (
-                <article className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+                <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
                   <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
                   <p>
                     {outcome.feedback.status} · projection {outcome.projectionStatus}
@@ -399,7 +403,7 @@ export function DiagnosticView() {
                     unassessed. No overall band estimate.
                   </p>
                   <button
-                    className="text-primary text-left"
+                    className="ui-button text-primary text-left"
                     onClick={() => navigate("my-progress")}
                   >
                     View evidence in Skill Tree

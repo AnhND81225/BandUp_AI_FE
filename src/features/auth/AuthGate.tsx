@@ -69,7 +69,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   };
   return (
     <main className="min-h-screen flex items-center justify-center bg-background p-xl">
-      <section className="bg-surface border border-border rounded-lg p-xl w-full max-w-(--container-md) flex flex-col gap-lg">
+      <section className="ui-surface bg-surface border border-border rounded-lg p-xl w-full max-w-(--container-md) flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">BandUp AI</h1>
         <p role="status">
           {status === "loading"
@@ -81,14 +81,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
         {status === "anonymous" ? (
           <button
             type="button"
-            className="bg-primary text-on-primary rounded px-lg py-sm"
+            className="ui-button bg-primary text-on-primary rounded px-lg py-sm"
             onClick={login}
           >
             Sign in / Create account
           </button>
         ) : null}
         {status === "error" ? (
-          <button type="button" onClick={() => window.location.reload()}>
+          <button className="ui-button" type="button" onClick={() => window.location.reload()}>
             Retry
           </button>
         ) : null}

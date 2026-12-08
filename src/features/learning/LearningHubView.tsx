@@ -86,7 +86,7 @@ export function LearningHubView() {
               type="button"
               aria-pressed={type === value}
               onClick={() => setType(value)}
-              className={`px-lg py-sm rounded border border-border ${type === value ? "bg-primary-container" : "bg-surface"}`}
+              className={`ui-button px-lg py-sm rounded border border-border ${type === value ? "bg-primary-container" : "bg-surface"}`}
             >
               {label}
             </button>
@@ -95,7 +95,7 @@ export function LearningHubView() {
         {error ? (
           <div role="alert">
             <p>{error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            <button className="ui-button" type="button" onClick={() => setAttempt((n) => n + 1)}>
               Reload catalog
             </button>
           </div>
@@ -111,7 +111,7 @@ export function LearningHubView() {
           {items.map((item) => (
             <article
               key={item.versionId}
-              className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
+              className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
             >
               <p className="font-label text-label-sm text-primary">
                 {item.type.replaceAll("_", " ")} · Revision {item.revision}
@@ -124,7 +124,7 @@ export function LearningHubView() {
               <button
                 type="button"
                 onClick={() => start(item)}
-                className="bg-primary text-on-primary rounded px-lg py-sm"
+                className="ui-button bg-primary text-on-primary rounded px-lg py-sm"
               >
                 Start {item.title}
               </button>
@@ -132,7 +132,7 @@ export function LearningHubView() {
           ))}
         </div>
         {cursor ? (
-          <button type="button" disabled={loading} onClick={more}>
+          <button className="ui-button" type="button" disabled={loading} onClick={more}>
             Load more tasks
           </button>
         ) : null}

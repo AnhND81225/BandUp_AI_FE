@@ -27,7 +27,7 @@ export function RecentWriting() {
   return (
     <section
       aria-label="Saved writing work"
-      className="border border-border rounded-lg bg-surface p-lg flex flex-col gap-md"
+      className="ui-surface border border-border rounded-lg bg-surface p-lg flex flex-col gap-md"
     >
       <h2 className="font-title text-title-lg">Your saved writing</h2>
       <p>
@@ -70,7 +70,7 @@ export function RecentWriting() {
       <button
         type="button"
         disabled={busy}
-        className="underline self-start"
+        className="ui-button underline self-start"
         onClick={() => setRefresh((n) => n + 1)}
       >
         Refresh saved writing

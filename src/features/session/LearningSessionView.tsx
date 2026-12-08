@@ -107,7 +107,7 @@ export function LearningSessionView() {
   if (!raw) return <AssessmentFeedbackView />;
   return (
     <AppShell coachContext="Assigned Lesson">
-      <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+      <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
         <h1 className="font-headline text-headline-md">
           {task?.content.title || "Assigned lesson"}
         </h1>
@@ -127,23 +127,23 @@ export function LearningSessionView() {
                 <button
                   disabled={busy}
                   onClick={() => act("start")}
-                  className="bg-primary text-on-primary rounded px-lg py-md"
+                  className="ui-button bg-primary text-on-primary rounded px-lg py-md"
                 >
                   Start independent task
                 </button>
               ) : null}
               {task.state === "ACTIVE" ? (
                 <>
-                  <button disabled={busy} onClick={() => open(plan!, task)}>
+                  <button className="ui-button" disabled={busy} onClick={() => open(plan!, task)}>
                     Resume attempt
                   </button>
-                  <button disabled={busy} onClick={() => act("complete")}>
+                  <button className="ui-button" disabled={busy} onClick={() => act("complete")}>
                     Verify task completion
                   </button>
                 </>
               ) : null}
               {["READY", "ACTIVE"].includes(task.state) ? (
-                <button disabled={busy} onClick={() => act("skip")}>
+                <button className="ui-button" disabled={busy} onClick={() => act("skip")}>
                   Skip task
                 </button>
               ) : null}
@@ -153,8 +153,12 @@ export function LearningSessionView() {
                   history.
                 </p>
               ) : null}
-              <button onClick={() => setRefresh((n) => n + 1)}>Refresh saved progress</button>
-              <button onClick={() => navigate("today")}>Back to Today</button>
+              <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+                Refresh saved progress
+              </button>
+              <button className="ui-button" onClick={() => navigate("today")}>
+                Back to Today
+              </button>
             </div>
           </>
         ) : null}

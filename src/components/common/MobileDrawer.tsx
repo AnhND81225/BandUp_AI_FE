@@ -69,7 +69,7 @@ export function MobileDrawer({
           first.focus();
         }
       }}
-      className={`fixed inset-0 m-0 border-0 p-0 w-screen max-w-none h-dvh max-h-none bg-transparent text-on-surface backdrop:bg-on-surface/30 open:flex ${right ? "justify-end" : ""}`}
+      className={`ui-drawer fixed inset-0 m-0 border-0 p-0 w-screen max-w-none h-dvh max-h-none bg-transparent text-on-surface backdrop:bg-on-surface/30 open:flex ${right ? "justify-end" : ""}`}
     >
       {children}
     </dialog>

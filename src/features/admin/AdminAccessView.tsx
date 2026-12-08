@@ -38,8 +38,8 @@ export function AdminAccessView() {
     return () => controller.abort();
   }, [attempt]);
   return (
-    <main className="min-h-screen bg-background p-xl">
-      <section className="max-w-4xl mx-auto bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+    <main className="ui-admin-workspace min-h-screen bg-background p-xl">
+      <section className="ui-surface max-w-4xl mx-auto bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Admin Console</h1>
         <div className="flex flex-wrap gap-lg">
           <a href="#today" className="text-primary underline">
@@ -47,7 +47,7 @@ export function AdminAccessView() {
           </a>
           <button
             type="button"
-            className="text-primary underline"
+            className="ui-button text-primary underline"
             onClick={() =>
               logoutSession().catch(() => setError("Sign out could not be confirmed. Retry."))
             }
@@ -71,7 +71,7 @@ export function AdminAccessView() {
                   key={name}
                   type="button"
                   aria-current={tab === name ? "page" : undefined}
-                  className={`px-md py-sm rounded ${tab === name ? "bg-primary-container text-on-primary-container" : "border border-border"}`}
+                  className={`ui-button px-md py-sm rounded ${tab === name ? "bg-primary-container text-on-primary-container" : "border border-border"}`}
                   onClick={() => setTab(name)}
                 >
                   {name}
@@ -106,7 +106,7 @@ export function AdminAccessView() {
         )}
         <button
           type="button"
-          className="self-start border border-border rounded px-lg py-sm"
+          className="ui-button self-start border border-border rounded px-lg py-sm"
           onClick={() => setAttempt((value) => value + 1)}
         >
           Refresh access

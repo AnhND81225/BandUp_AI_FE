@@ -120,7 +120,7 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
     }
   }
   return (
-    <section className="bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+    <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
       <h2 className="font-headline text-title-lg">
         {speaking ? "Speaking practice · text only" : "Saved AI Coach"}
       </h2>
@@ -159,10 +159,11 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
         value={text}
         onChange={(e) => setText(e.target.value)}
         maxLength={2500}
-        className="border border-border rounded p-md bg-background"
+        className="ui-control border border-border rounded p-md bg-background"
       />
       <div className="flex gap-md">
         <button
+          className="ui-button"
           onClick={send}
           disabled={
             busy ||
@@ -173,7 +174,7 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
         >
           Send
         </button>
-        <button onClick={refresh} disabled={!thread || busy}>
+        <button className="ui-button" onClick={refresh} disabled={!thread || busy}>
           Refresh saved reply
         </button>
       </div>

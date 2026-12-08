@@ -65,7 +65,7 @@ export function TodayDashboard() {
               key={d}
               aria-pressed={selectedDuration === d}
               onClick={() => setSelectedDuration(d)}
-              className={`border border-border rounded-full px-lg py-sm ${selectedDuration === d ? "bg-primary text-on-primary" : "bg-surface"}`}
+              className={`ui-button border border-border rounded-full px-lg py-sm ${selectedDuration === d ? "bg-primary text-on-primary" : "bg-surface"}`}
             >
               {d} min
             </button>
@@ -73,11 +73,13 @@ export function TodayDashboard() {
           <button
             disabled={busy}
             onClick={generate}
-            className="bg-primary text-on-primary rounded px-lg py-sm"
+            className="ui-button bg-primary text-on-primary rounded px-lg py-sm"
           >
             {busy ? "Planning…" : "Generate / refresh plan"}
           </button>
-          <button onClick={() => setRefresh((n) => n + 1)}>Refresh saved data</button>
+          <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+            Refresh saved data
+          </button>
         </div>
         {error ? <p role="alert">{error}</p> : null}
         <p role="status">
@@ -88,7 +90,7 @@ export function TodayDashboard() {
         </p>
       </section>
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-xl mt-xl">
-        <article className="xl:col-span-12 bg-surface border border-border rounded-lg p-xl grid md:grid-cols-12 gap-lg">
+        <article className="ui-surface xl:col-span-12 bg-surface border border-border rounded-lg p-xl grid md:grid-cols-12 gap-lg">
           <div className="md:col-span-8 flex flex-col gap-lg">
             <h2 className="font-headline text-headline-md">
               {plan?.tasks.length ? `${plan.duration}-minute study plan` : "Start with evidence"}
@@ -115,7 +117,7 @@ export function TodayDashboard() {
             {plan?.tasks.map((task) => (
               <div
                 key={task.id}
-                className="p-md border border-border rounded-md flex flex-col gap-sm"
+                className="ui-panel p-md border border-border rounded-md flex flex-col gap-sm"
               >
                 <h3 className="font-title text-title-lg">{task.content.title}</h3>
                 <p>
@@ -127,7 +129,7 @@ export function TodayDashboard() {
                 ) : null}
                 {task.state !== "SKIPPED" ? (
                   <button
-                    className="text-primary text-left"
+                    className="ui-button text-primary text-left"
                     onClick={() => {
                       sessionRecovery.setItem(
                         adaptiveSelectionKey(subject),
@@ -142,10 +144,10 @@ export function TodayDashboard() {
               </div>
             ))}
             <div className="flex gap-lg">
-              <button className="text-primary" onClick={() => navigate("diagnostic")}>
+              <button className="ui-button text-primary" onClick={() => navigate("diagnostic")}>
                 Diagnostic history / retake
               </button>
-              <button className="text-primary" onClick={() => navigate("learning-hub")}>
+              <button className="ui-button text-primary" onClick={() => navigate("learning-hub")}>
                 Browse reviewed practice
               </button>
             </div>
@@ -157,12 +159,15 @@ export function TodayDashboard() {
             className="md:col-span-4 w-full max-w-[280px] h-48 rounded-md object-cover"
           />
         </article>
-        <article className="xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
           <h2 className="font-title text-title-lg">Priority Skills</h2>
           {data?.skills.items
             .filter((s) => s.measurements.length)
             .map((s) => (
-              <div key={s.id} className="bg-background border border-border rounded-md p-md">
+              <div
+                key={s.id}
+                className="ui-panel bg-background border border-border rounded-md p-md"
+              >
                 <h3>{s.label}</h3>
                 <p>{s.state.replaceAll("_", " ")}</p>
                 {s.measurements.map((m) => (
@@ -181,14 +186,17 @@ export function TodayDashboard() {
               No verified baseline yet. Your target band is a goal; it is not an assessed score.
             </p>
           ) : null}
-          <button className="text-primary text-left" onClick={() => navigate("my-progress")}>
+          <button
+            className="ui-button text-primary text-left"
+            onClick={() => navigate("my-progress")}
+          >
             Open Skill Tree
           </button>
         </article>
-        <article className="xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
           <h2 className="font-title text-title-lg">Mistake DNA</h2>
           {data?.mistakes.slice(0, 5).map((m) => (
-            <div key={m.id} className="bg-background border border-border rounded-md p-md">
+            <div key={m.id} className="ui-panel bg-background border border-border rounded-md p-md">
               <h3>{m.patternKey.replaceAll("_", " ")}</h3>
               <p>
                 {m.state} · {m.attemptCount} distinct attempt(s)
@@ -199,7 +207,10 @@ export function TodayDashboard() {
           {!data?.mistakes.length ? (
             <p>No recorded patterns yet. This does not establish mastery.</p>
           ) : null}
-          <button className="text-primary text-left" onClick={() => navigate("mistake-dna")}>
+          <button
+            className="ui-button text-primary text-left"
+            onClick={() => navigate("mistake-dna")}
+          >
             Review recorded mistakes
           </button>
         </article>

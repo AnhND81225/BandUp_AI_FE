@@ -24,7 +24,11 @@ export function ConnectionStatus() {
         ? "You are offline. Check the draft save status before leaving this page. Reconnect before checking server state."
         : "Connection restored. Refresh saved state before retrying any change whose result was unknown."}
       {state === "restored" ? (
-        <button type="button" className="ml-md underline" onClick={() => setState("online")}>
+        <button
+          type="button"
+          className="ui-button ml-md underline"
+          onClick={() => setState("online")}
+        >
           Dismiss connection notice
         </button>
       ) : null}

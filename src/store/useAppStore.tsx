@@ -58,7 +58,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       <main className="p-xl" role="status">
         {preferences.profileError ?? "Loading your profile…"}
         {preferences.profileError ? (
-          <button type="button" onClick={() => window.location.reload()}>
+          <button className="ui-button" type="button" onClick={() => window.location.reload()}>
             Retry
           </button>
         ) : null}

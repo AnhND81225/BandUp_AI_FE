@@ -2,21 +2,21 @@
 @import "./styles/rounded.css";
 
 @theme {
-  --color-primary: #4f46e5;
+  --color-primary: #6b55cd;
   --color-on-primary: #ffffff;
-  --color-primary-container: #eef2ff;
-  --color-on-primary-container: #1d00a5;
+  --color-primary-container: #eeebfa;
+  --color-on-primary-container: #503c9a;
   --color-ai-accent: #8b5cf6;
   --color-on-ai-accent: #0f0f0f;
   --color-ai-container: #f5f3ff;
   --color-on-ai-container: #3c0091;
-  --color-background: #f8fafc;
-  --color-on-background: #20243c;
+  --color-background: #f2f2f8;
+  --color-on-background: #19191d;
   --color-surface: #ffffff;
-  --color-on-surface: #20243c;
+  --color-on-surface: #19191d;
   --color-surface-subtle: #f1f5f9;
-  --color-on-surface-secondary: #626b83;
-  --color-border: #e8eaf3;
+  --color-on-surface-secondary: #676772;
+  --color-border: #e5e4ec;
   --color-border-strong: #cbd5e1;
   --color-success: #10b981;
   --color-on-success: #052e16;

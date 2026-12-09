@@ -40,6 +40,7 @@ const tasks = [1, 2].map((n) => ({
   source: { id: id(30), label: "Synthetic fixture", attribution: "Browser verification only" },
 }));
 let attempt;
+let dashboardFailure = false;
 const plan = (minutes) => ({
   duration: minutes,
   version: 1,
@@ -81,6 +82,8 @@ export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
   const reply = (body) => ({ body });
+  if (path === "/profile/dashboard" && dashboardFailure)
+    return { body: { detail: "Synthetic dashboard unavailable" }, status: 503 };
   if (path === "/profile/dashboard")
     return reply({
       skills: { items: [skill], projection },
@@ -93,6 +96,11 @@ export function fixture(request, url) {
   if (path === "/profile/mistakes") return reply({ items: [], projection, trend: [] });
   if (path.startsWith("/profile/plans/today"))
     return reply(plan(Number(url.searchParams.get("minutes"))));
+  if (path === "/profile/plans" && method === "POST") {
+    assert.equal(request.headers()["x-csrf-token"], "synthetic-csrf");
+    assert.ok(request.headers()["idempotency-key"]);
+    return reply(plan(request.postDataJSON().minutes));
+  }
   if (path === "/content/skills") return reply([skill]);
   if (path === "/content/items")
     return reply({
@@ -237,6 +245,21 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .map((e) => [e.tagName, e.className]),
       }));
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      const clipped = await page.evaluate(() => {
+        const frame = document.querySelector("#root").getBoundingClientRect();
+        return [...document.querySelectorAll("button, input, select, textarea")]
+          .filter((element) => {
+            if (
+              !element.getClientRects().length ||
+              element.closest(".overflow-x-auto, .overflow-auto")
+            )
+              return false;
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && (rect.left < frame.left - 1 || rect.right > frame.right + 1);
+          })
+          .map((element) => [element.tagName, element.id, element.textContent?.slice(0, 60)]);
+      });
+      assert.deepEqual(clipped, [], `${route} ${width}px clips an interactive control`);
       const shapes = await page
         .locator(".ui-button:not(.ui-nav-item), .ui-control, .ui-surface")
         .evaluateAll((elements) =>
@@ -328,6 +351,44 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     }
   }
   console.log("PASS All 7 Admin tabs at desktop and mobile widths");
+  await page.setViewportSize({ width: 1680, height: 1050 });
+  await page.goto(origin + "/#today");
+  const overview = page.getByRole("region", { name: "Study overview" });
+  await overview.waitFor();
+  await page.waitForFunction(
+    () =>
+      [...document.querySelectorAll(".today-summary strong")]
+        .map((element) => element.textContent)
+        .join("|") === "7.5|0|0",
+  );
+  assert.deepEqual(await overview.locator("strong").allTextContents(), ["7.5", "0", "0"]);
+  await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
+  await page.getByRole("button", { name: "Expand sidebar", exact: true }).waitFor();
+  assert.equal(Math.round((await page.locator(".ui-sidebar").boundingBox()).width), 76);
+  await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
+  await page.getByRole("button", { name: "Collapse sidebar", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Hide AI Coach", exact: true }).click();
+  assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
+  await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
+  await page.getByRole("complementary", { name: "Contextual AI Coach" }).waitFor();
+  await page.getByRole("button", { name: "5 min", exact: true }).click();
+  await page.getByRole("button", { name: "Generate / refresh plan", exact: true }).click();
+  await page.getByRole("button", { name: "Generate / refresh plan", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Browse reviewed knowledge", exact: true }).click();
+  await page.getByRole("heading", { name: "Knowledge Hub", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Open profile settings", exact: true }).click();
+  await page.getByRole("heading", { name: "Profile & Study Settings" }).waitFor();
+  dashboardFailure = true;
+  await page.goto(origin + "/#today");
+  await page.reload();
+  await page.getByRole("alert").filter({ hasText: "Synthetic dashboard unavailable" }).waitFor();
+  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
+    "7.5",
+    "—",
+    "—",
+  ]);
+  dashboardFailure = false;
+  console.log("PASS Real-data summary/unknown state, plan generation and new navigation shortcuts");
   setIdentity(true, null);
   await page.goto(origin + "/#admin");
   await page.reload();

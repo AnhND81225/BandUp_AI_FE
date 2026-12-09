@@ -275,7 +275,9 @@ export function AppShell({
     );
 
   return (
-    <div className="ui-app-shell min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
+    <div
+      className={`ui-app-shell min-h-screen flex flex-col lg:flex-row bg-background text-on-surface ${sidebarCollapsed ? "is-nav-collapsed" : ""}`}
+    >
       {/* Mobile / Tablet Top Bar */}
       <header className="ui-mobile-bar lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
         <div className="flex items-center gap-md">
@@ -471,6 +473,65 @@ export function AppShell({
 
       {/* Main Workspace */}
       <main className="ui-workspace flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
+        <header className="ui-workspace-topbar">
+          <button
+            type="button"
+            className="ui-knowledge-shortcut"
+            onClick={() => navigate("knowledge-hub")}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4 4" strokeLinecap="round" />
+            </svg>
+            <span>Browse reviewed knowledge</span>
+          </button>
+          <button
+            type="button"
+            className="ui-coach-toggle"
+            aria-label={coachOpen ? "Hide AI Coach" : "Show AI Coach"}
+            aria-expanded={coachOpen}
+            onClick={() => setCoachOpen(!coachOpen)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="ui-account-chip"
+            aria-label="Open profile settings"
+            onClick={() => navigate("settings")}
+          >
+            <SafeImage
+              src={ASSETS.learnerAvatar}
+              alt={profile.name}
+              className="ui-account-avatar"
+            />
+            <span className="min-w-0">
+              <strong>{profile.name}</strong>
+              <small>Goal {profile.targetBand.replace("Band ", "")}</small>
+            </span>
+          </button>
+        </header>
         {ROUTES[route].note ? (
           <p role="note" className="border border-border rounded p-md bg-surface-subtle">
             {ROUTES[route].note}

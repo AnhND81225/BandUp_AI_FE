@@ -176,7 +176,7 @@ export function TodayDashboard() {
               <span className="today-stat-footnote">From your learning record</span>
             </article>
             <article className="today-stat today-stat-lilac">
-              <span className="today-stat-label">Assessed sub-skills</span>
+              <span className="today-stat-label">Skills with records</span>
               <p>Evidence before progress</p>
               <strong>
                 {data ? data.skills.items.filter((s) => s.measurements.length).length : "—"}

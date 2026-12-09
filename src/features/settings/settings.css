@@ -1,6 +1,6 @@
 .settings-page {
-  --settings-ink: #20243c;
-  --settings-muted: #626b83;
+  --settings-ink: #19191d;
+  --settings-muted: #676772;
   --settings-ease: cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
   flex-direction: column;
@@ -67,9 +67,9 @@
 }
 .settings-surface {
   min-width: 0;
-  padding: 5px;
+  padding: 1px;
   border-radius: 29px;
-  background: #eceef5;
+  background: #ffffffb3;
   box-shadow:
     inset 0 1px 0 #fff,
     0 12px 40px -26px #3b376f35;
@@ -85,7 +85,7 @@
   min-width: 0;
   height: 100%;
   padding: clamp(20px, 2.2vw, 30px);
-  border-radius: 24px;
+  border-radius: 28px;
   background: #fff;
   box-shadow:
     inset 0 1px 0 #fff,
@@ -197,11 +197,11 @@
   transition: transform 350ms var(--settings-ease);
 }
 .settings-page .settings-button-primary {
-  background: #5143d6;
+  background: #19191d;
   color: #fff;
   box-shadow:
     inset 0 1px 0 #ffffff30,
-    0 6px 18px -10px #5143d680;
+    0 6px 18px -10px #19191d30;
 }
 .settings-page .settings-button-quiet {
   background: transparent;

@@ -1,8 +1,18 @@
 import { appLocation } from "../../services/routes";
 import { recoveryGet, recoverySet, recoveryRemove } from "../../services/recoveryStorage";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { loadAdminPermissions } from "../../services/admin";
 import { api, startSessionRequests, stopSessionRequests } from "../../services/api";
+
+const PublicEntry = lazy(() => import("../public/PublicEntry"));
 
 const SubjectContext = createContext("");
 const AdminContext = createContext(false);
@@ -68,31 +78,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
     window.location.assign("/oauth2/authorization/bandup");
   };
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background p-xl">
-      <section className="ui-surface bg-surface border border-border rounded-lg p-xl w-full max-w-(--container-md) flex flex-col gap-lg">
-        <h1 className="font-headline text-headline-lg">BandUp AI</h1>
-        <p role="status">
-          {status === "loading"
-            ? "Checking your session…"
-            : status === "error"
-              ? "Unable to reach the backend. Please retry."
-              : "Sign in to access your private learning workspace."}
+    <Suspense
+      fallback={
+        <p role="status" className="p-xl">
+          Checking your session…
         </p>
-        {status === "anonymous" ? (
-          <button
-            type="button"
-            className="ui-button bg-primary text-on-primary rounded px-lg py-sm"
-            onClick={login}
-          >
-            Sign in / Create account
-          </button>
-        ) : null}
-        {status === "error" ? (
-          <button className="ui-button" type="button" onClick={() => window.location.reload()}>
-            Retry
-          </button>
-        ) : null}
-      </section>
-    </main>
+      }
+    >
+      <PublicEntry status={status} onLogin={login} onRetry={() => window.location.reload()} />
+    </Suspense>
   );
 }

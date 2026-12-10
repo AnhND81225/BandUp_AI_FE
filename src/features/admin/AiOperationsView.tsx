@@ -1,3 +1,5 @@
+import { UsageCharts } from "./UsageCharts";
+import { loadAdminUsage, type UsageSummary, type UsageDay } from "../../services/admin";
 import { RagMetricsView } from "./RagMetricsView";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -23,22 +25,9 @@ interface Policy {
   max_concurrent: number;
   spend_usd: number | null;
 }
-interface Summary {
-  requests: number;
-  audioRequests: number;
-  audioSeconds: number | null;
-  unknownAudioRequests: number;
-  inputTokens: number;
-  outputTokens: number;
-  unknownUsageRequests: number;
-  simulatedRequests: number;
-  unknownCostRequests: number;
-  estimatedCostUsd: number | null;
-  p95LatencyMs: number | null;
-  asOf: string;
-}
 export function AiOperationsView({ tab, permissions }: { tab: string; permissions: string[] }) {
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summary, setSummary] = useState<UsageSummary | null>(null);
+  const [usageDays, setUsageDays] = useState<UsageDay[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [error, setError] = useState("");
@@ -58,12 +47,11 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
       if (tab === "Overview") {
         const to = new Date(),
           from = new Date(to.getTime() - Number(days) * 86400000);
-        setSummary(
-          await api(
-            `/admin/ai/usage/summary?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`,
-            { signal: abort.signal },
-          ),
-        );
+        const result = await loadAdminUsage(from, to, abort.signal);
+        if (!abort.signal.aborted) {
+          setSummary(result.summary);
+          setUsageDays(result.days);
+        }
       } else if (tab === "AI Jobs") {
         const [ai, assessment] = await Promise.all([
           api<Job[]>("/admin/ai/jobs", { signal: abort.signal }),
@@ -141,55 +129,19 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
         <>
           <label>
             Usage range
-            <select className="ui-control" value={days} onChange={(e) => setDays(e.target.value)}>
+            <select
+              aria-label="Usage range"
+              className="ui-control"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+            >
               <option value="1">Last day</option>
-              <option value="7">Last7 days</option>
-              <option value="30">Last30 days</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
             </select>
           </label>
           {summary ? (
-            <dl className="grid grid-cols-2 gap-md">
-              <div>
-                <dt>Provider calls</dt>
-                <dd>{summary.requests}</dd>
-              </div>
-              <div>
-                <dt>Input / output tokens</dt>
-                <dd>
-                  {summary.inputTokens} / {summary.outputTokens}
-                </dd>
-              </div>
-              <div>
-                <dt>Audio usage (seconds)</dt>
-                <dd>
-                  {summary.audioSeconds ?? "No reported seconds"} · {summary.audioRequests ?? 0}{" "}
-                  calls · {summary.unknownAudioRequests ?? 0} with unknown duration
-                </dd>
-              </div>
-              <div>
-                <dt>Estimated USD</dt>
-                <dd>
-                  {summary.estimatedCostUsd === null ? "Unknown" : summary.estimatedCostUsd} ·{" "}
-                  {summary.unknownCostRequests} calls without a cost estimate
-                </dd>
-              </div>
-              <div>
-                <dt>Usage coverage</dt>
-                <dd>
-                  {summary.unknownUsageRequests} unknown · {summary.simulatedRequests} simulated
-                </dd>
-              </div>
-              <div>
-                <dt>Recorded call latency p95</dt>
-                <dd>
-                  {summary.p95LatencyMs === null ? "No measurement" : `${summary.p95LatencyMs}ms`}
-                </dd>
-              </div>
-              <div>
-                <dt>Updated</dt>
-                <dd>{new Date(summary.asOf).toLocaleString()}</dd>
-              </div>
-            </dl>
+            <UsageCharts summary={summary} days={usageDays} />
           ) : (
             <p role="status">{error ? "Usage could not be loaded." : "Loading usage…"}</p>
           )}

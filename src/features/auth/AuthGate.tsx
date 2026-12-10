@@ -73,9 +73,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <AdminContext.Provider value={adminAccess}>{children}</AdminContext.Provider>
       </SubjectContext.Provider>
     );
-  const login = () => {
+  const login = (register = false) => {
     recoverySet("bandup_return_hash", window.location.hash, "session");
-    window.location.assign("/oauth2/authorization/bandup");
+    window.location.assign(`/oauth2/authorization/bandup${register ? "?action=register" : ""}`);
   };
   return (
     <Suspense
@@ -85,7 +85,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
         </p>
       }
     >
-      <PublicEntry status={status} onLogin={login} onRetry={() => window.location.reload()} />
+      <PublicEntry
+        status={status}
+        onLogin={() => login()}
+        onRegister={() => login(true)}
+        onRetry={() => window.location.reload()}
+      />
     </Suspense>
   );
 }

@@ -6,10 +6,12 @@ import "./public.css";
 export default function PublicEntry({
   status,
   onLogin,
+  onRegister,
   onRetry,
 }: {
   status: SessionStatus;
   onLogin: () => void;
+  onRegister: () => void;
   onRetry: () => void;
 }) {
   // Keep the protected hash intact for native auth's existing return-location handling.
@@ -55,6 +57,7 @@ export default function PublicEntry({
         <LoginView
           status={status}
           onLogin={onLogin}
+          onRegister={onRegister}
           onRetry={onRetry}
           onBack={() => setView("landing")}
         />

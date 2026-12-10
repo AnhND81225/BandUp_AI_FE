@@ -397,7 +397,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.goto(origin + "/#today");
   await page.reload();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("button", { name: "Sign in / Create account" }).waitFor();
+  await page.getByRole("button", { name: "Sign in" }).waitFor();
   await page.screenshot({ path: `${artifacts}/sign-in-320.png` });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   console.log("PASS Unauthorized Admin and signed-out screens remain truthful and styled");

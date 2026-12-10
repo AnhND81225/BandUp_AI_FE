@@ -236,7 +236,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   }
   const inputClass = "w-full p-sm border border-border rounded bg-surface";
   return (
-    <section className="flex flex-col gap-lg border-t border-border pt-lg">
+    <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
       {canPublish ? <KnowledgeUploadPanel /> : null}
       <details>

@@ -117,7 +117,7 @@ export function KnowledgeUploadPanel() {
       </div>
       <form
         onSubmit={upload}
-        className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
+        className="admin-upload-form ui-panel border border-border rounded p-lg flex flex-col gap-md"
       >
         <label className="flex flex-col gap-xs">
           Document
@@ -168,7 +168,8 @@ export function KnowledgeUploadPanel() {
         {items.map((row) => (
           <li
             key={row.id}
-            className="ui-panel border border-border rounded p-lg flex flex-col gap-sm"
+            data-state={row.state}
+            className="admin-document ui-panel border border-border rounded p-lg flex flex-col gap-sm"
           >
             <h4 className="font-title text-title-md break-words">{row.fileName}</h4>
             <p>

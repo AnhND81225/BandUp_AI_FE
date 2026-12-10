@@ -6,11 +6,13 @@ export type SessionStatus = "loading" | "anonymous" | "error";
 export function LoginView({
   status,
   onLogin,
+  onRegister,
   onRetry,
   onBack,
 }: {
   status: SessionStatus;
   onLogin: () => void;
+  onRegister: () => void;
   onRetry: () => void;
   onBack: () => void;
 }) {
@@ -55,11 +57,19 @@ export function LoginView({
               <>
                 {status === "loading" ? <p role="status">Checking your session…</p> : null}
                 <ActionPillButton
-                  label="Sign in / Create account"
+                  label="Sign in"
                   disabled={status === "loading"}
                   onClick={onLogin}
                   className="w-full"
                 />
+                <button
+                  type="button"
+                  className="public-back"
+                  disabled={status === "loading"}
+                  onClick={onRegister}
+                >
+                  New here? Create an account
+                </button>
               </>
             )}
             <p className="public-login-note">Continue through BandUp’s secure sign-in service.</p>

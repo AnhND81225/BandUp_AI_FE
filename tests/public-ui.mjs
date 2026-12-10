@@ -126,7 +126,7 @@ try {
   console.log("PASS responsive, copy, reduced motion and scroll reveal");
   // Deep link remains intact until the existing OAuth handler captures it.
   await page.goto(origin + "/#settings");
-  await page.getByRole("button", { name: "Sign in / Create account" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/oauth2/authorization/bandup");
   assert.equal(
     await page.evaluate(() => sessionStorage.getItem("bandup_return_hash")),
@@ -135,13 +135,13 @@ try {
   console.log("PASS native OAuth and return hash");
   session = "loading";
   await page.goto(origin + "/#settings");
-  await page.getByRole("button", { name: "Sign in / Create account" }).waitFor();
+  await page.getByRole("button", { name: "Sign in" }).waitFor();
   await page.getByText("Checking your session…", { exact: true }).waitFor();
-  assert.ok(await page.getByRole("button", { name: "Sign in / Create account" }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Sign in" }).isDisabled());
   session = "anonymous";
   releaseSession();
   await page
-    .getByRole("button", { name: "Sign in / Create account" })
+    .getByRole("button", { name: "Sign in" })
     .waitFor({ state: "visible" });
   await page.waitForFunction(() => !document.querySelector(".action-pill-btn").disabled);
   console.log("PASS loading");
@@ -152,7 +152,7 @@ try {
   await page.locator("#public-main").waitFor();
   session = "anonymous";
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await page.getByRole("button", { name: "Sign in / Create account" }).waitFor();
+  await page.getByRole("button", { name: "Sign in" }).waitFor();
   assert.equal(new URL(page.url()).hash, "#settings");
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);

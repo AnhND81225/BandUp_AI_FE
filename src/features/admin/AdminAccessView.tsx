@@ -1,4 +1,5 @@
 import { OperationsPanel } from "./OperationsPanel";
+import { IdentityAccessPanel } from "./IdentityAccessPanel";
 import { AiOperationsView } from "./AiOperationsView";
 import { ContentAdminView } from "./ContentAdminView";
 import { useEffect, useState } from "react";
@@ -81,11 +82,14 @@ export function AdminAccessView() {
             <h2 className="font-title text-title-lg">Verified access</h2>
             <p>Assigned roles: {snapshot.roles.join(", ")}</p>
             {tab === "Permissions & RBAC" ? (
-              <ul aria-label="Verified server permissions" className="list-disc pl-lg">
-                {snapshot.permissions.map((grant) => (
-                  <li key={grant}>{grant}</li>
-                ))}
-              </ul>
+              <>
+                <ul aria-label="Verified server permissions" className="list-disc pl-lg">
+                  {snapshot.permissions.map((grant) => (
+                    <li key={grant}>{grant}</li>
+                  ))}
+                </ul>
+                <IdentityAccessPanel permissions={snapshot.permissions} />
+              </>
             ) : (
               <h3 className="font-title text-title-md">{tab}</h3>
             )}

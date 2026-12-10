@@ -1,0 +1,483 @@
+/* Navbar entrance: opacity 0 -> 1 and translateY(-8px) -> 0 over 900ms */
+@keyframes navEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered upward hero element entrance */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loginRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bandup-public .animate-nav-enter {
+  animation: navEnter 900ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+.bandup-public .animate-hero-rise {
+  animation: heroRise 850ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+.bandup-public .animate-login-rise {
+  animation: loginRise 650ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+/* Action pill CTA with expanding cyan dot -> circle + sliding chevron */
+.bandup-public .action-pill-btn {
+  transition:
+    transform 220ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    background-color 220ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.bandup-public .action-pill-dot {
+  transition:
+    width 450ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    height 450ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    box-shadow 450ms cubic-bezier(0.22, 0.7, 0.2, 1),
+    transform 450ms cubic-bezier(0.22, 0.7, 0.2, 1);
+  box-shadow: 0 0 12px 2px rgba(47, 224, 208, 0.65);
+}
+
+.bandup-public .action-pill-chevron {
+  opacity: 0;
+  transform: translateX(-5px);
+  transition:
+    opacity 380ms cubic-bezier(0.22, 0.7, 0.2, 1) 70ms,
+    transform 450ms cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+.bandup-public .action-pill-btn:hover .action-pill-dot,
+.bandup-public .action-pill-btn:focus-visible .action-pill-dot {
+  box-shadow: 0 0 0 0 rgba(47, 224, 208, 0);
+}
+
+.bandup-public .action-pill-btn:hover .action-pill-chevron,
+.bandup-public .action-pill-btn:focus-visible .action-pill-chevron {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Standard 44px button: 10px dot -> 32px circle */
+.bandup-public .action-pill-standard {
+  height: 44px;
+}
+.bandup-public .action-pill-standard .action-pill-dot {
+  width: 10px;
+  height: 10px;
+}
+.bandup-public .action-pill-standard:hover .action-pill-dot,
+.bandup-public .action-pill-standard:focus-visible .action-pill-dot {
+  width: 32px;
+  height: 32px;
+}
+
+/* Hero 62px button: 14px dot -> 48px circle */
+.bandup-public .action-pill-hero {
+  height: 62px;
+}
+.bandup-public .action-pill-hero .action-pill-dot {
+  width: 14px;
+  height: 14px;
+}
+.bandup-public .action-pill-hero:hover .action-pill-dot,
+.bandup-public .action-pill-hero:focus-visible .action-pill-dot {
+  width: 48px;
+  height: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-nav-enter,
+  .animate-hero-rise,
+  .animate-login-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .action-pill-dot,
+  .action-pill-chevron,
+  .action-pill-btn {
+    transition: none !important;
+  }
+}
+
+/* Public presentation stays outside the authenticated workspace and route manifest. */
+.bandup-public {
+  color: #19191d;
+  background: #f2f2f8;
+  min-height: 100svh;
+}
+.bandup-public button {
+  cursor: pointer;
+}
+.bandup-public button:disabled {
+  cursor: wait;
+}
+.bandup-public :focus-visible {
+  outline: 2px solid #6b55cd;
+  outline-offset: 4px;
+}
+.bandup-public main:focus,
+.bandup-public #login-title:focus {
+  outline: none;
+}
+.bandup-public .public-skip {
+  position: fixed;
+  left: 24px;
+  top: -100px;
+  z-index: 60;
+  padding: 12px 20px;
+  background: white;
+  border-radius: 12px;
+}
+.bandup-public .public-skip:focus {
+  top: 12px;
+}
+.bandup-public .public-nav {
+  position: fixed;
+  top: 20px;
+  left: clamp(20px, 5.7vw, 82px);
+  right: clamp(20px, 5.7vw, 82px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 60px;
+  padding: 8px 12px 8px 22px;
+  background: #fffffff0;
+  border: 1px solid #19191d0f;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px #19191d0a;
+  backdrop-filter: blur(12px);
+}
+.bandup-public .public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.bandup-public .public-nav nav,
+.bandup-public .public-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.bandup-public .public-nav nav button,
+.bandup-public .public-nav-actions > button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.bandup-public .public-nav-cta {
+  max-width: 0;
+  transform: scale(0);
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 0.65s,
+    transform 0.35s,
+    opacity 0.3s;
+}
+.bandup-public .public-nav-cta.is-expanded {
+  max-width: 200px;
+  transform: scale(1);
+  opacity: 1;
+}
+.bandup-public .public-features {
+  position: relative;
+  z-index: 20;
+  padding: 88px clamp(20px, 5.7vw, 82px) 24px;
+  background: #f2f2f8;
+}
+.bandup-public .public-features > * {
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.bandup-public .public-section-heading {
+  margin-bottom: 40px;
+}
+.bandup-public .public-section-heading > span,
+.bandup-public .public-eyebrow {
+  color: #6b55cd;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.bandup-public .public-section-heading h2 {
+  font-size: clamp(30px, 3.2vw, 48px);
+  line-height: 1.12;
+  margin-top: 12px;
+}
+.bandup-public .public-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+}
+.bandup-public .public-feature {
+  grid-column: span 2;
+  border-radius: 28px;
+  padding: 30px;
+  scroll-margin-top: 110px;
+}
+.bandup-public .public-feature:nth-child(1),
+.bandup-public .public-feature:nth-child(2) {
+  grid-column: span 3;
+}
+.bandup-public .public-feature-cream {
+  background: #faedcf;
+}
+.bandup-public .public-feature-blue {
+  background: #d9e4fa;
+}
+.bandup-public .public-feature-lilac {
+  background: #e9e5f4;
+}
+.bandup-public .public-feature-white {
+  background: #fff;
+}
+.bandup-public .public-feature-number {
+  color: #676772;
+  font-size: 12px;
+}
+.bandup-public .public-feature h3 {
+  margin: 30px 0 12px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.bandup-public .public-feature p {
+  max-width: 40ch;
+  color: #53535e;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.bandup-public .public-more {
+  margin-block: 32px 0;
+  border-block: 1px solid #19191d14;
+  padding: 22px 0;
+}
+.bandup-public .public-more summary {
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  font-weight: 500;
+}
+.bandup-public .public-more > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding-top: 24px;
+  color: #676772;
+  max-width: 1050px;
+}
+.bandup-public .public-more strong {
+  color: #19191d;
+}
+.bandup-public .public-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 36px;
+}
+.bandup-public .public-footer p {
+  color: #676772;
+  font-size: 13px;
+}
+.bandup-public .public-login {
+  min-height: 100svh;
+  padding: 32px;
+  display: grid;
+  place-items: center;
+}
+.bandup-public .public-login-card {
+  width: 100%;
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: 48% 52%;
+  overflow: hidden;
+  border-radius: 32px;
+  background: white;
+  border: 1px solid #19191d0f;
+}
+.bandup-public .public-login-art {
+  padding: 40px;
+  background: radial-gradient(ellipse at 50% 0, #d9e4fa 0, #e9e5f4 48%, #f2f2f8 85%);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.bandup-public .public-login-art h2 {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.12;
+  font-weight: 500;
+}
+.bandup-public .public-login-art p {
+  margin-top: 16px;
+  color: #676772;
+  font-size: 15px;
+}
+.bandup-public .public-login-art > svg {
+  max-height: 260px;
+  width: 100%;
+}
+.bandup-public .public-login-art .public-login-caption {
+  font-size: 12px;
+  margin-top: auto;
+}
+.bandup-public .public-login-content {
+  padding: 36px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+.bandup-public .public-back {
+  min-height: 44px;
+  align-self: flex-end;
+  color: #676772;
+  font-size: 13px;
+}
+.bandup-public .public-login-form {
+  margin-block: auto;
+  width: 100%;
+  max-width: 400px;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.bandup-public .public-login-form h1 {
+  font-size: 32px;
+  line-height: 1.15;
+}
+.bandup-public .public-login-form > p {
+  color: #676772;
+}
+.bandup-public .public-login-form .public-login-note,
+.bandup-public .public-login-bottom {
+  font-size: 12px;
+  color: #676772;
+}
+.bandup-public .public-auth-error {
+  padding: 20px;
+  background: #fff6e6;
+  border-radius: 18px;
+}
+.bandup-public .public-auth-error p {
+  margin-bottom: 16px;
+}
+.bandup-public .public-session-notice {
+  position: relative;
+  z-index: 50;
+  padding: 10px 24px;
+  background: #faedcf;
+}
+@media (max-width: 1024px) {
+  .bandup-public .public-nav nav {
+    display: none;
+  }
+  .bandup-public .public-login {
+    padding: 20px;
+  }
+  .bandup-public .public-login-card {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+  }
+  .bandup-public .public-login-art {
+    padding: 20px 28px;
+    gap: 0;
+  }
+  .bandup-public .public-login-art > :not(.public-brand) {
+    display: none;
+  }
+  .bandup-public .public-login-content {
+    padding: 20px 28px 32px;
+    gap: 28px;
+  }
+}
+@media (max-width: 600px) {
+  .bandup-public .public-nav {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    padding-left: 16px;
+    gap: 8px;
+  }
+  .bandup-public .public-nav-actions {
+    gap: 8px;
+  }
+  .bandup-public .public-nav-cta {
+    display: none;
+  }
+  .bandup-public .public-feature-grid,
+  .bandup-public .public-more > div {
+    grid-template-columns: 1fr;
+  }
+  .bandup-public .public-feature,
+  .bandup-public .public-feature:nth-child(n) {
+    grid-column: auto;
+    padding: 24px;
+  }
+  .bandup-public .public-login {
+    padding: 12px;
+  }
+  .bandup-public .public-login-content {
+    padding-inline: 22px;
+  }
+  .bandup-public .public-login-form h1 {
+    font-size: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bandup-public *,
+  .bandup-public *::before,
+  .bandup-public *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Remove the authenticated shell frame only while public content is mounted. */
+#root:has(.bandup-public) {
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 100svh;
+  box-shadow: none;
+}
+body:has(.bandup-public) {
+  background: #f2f2f8;
+}
+@media (max-width: 1024px) {
+  .bandup-public .public-login {
+    align-items: start;
+  }
+}

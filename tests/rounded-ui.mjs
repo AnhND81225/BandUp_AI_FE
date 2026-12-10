@@ -396,6 +396,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   setIdentity(false, null);
   await page.goto(origin + "/#today");
   await page.reload();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("button", { name: "Sign in / Create account" }).waitFor();
   await page.screenshot({ path: `${artifacts}/sign-in-320.png` });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

@@ -16,7 +16,8 @@
     "test:settings-ui": "node tests/settings-ui.mjs",
     "test:rounded-ui": "node tests/settings-ui.mjs --all-routes",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" server.ts",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" server.ts"
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" server.ts",
+    "test:public-ui": "node tests/public-ui.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -1,0 +1,114 @@
+// Built application, synthetic API fixtures only. Does not run server.ts or load env files.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { resolve, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
+const artifacts = fileURLToPath(new URL("../artifacts/rag-upload/", import.meta.url));
+const { chromium } = await import(process.env.BANDUP_PLAYWRIGHT_MODULE || "playwright");
+const server = createServer(async (request, response) => {
+  const path = resolve(root, "." + new URL(request.url, "http://localhost").pathname);
+  if (path !== root && !path.startsWith(root + "/")) return response.writeHead(403).end();
+  try {
+    response.writeHead(200, { "Content-Type": ({ ".js": "text/javascript", ".css": "text/css", ".html": "text/html" })[extname(path)] || (path === root ? "text/html" : "application/octet-stream") });
+    response.end(await readFile(path === root ? resolve(root, "index.html") : path));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({headless:true, executablePath:process.env.BANDUP_TEST_CHROME || undefined});
+const context = await browser.newContext();
+let rows = [], publisher = true, failUpload = false, failRead = false, malformed = false;
+const mutations = [], errors = [], unexpected = [];
+const uuid = n => `00000000-0000-0000-0000-${String(n).padStart(12,"0")}`;
+const document = {id:uuid(1),sourceId:uuid(2),versionId:uuid(3),jobId:uuid(4),indexId:uuid(5),fileName:"support.md",sourceVersion:0,jobVersion:0,state:"PROCESSING",jobState:"QUEUED",errorCode:null,chunkCount:2,indexedChunks:0,createdAt:"2026-12-10T00:00:00Z",publicationPolicy:"ADMIN_UPLOAD"};
+await context.route("**/*", async route => {
+  const url = new URL(route.request().url());
+  if (url.origin !== origin) return route.abort();
+  const json = (data, status = 200) => route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+  const path = url.pathname;
+  if (path === "/api/v1/auth/session") return json({authenticated:true,subject:uuid(9)});
+  if (path === "/api/v1/admin/me/permissions") return json({roles:[publisher ? "KNOWLEDGE_PUBLISHER" : "AI_VIEWER"],permissions:publisher ? ["admin:access","content:publish"] : ["admin:access","ai:usage:read"]});
+  if (path === "/api/v1/auth/csrf") return json({token:"synthetic-csrf",headerName:"X-XSRF-TOKEN"});
+  if (path === "/api/v1/admin/content/knowledge/uploads") {
+    if (route.request().method() === "GET") {
+      if (failRead) return json({detail:"Synthetic status unavailable"},503);
+      return json(malformed ? [{...document,state:"AVAILABLE",jobState:"COMPLETED",indexedChunks:1}] : rows);
+    }
+    assert.equal(route.request().headers()["x-xsrf-token"],"synthetic-csrf");
+    assert.match(route.request().headers()["idempotency-key"],/^[a-f0-9-]{36}$/);
+    const body = route.request().postDataJSON(); mutations.push({path,body});
+    assert.deepEqual(Object.keys(body).sort(),["base64","fileName","format"]);
+    assert.equal(Buffer.from(body.base64,"base64").toString(),"# Supporting rule\nSynthetic learning context.");
+    if (failUpload) return json({detail:"Synthetic unknown upload outcome"},503);
+    rows=[{...document}]; return json(rows[0],202);
+  }
+  if (path.endsWith("/retry") || path.endsWith("/revoke")) {
+    const body=route.request().postDataJSON(); mutations.push({path,body});
+    assert.equal(route.request().headers()["x-xsrf-token"],"synthetic-csrf");
+    if(path.endsWith("/retry")) rows=[{...document,jobVersion:3}];
+    else rows=[{...rows[0],state:"REMOVED",sourceVersion:1}];
+    return json({state:path.endsWith("/retry") ? "QUEUED" : "REVOKED"},path.endsWith("/retry") ? 202 : 200);
+  }
+  if (path === "/api/v1/admin/content/rag") return json({control:{active_policy:"exact-v1",version:0},model:"fixture",dimension:1536,indexes:[],retrieval:{requests:0,noContext:0,p95Ms:null},reviewedCases:0,productionQualityGate:"Synthetic fixture only",recentTraces:[]});
+  if(path.startsWith("/api/v1/admin/content/")) return json([]);
+  if(path.startsWith("/api/")) {unexpected.push(path);return route.abort();}
+  return route.continue();
+});
+const page = await context.newPage(); page.setDefaultTimeout(12000);
+page.on("pageerror",e=>errors.push(e.message));
+const panel=page.getByRole("region",{name:"Documents for AI"});
+const select=async(name="support.md")=>panel.getByLabel("Document",{exact:true}).setInputFiles({name,mimeType:"text/markdown",buffer:Buffer.from("# Supporting rule\nSynthetic learning context.")});
+async function open(query="") {
+  await page.goto(origin+"/?"+query+"#admin");
+  await page.getByRole("button",{name:"Content",exact:true}).click();
+}
+try {
+  await mkdir(artifacts,{recursive:true});
+  for(const width of [390,768,1440]) {
+    await page.setViewportSize({width,height:1000});
+    await open("width="+width); await panel.getByText("No documents uploaded yet.").waitFor();
+    assert.equal(await panel.getByRole("textbox").count(),0,"No manual metadata form");
+    assert.ok(await panel.getByRole("button",{name:"Upload and index",exact:true}).isDisabled());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:resolve(artifacts,`empty-${width}.png`),fullPage:true});
+  }
+  await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
+  await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
+  assert.equal(await panel.getByText("Available to AI",{exact:false}).count(),0);
+  rows=[{...document,state:"AVAILABLE",jobState:"COMPLETED",indexedChunks:2}];
+  await panel.getByText("Available to AI · 2/2 sections indexed",{exact:true}).waitFor();
+  assert.equal(mutations.length,1);
+  await page.setViewportSize({width:390,height:1000});
+  await page.screenshot({path:resolve(artifacts,"available-mobile.png"),fullPage:true});
+  await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
+  await panel.getByRole("button",{name:"Cancel",exact:true}).click(); assert.equal(mutations.length,1);
+  await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
+  await panel.getByRole("button",{name:"Confirm removal",exact:true}).click();
+  await panel.getByText("Removed from RAG · 2/2 sections indexed",{exact:true}).waitFor();
+  assert.equal(mutations.length,2);
+  failUpload=true; await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
+  await panel.getByRole("alert").getByText("Refresh documents before submitting again.",{exact:false}).waitFor();
+  assert.equal(mutations.length,3,"Failed writes are not retried automatically");
+  failUpload=false;
+  rows=[{...document,state:"FAILED",jobState:"FAILED",jobVersion:2,errorCode:"RAG_INGESTION_FAILED"}];
+  await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+  await panel.getByRole("button",{name:"Retry indexing",exact:true}).click();
+  await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
+  assert.equal(mutations.at(-1).body.expectedVersion,2);
+  malformed=true;
+  await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+  await panel.getByRole("alert").getByText("Document status could not be verified.",{exact:false}).waitFor();
+  assert.equal(await panel.getByText("Available to AI",{exact:false}).count(),0);
+  malformed=false;failRead=true;
+  await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+  await panel.getByRole("alert").getByText("Synthetic status unavailable",{exact:false}).waitFor();
+  assert.ok(await panel.getByRole("button",{name:"Remove from RAG",exact:true}).isDisabled());
+  publisher=false; await open("viewer=1");
+  await page.getByText("This account has no content management permission.",{exact:true}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Upload and index",exact:true}).count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
+  console.log("PASS direct RAG upload UI: file-only form, responsive 390/768/1440, CSRF, polling without premature availability, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
+} catch(error) {console.error("Synthetic UI:",await page.locator("body").innerText(),errors,unexpected);throw error;}
+finally {await context.unrouteAll({behavior:"ignoreErrors"});await context.close();await browser.close();server.close();}

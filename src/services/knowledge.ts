@@ -40,6 +40,11 @@ export interface KnowledgeMetadata {
   reviewerId: string;
 }
 export async function importKnowledge(metadata: KnowledgeMetadata, file: File) {
+  const payload = await knowledgeFile(file);
+  return knowledgeCommand("/knowledge/imports", { metadata, ...payload });
+}
+
+async function knowledgeFile(file: File) {
   if (file.size < 1 || file.size > 5 * 1024 * 1024)
     throw new Error("Select a file between 1 byte and 5MB.");
   const format = file.name.split(".").pop()?.toLowerCase();
@@ -49,7 +54,61 @@ export async function importKnowledge(metadata: KnowledgeMetadata, file: File) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 8192)
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  return knowledgeCommand("/knowledge/imports", { metadata, format, base64: btoa(binary) });
+  return { format, base64: btoa(binary) };
+}
+
+export interface KnowledgeUpload {
+  id: string;
+  fileName: string;
+  sourceId: string;
+  sourceVersion: number;
+  versionId: string;
+  jobId: string;
+  jobVersion: number;
+  indexId: string;
+  state: "PROCESSING" | "AVAILABLE" | "FAILED" | "REMOVED";
+  jobState: string;
+  errorCode: string | null;
+  chunkCount: number;
+  indexedChunks: number;
+  createdAt: string;
+  publicationPolicy: "ADMIN_UPLOAD";
+}
+
+export async function uploadKnowledge(file: File) {
+  const payload = await knowledgeFile(file);
+  return knowledgeCommand<KnowledgeUpload>("/knowledge/uploads", {
+    fileName: file.name,
+    ...payload,
+  }).then(checkedUpload);
+}
+
+function checkedUpload(row: KnowledgeUpload): KnowledgeUpload {
+  if (
+    !row ||
+    !["PROCESSING", "AVAILABLE", "FAILED", "REMOVED"].includes(row.state) ||
+    row.publicationPolicy !== "ADMIN_UPLOAD" ||
+    typeof row.fileName !== "string" ||
+    ![row.id, row.sourceId, row.versionId, row.jobId, row.indexId].every(
+      (id) => typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id),
+    ) ||
+    ![row.sourceVersion, row.jobVersion, row.chunkCount, row.indexedChunks].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) ||
+    row.indexedChunks > row.chunkCount ||
+    (row.state === "AVAILABLE" &&
+      (row.chunkCount === 0 ||
+        row.indexedChunks !== row.chunkCount ||
+        row.jobState !== "COMPLETED"))
+  )
+    throw new Error("Document status could not be verified. Refresh before another action.");
+  return row;
+}
+
+export async function knowledgeUploads(signal?: AbortSignal) {
+  const rows = await api<KnowledgeUpload[]>("/admin/content/knowledge/uploads", { signal });
+  if (!Array.isArray(rows)) throw new Error("Document status could not be verified.");
+  return rows.map(checkedUpload);
 }
 export function knowledgeCommand<T>(path: string, body: unknown) {
   return api<T>(`/admin/content${path}`, {

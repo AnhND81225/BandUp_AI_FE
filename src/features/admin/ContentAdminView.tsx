@@ -1,3 +1,4 @@
+import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
 import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
 import { useEffect, useState } from "react";
@@ -12,7 +13,7 @@ interface Revision {
   version: number;
   revision: number;
   author_id: string;
-  reviewer_id: string;
+  reviewer_id: string | null;
   body?: { prompt: string };
   markdown?: string;
 }
@@ -26,7 +27,7 @@ interface Source {
   attribution: string;
   license: string;
   terms: string;
-  reviewer_id: string;
+  reviewer_id: string | null;
   created_by: string;
   permission_ref: string;
   allowed_uses: string[];
@@ -236,244 +237,253 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   const inputClass = "w-full p-sm border border-border rounded bg-surface";
   return (
     <section className="flex flex-col gap-lg border-t border-border pt-lg">
-      <h2 className="font-title text-title-lg">Content governance</h2>
-      {canAuthor ? (
-        <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
-      ) : null}
-      <RagAdminView permissions={permissions} />
-      <p>
-        Review source permissions and the full revision before recording a decision. The server
-        requires the assigned reviewer and rejects self-approval.
-      </p>
-      <label>
-        Decision evidence or operation reason
-        <textarea
-          value={evidence}
-          maxLength={2000}
-          onChange={(e) => setEvidence(e.target.value)}
-          className={`ui-control ${inputClass}`}
-        />
-      </label>
-      {message ? <p role="alert">{message}</p> : null}
-      {busy ? <p role="status">Processing content request…</p> : null}
-      <button
-        className="ui-button"
-        type="button"
-        disabled={busy}
-        onClick={() => setAttempt((n) => n + 1)}
-      >
-        Refresh content
-      </button>
-      {preview ? (
-        <section className="p-lg bg-background whitespace-pre-wrap" aria-label="Revision preview">
-          {preview}
-        </section>
-      ) : null}
-      {canPublish ? (
-        <section>
-          <h3>Ingestion jobs</h3>
-          {ingest.map((job) => (
-            <article key={job.id} className="ui-panel border border-border p-md">
-              <p>
-                {job.id} · {job.state} · {job.error_code}
-              </p>
-              {["FAILED", "CANCELLED"].includes(job.state) ? (
-                <button
-                  className="ui-button"
-                  disabled={busy || !evidence.trim()}
-                  onClick={() =>
-                    command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`, {
-                      expectedVersion: job.version,
-                      reason: evidence,
-                    })
-                  }
-                >
-                  Retry ingestion
-                </button>
-              ) : null}
-            </article>
-          ))}
-        </section>
-      ) : null}
-      <h3>Sources</h3>
-      {!sources.length ? (
-        <p>No sources registered.</p>
-      ) : (
-        sources.map((source) => (
-          <article key={source.id} className="ui-panel p-lg border border-border rounded">
-            <h4>
-              {source.title} · {source.rights_status}
-            </h4>
-            <p>
-              {source.author} · {source.permission_ref}
-            </p>
-            <p className="break-all">Provenance: {source.uri}</p>
-            <p>Attribution: {source.attribution}</p>
-            <p>License: {source.license}</p>
-            <p>Terms: {source.terms}</p>
-            <p>Requested uses: {source.allowed_uses.join(", ")}</p>
-            <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
-            {canPublish && source.rights_status === "VERIFIED" ? (
-              <button
-                className="ui-button"
-                type="button"
-                disabled={busy || !evidence.trim()}
-                onClick={() =>
-                  command(`/admin/content/knowledge/sources/${source.id}/revoke`, {
-                    expectedVersion: source.revision,
-                    reason: evidence,
-                  })
-                }
-              >
-                Revoke source rights
-              </button>
-            ) : null}
-            {canReview && source.rights_status === "UNKNOWN" ? (
-              <div className="flex gap-md">
-                {[true, false].map((approved) => (
+      <h2 className="font-title text-title-lg">Knowledge base</h2>
+      {canPublish ? <KnowledgeUploadPanel /> : null}
+      <details>
+        <summary className="ui-button cursor-pointer">Advanced content workflows</summary>
+        <div className="flex flex-col gap-lg pt-lg">
+          {canAuthor ? (
+            <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
+          ) : null}
+          <RagAdminView permissions={permissions} />
+          <p>
+            Review source permissions and the full revision before recording a decision. The server
+            requires the assigned reviewer and rejects self-approval.
+          </p>
+          <label>
+            Decision evidence or operation reason
+            <textarea
+              value={evidence}
+              maxLength={2000}
+              onChange={(e) => setEvidence(e.target.value)}
+              className={`ui-control ${inputClass}`}
+            />
+          </label>
+          {message ? <p role="alert">{message}</p> : null}
+          {busy ? <p role="status">Processing content request…</p> : null}
+          <button
+            className="ui-button"
+            type="button"
+            disabled={busy}
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Refresh content
+          </button>
+          {preview ? (
+            <section
+              className="p-lg bg-background whitespace-pre-wrap"
+              aria-label="Revision preview"
+            >
+              {preview}
+            </section>
+          ) : null}
+          {canPublish ? (
+            <section>
+              <h3>Ingestion jobs</h3>
+              {ingest.map((job) => (
+                <article key={job.id} className="ui-panel border border-border p-md">
+                  <p>
+                    {job.id} · {job.state} · {job.error_code}
+                  </p>
+                  {["FAILED", "CANCELLED"].includes(job.state) ? (
+                    <button
+                      className="ui-button"
+                      disabled={busy || !evidence.trim()}
+                      onClick={() =>
+                        command(`/admin/content/knowledge/ingestion-jobs/${job.id}/retry`, {
+                          expectedVersion: job.version,
+                          reason: evidence,
+                        })
+                      }
+                    >
+                      Retry ingestion
+                    </button>
+                  ) : null}
+                </article>
+              ))}
+            </section>
+          ) : null}
+          <h3>Sources</h3>
+          {!sources.length ? (
+            <p>No sources registered.</p>
+          ) : (
+            sources.map((source) => (
+              <article key={source.id} className="ui-panel p-lg border border-border rounded">
+                <h4>
+                  {source.title} · {source.rights_status}
+                </h4>
+                <p>
+                  {source.author} · {source.permission_ref}
+                </p>
+                <p className="break-all">Provenance: {source.uri}</p>
+                <p>Attribution: {source.attribution}</p>
+                <p>License: {source.license}</p>
+                <p>Terms: {source.terms}</p>
+                <p>Requested uses: {source.allowed_uses.join(", ")}</p>
+                <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
+                {canPublish && source.rights_status === "VERIFIED" ? (
                   <button
                     className="ui-button"
-                    key={String(approved)}
                     type="button"
                     disabled={busy || !evidence.trim()}
                     onClick={() =>
-                      command(`/admin/content/knowledge/sources/${source.id}/review`, {
+                      command(`/admin/content/knowledge/sources/${source.id}/revoke`, {
                         expectedVersion: source.revision,
-                        approved,
-                        evidence,
+                        reason: evidence,
                       })
                     }
                   >
-                    {approved ? "Verify source rights" : "Reject source rights"}
+                    Revoke source rights
                   </button>
+                ) : null}
+                {canReview && source.rights_status === "UNKNOWN" ? (
+                  <div className="flex gap-md">
+                    {[true, false].map((approved) => (
+                      <button
+                        className="ui-button"
+                        key={String(approved)}
+                        type="button"
+                        disabled={busy || !evidence.trim()}
+                        onClick={() =>
+                          command(`/admin/content/knowledge/sources/${source.id}/review`, {
+                            expectedVersion: source.revision,
+                            approved,
+                            evidence,
+                          })
+                        }
+                      >
+                        {approved ? "Verify source rights" : "Reject source rights"}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            ))
+          )}
+          {canAuthor ? (
+            <>
+              <form
+                className="flex flex-col gap-sm"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void command("/admin/content/knowledge/sources", {
+                    uri,
+                    title: sourceTitle,
+                    author,
+                    allowedUses: ["DISPLAY", "TEACH", "EMBED"],
+                    license,
+                    terms,
+                    permissionRef: permission,
+                    attribution,
+                    reviewerId: reviewer,
+                  });
+                }}
+              >
+                <h3>Register source for independent rights review</h3>
+                {[
+                  ["Source title", sourceTitle, setSourceTitle],
+                  ["Provenance HTTPS link or original-content URN", uri, setUri],
+                  ["Author", author, setAuthor],
+                  ["License or rights basis", license, setLicense],
+                  ["Allowed-use terms", terms, setTerms],
+                  ["Permission evidence reference", permission, setPermission],
+                  ["Attribution", attribution, setAttribution],
+                  ["Assigned reviewer identity", reviewer, setReviewer],
+                ].map(([label, value, setter]) => (
+                  <label key={String(label)}>
+                    {String(label)}
+                    <input
+                      required
+                      maxLength={1000}
+                      className={`ui-control ${inputClass}`}
+                      value={String(value)}
+                      onChange={(e) => (setter as (value: string) => void)(e.target.value)}
+                    />
+                  </label>
                 ))}
-              </div>
-            ) : null}
-          </article>
-        ))
-      )}
-      {canAuthor ? (
-        <>
-          <form
-            className="flex flex-col gap-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void command("/admin/content/knowledge/sources", {
-                uri,
-                title: sourceTitle,
-                author,
-                allowedUses: ["DISPLAY", "TEACH", "EMBED"],
-                license,
-                terms,
-                permissionRef: permission,
-                attribution,
-                reviewerId: reviewer,
-              });
-            }}
-          >
-            <h3>Register source for independent rights review</h3>
-            {[
-              ["Source title", sourceTitle, setSourceTitle],
-              ["Provenance HTTPS link or original-content URN", uri, setUri],
-              ["Author", author, setAuthor],
-              ["License or rights basis", license, setLicense],
-              ["Allowed-use terms", terms, setTerms],
-              ["Permission evidence reference", permission, setPermission],
-              ["Attribution", attribution, setAttribution],
-              ["Assigned reviewer identity", reviewer, setReviewer],
-            ].map(([label, value, setter]) => (
-              <label key={String(label)}>
-                {String(label)}
-                <input
+                <button className="ui-button" disabled={busy} type="submit">
+                  Register unverified source
+                </button>
+              </form>
+              <form
+                className="flex flex-col gap-sm"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void command("/admin/content/items", {
+                    sourceId,
+                    skillId: "writing.task2",
+                    track: "Academic",
+                    type: "WRITING_TASK_2",
+                    language: "en",
+                    title,
+                    objective: "Develop a supported response",
+                    difficulty: "uncalibrated-practice",
+                    prompt,
+                    minutes: 40,
+                    minWords: 250,
+                    reviewerId: reviewer,
+                  });
+                }}
+              >
+                <h3>New Writing Task 2 revision</h3>
+                <label htmlFor="content-source">Source</label>
+                <select
+                  id="content-source"
                   required
-                  maxLength={1000}
+                  value={sourceId}
+                  onChange={(e) => setSourceId(e.target.value)}
                   className={`ui-control ${inputClass}`}
-                  value={String(value)}
-                  onChange={(e) => (setter as (value: string) => void)(e.target.value)}
-                />
-              </label>
-            ))}
-            <button className="ui-button" disabled={busy} type="submit">
-              Register unverified source
-            </button>
-          </form>
-          <form
-            className="flex flex-col gap-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void command("/admin/content/items", {
-                sourceId,
-                skillId: "writing.task2",
-                track: "Academic",
-                type: "WRITING_TASK_2",
-                language: "en",
-                title,
-                objective: "Develop a supported response",
-                difficulty: "uncalibrated-practice",
-                prompt,
-                minutes: 40,
-                minWords: 250,
-                reviewerId: reviewer,
-              });
-            }}
-          >
-            <h3>New Writing Task 2 revision</h3>
-            <label htmlFor="content-source">Source</label>
-            <select
-              id="content-source"
-              required
-              value={sourceId}
-              onChange={(e) => setSourceId(e.target.value)}
-              className={`ui-control ${inputClass}`}
-            >
-              <option value="">Choose a source</option>
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
-            <label>
-              Title
-              <input
-                required
-                maxLength={200}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className={`ui-control ${inputClass}`}
-              />
-            </label>
-            <label>
-              Prompt
-              <textarea
-                required
-                maxLength={16000}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                className={`ui-control ${inputClass}`}
-              />
-            </label>
-            <label>
-              Assigned reviewer identity
-              <input
-                required
-                value={reviewer}
-                onChange={(e) => setReviewer(e.target.value)}
-                className={`ui-control ${inputClass}`}
-              />
-            </label>
-            <button className="ui-button" disabled={busy} type="submit">
-              Create draft revision
-            </button>
-          </form>
-        </>
-      ) : null}
-      <h3>Assigned writing revisions</h3>
-      {cards(items, "content")}
-      {!items.length ? <p>No revisions available.</p> : null}
-      <h3>Assigned knowledge revisions</h3>
-      {cards(knowledge, "knowledge")}
-      {!knowledge.length ? <p>No knowledge revisions available.</p> : null}
+                >
+                  <option value="">Choose a source</option>
+                  {sources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+                <label>
+                  Title
+                  <input
+                    required
+                    maxLength={200}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className={`ui-control ${inputClass}`}
+                  />
+                </label>
+                <label>
+                  Prompt
+                  <textarea
+                    required
+                    maxLength={16000}
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    className={`ui-control ${inputClass}`}
+                  />
+                </label>
+                <label>
+                  Assigned reviewer identity
+                  <input
+                    required
+                    value={reviewer}
+                    onChange={(e) => setReviewer(e.target.value)}
+                    className={`ui-control ${inputClass}`}
+                  />
+                </label>
+                <button className="ui-button" disabled={busy} type="submit">
+                  Create draft revision
+                </button>
+              </form>
+            </>
+          ) : null}
+          <h3>Assigned writing revisions</h3>
+          {cards(items, "content")}
+          {!items.length ? <p>No revisions available.</p> : null}
+          <h3>Assigned knowledge revisions</h3>
+          {cards(knowledge, "knowledge")}
+          {!knowledge.length ? <p>No knowledge revisions available.</p> : null}
+        </div>
+      </details>
     </section>
   );
 }

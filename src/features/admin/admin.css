@@ -272,6 +272,15 @@
 .admin-content > section > .ui-button {
   align-self: flex-start;
 }
+.admin-content label.owner-practice-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.admin-content .owner-practice-confirmation input {
+  flex: none;
+  margin-top: 3px;
+}
 .admin-content form > label {
   flex-basis: 220px;
 }

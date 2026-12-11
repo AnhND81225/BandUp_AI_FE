@@ -64,7 +64,7 @@ export function LearningHubView() {
   return (
     <AppShell
       coachContext="Learning Hub"
-      coachInsightTitle="Reviewed writing catalog"
+      coachInsightTitle="Published writing practice"
       coachInsightBody="Choose reviewed Writing practice, then save, submit and inspect persisted feedback. Learning Journey provides your current server-backed learning plan."
       coachPlaceholder="Ask about a task"
     >
@@ -117,6 +117,9 @@ export function LearningHubView() {
                 {item.type.replaceAll("_", " ")} · Revision {item.revision}
               </p>
               <h2 className="font-title text-title-lg">{item.title}</h2>
+              {item.approvalPolicy === "OWNER_APPROVAL" ? (
+                <p className="text-body-sm">Owner-confirmed practice</p>
+              ) : null}
               <p>{item.objective}</p>
               <p className="text-body-sm text-on-surface-secondary">
                 {item.minutes} minutes · {item.minWords} words · {item.source.label}

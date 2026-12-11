@@ -11,6 +11,7 @@ export interface IdentityUser {
 
 function checkedUser(value: IdentityUser): IdentityUser {
   const allowed = new Set([
+    "ADMIN",
     "AI_VIEWER",
     "AI_OPERATOR",
     "AI_BUDGET_MANAGER",

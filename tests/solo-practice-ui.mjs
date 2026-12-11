@@ -1,0 +1,125 @@
+// Built application, synthetic API fixtures only. Does not run server.ts or load env files.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { resolve, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
+const artifacts = fileURLToPath(new URL("../artifacts/solo-admin/", import.meta.url));
+const { chromium } = await import(process.env.BANDUP_PLAYWRIGHT_MODULE || "playwright");
+const server = createServer(async (request, response) => {
+  const path = resolve(root, "." + new URL(request.url, "http://localhost").pathname);
+  if (path !== root && !path.startsWith(root + "/")) return response.writeHead(403).end();
+  try {
+    response.writeHead(200, { "Content-Type": ({ ".js": "text/javascript", ".css": "text/css", ".html": "text/html" })[extname(path)] || (path === root ? "text/html" : "application/octet-stream") });
+    response.end(await readFile(path === root ? resolve(root, "index.html") : path));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({headless:true, executablePath:process.env.BANDUP_TEST_CHROME || undefined});
+const context = await browser.newContext();
+const uuid = n => `00000000-0000-0000-0000-${String(n).padStart(12,"0")}`;
+const starter = JSON.parse(await readFile(new URL("../public/practice/writing-starter-v1.json", import.meta.url), "utf8"));
+const pack = { ...starter, prompts: [starter.prompts[0], starter.prompts[8]] };
+const errors = [], unexpected = [], writes = [];
+let rows = [], owner = true, failPublish = false;
+await context.route("**/*", async route => {
+  const url = new URL(route.request().url()), path = url.pathname;
+  if (url.origin !== origin) return route.abort();
+  const json = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+  if (path === "/api/v1/auth/session") return json({ authenticated: true, subject: uuid(99) });
+  if (path === "/api/v1/admin/me/permissions") return json({ roles: [owner ? "ADMIN" : "KNOWLEDGE_PUBLISHER"], permissions: ["admin:access", "content:publish", ...(owner ? ["content:author", "content:review", "content:owner-publish", "identity:roles:manage"] : [])] });
+  if (path === "/api/v1/auth/csrf") return json({ token: "fixture-csrf", headerName: "X-XSRF-TOKEN" });
+  if (path === "/api/v1/admin/content/items") return json(rows);
+  if (path === "/api/v1/admin/content/practice/imports") {
+    assert.equal(route.request().method(), "POST");
+    assert.equal(route.request().headers()["x-xsrf-token"], "fixture-csrf");
+    assert.match(route.request().headers()["idempotency-key"], /^[a-f0-9-]{36}$/);
+    const input = route.request().postDataJSON(); writes.push({ path, input });
+    assert.equal(input.tasks.length, 2);
+    assert.ok(!JSON.stringify(input).includes("reviewerId"));
+    assert.ok(!JSON.stringify(input).includes("APPROVED"));
+    rows = input.tasks.map((task, i) => ({ ...task, id: uuid(i + 1), item_id: uuid(i + 11), state: "DRAFT", version: 0, approval_policy: "OWNER_APPROVAL", body: { prompt: task.prompt, minutes: task.minutes, minWords: task.minWords } }));
+    return json({ sourceId: uuid(50), approvalPolicy: "OWNER_APPROVAL", drafts: rows.map(row => ({ id: row.item_id, versionId: row.id, title: row.title, state: row.state, version: row.version })) });
+  }
+  const publication = path.match(/^\/api\/v1\/admin\/content\/practice\/items\/([^/]+)\/versions\/([^/]+)\/publish$/);
+  if (publication) {
+    assert.equal(route.request().headers()["x-xsrf-token"], "fixture-csrf");
+    const input = route.request().postDataJSON(); writes.push({ path, input });
+    assert.equal(input.contentReviewed, true); assert.equal(input.permittedDisplay, true); assert.equal(input.expectedVersion, 0);
+    if (failPublish) return json({ detail: "Synthetic publication outcome unavailable. Inspect saved state." }, 503);
+    const row = rows.find(row => row.id === publication[2]); row.state = "PUBLISHED"; row.version++;
+    return json({ id: row.item_id, versionId: row.id, state: row.state, version: row.version, approvalPolicy: "OWNER_APPROVAL" });
+  }
+  const detail = path.match(/^\/api\/v1\/admin\/content\/items\/([^/]+)\/versions\/([^/]+)$/);
+  if (detail) return json(rows.find(row => row.id === detail[2]));
+  if (path === "/api/v1/admin/content/rag") return json({ control: { active_policy: "exact-v1", version: 0 }, model: "fixture", dimension: 1536, indexes: [], retrieval: { requests: 0, noContext: 0, p95Ms: null }, reviewedCases: 0, productionQualityGate: "Synthetic fixture only", recentTraces: [] });
+  if (path.startsWith("/api/v1/admin/content/")) return json([]);
+  if (path.startsWith("/api/")) { unexpected.push(path); return route.abort(); }
+  return route.continue();
+});
+const page = await context.newPage(); page.setDefaultTimeout(10000);
+page.on("pageerror", error => errors.push(error.message));
+const panel = page.getByRole("region", { name: "Writing practice", exact: true });
+const preview = page.getByRole("region", { name: "Owner practice preview", exact: true });
+async function open() {
+  await page.goto(origin + "/#admin");
+  await page.getByRole("button", { name: "Content", exact: true }).click();
+}
+async function confirmFields() {
+  await preview.getByLabel("I have reviewed this prompt and its task requirements.", { exact: true }).check();
+  await preview.getByLabel("I confirm BandUp may display this content for practice.", { exact: true }).check();
+  await preview.getByLabel("Publication reason", { exact: true }).fill("Synthetic owner confirmation for UI fixture only");
+}
+try {
+  await mkdir(artifacts, { recursive: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 }); await open();
+    await panel.getByText("No owner practice drafts saved yet.").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await panel.getByLabel("Writing practice pack", { exact: true }).setInputFiles({ name: "starter.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+    await panel.getByRole("region", { name: "Practice pack preview" }).waitFor();
+    assert.equal(writes.length, 0, "Selecting a file never approves or imports it");
+    await page.screenshot({ path: resolve(artifacts, `practice-preview-${width}.png`), fullPage: true });
+  }
+  await panel.getByRole("button", { name: "Import practice drafts", exact: true }).click();
+  await panel.getByText("Practice drafts saved.", { exact: false }).waitFor();
+  await panel.getByRole("button", { name: "Preview Community libraries", exact: true }).click();
+  await preview.getByText(pack.prompts[0].draft.prompt, { exact: true }).waitFor();
+  const publish = preview.getByRole("button", { name: "Confirm and publish practice", exact: true });
+  assert.ok(await publish.isDisabled());
+  await preview.getByLabel("I have reviewed this prompt and its task requirements.", { exact: true }).check();
+  assert.ok(await publish.isDisabled());
+  await confirmFields();
+  await publish.click(); await panel.getByText("Owner-confirmed practice published.", { exact: false }).waitFor();
+  assert.equal(writes.length, 2);
+  await page.getByText("Advanced content workflows", { exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "Retire revision", exact: true }).count(), 1, "Owner publications retain the existing retirement action");
+  await page.getByText("Advanced content workflows", { exact: true }).click();
+  await panel.getByRole("button", { name: "Preview Community libraries", exact: true }).click();
+  await preview.getByText("Available in Learning Hub.", { exact: true }).waitFor();
+  assert.equal(await publish.count(), 0, "A saved publication cannot be approved again");
+  await preview.getByRole("button", { name: "Close practice preview", exact: true }).click();
+  await panel.getByRole("button", { name: "Preview Bus journeys", exact: true }).click();
+  await confirmFields(); failPublish = true;
+  await publish.click(); await panel.getByText("Synthetic publication outcome unavailable.", { exact: false }).waitFor();
+  assert.equal(writes.length, 3, "Unknown outcomes never replay a mutation");
+  assert.equal(await preview.count(), 0, "Reopen saved state before retrying");
+  await panel.getByRole("button", { name: "Preview Bus journeys", exact: true }).click();
+  await preview.getByText(pack.prompts[1].draft.prompt, { exact: true }).waitFor();
+  assert.ok(await publish.isDisabled(), "Confirmation is reset on every saved preview");
+  await page.screenshot({ path: resolve(artifacts, "saved-owner-practice.png"), fullPage: true });
+  owner = false;
+  await page.reload();
+  await page.getByText("Limited administrative access", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("region", { name: "Documents for AI" }).waitFor();
+  assert.equal(await panel.count(), 0, "A legacy publisher cannot use owner-only publication");
+  assert.equal(await page.getByRole("region", { name: "Documents for AI" }).count(), 1);
+  assert.deepEqual(errors, []); assert.deepEqual(unexpected, []);
+  console.log("PASS solo practice UI: 390/768/1440, two-task JSON preview, explicit import, full saved prompt, both confirmations/reason, version/CSRF, authoritative publication, unknown outcome recovery, publisher denial.");
+} finally {
+  await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); await browser.close(); server.close();
+}

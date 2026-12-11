@@ -1,6 +1,7 @@
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
 import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
+import { OwnerPracticePanel } from "./OwnerPracticePanel";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
@@ -16,6 +17,7 @@ interface Revision {
   reviewer_id: string | null;
   body?: { prompt: string };
   markdown?: string;
+  approval_policy?: string;
 }
 interface Source {
   id: string;
@@ -239,6 +241,9 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
     <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
       {canPublish ? <KnowledgeUploadPanel /> : null}
+      {permissions.includes("content:owner-publish") ? (
+        <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
+      ) : null}
       <details>
         <summary className="ui-button cursor-pointer">Advanced content workflows</summary>
         <div className="flex flex-col gap-lg pt-lg">
@@ -477,7 +482,12 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             </>
           ) : null}
           <h3>Assigned writing revisions</h3>
-          {cards(items, "content")}
+          {cards(
+            items.filter(
+              (row) => row.approval_policy !== "OWNER_APPROVAL" || row.state === "PUBLISHED",
+            ),
+            "content",
+          )}
           {!items.length ? <p>No revisions available.</p> : null}
           <h3>Assigned knowledge revisions</h3>
           {cards(knowledge, "knowledge")}

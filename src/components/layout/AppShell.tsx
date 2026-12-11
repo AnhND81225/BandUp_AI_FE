@@ -15,7 +15,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { route: "today", label: "Today", icon: "today" },
+  { route: "today", label: "Learning Journey", icon: "route" },
   { route: "learning-hub", label: "Learning Hub", icon: "menu_book" },
   { route: "ai-studio", label: "AI Studio", icon: "auto_awesome" },
   { route: "knowledge-hub", label: "Knowledge Hub", icon: "style" },
@@ -397,7 +397,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => navigate("today")}
-              aria-label="BandUp AI — Today"
+              aria-label="BandUp AI — Learning Journey"
               className="ui-icon-button flex items-center gap-md min-w-0 text-left"
             >
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">

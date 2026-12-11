@@ -65,7 +65,7 @@ export function LearningHubView() {
     <AppShell
       coachContext="Learning Hub"
       coachInsightTitle="Reviewed writing catalog"
-      coachInsightBody="Choose reviewed Writing practice, then save, submit and inspect persisted feedback. Today provides your current server-backed learning plan."
+      coachInsightBody="Choose reviewed Writing practice, then save, submit and inspect persisted feedback. Learning Journey provides your current server-backed learning plan."
       coachPlaceholder="Ask about a task"
     >
       <section className="flex flex-col gap-lg">

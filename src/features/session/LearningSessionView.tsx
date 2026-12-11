@@ -36,7 +36,7 @@ export function LearningSessionView() {
             setTask(current);
             if (!current)
               setError(
-                "This unstarted task was replaced. Return to Today to choose the current assignment.",
+                "This unstarted task was replaced. Return to Learning Journey to choose the current assignment.",
               );
           }
         })
@@ -44,7 +44,7 @@ export function LearningSessionView() {
           if (!c.signal.aborted) setError(e.message);
         });
     } catch {
-      setError("Choose the assigned lesson again from Today.");
+      setError("Choose the assigned lesson again from Learning Journey.");
     }
     return () => c.abort();
   }, [subject, raw, refresh]);
@@ -157,7 +157,7 @@ export function LearningSessionView() {
                 Refresh saved progress
               </button>
               <button className="ui-button" onClick={() => navigate("today")}>
-                Back to Today
+                Back to Learning Journey
               </button>
             </div>
           </>

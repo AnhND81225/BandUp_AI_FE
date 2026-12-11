@@ -204,7 +204,7 @@ export function fixture(request, url) {
 
 export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   const screens = [
-    ["today", "Today’s Plan"],
+    ["today", "Learning Journey"],
     ["onboarding", "Tell us a little about yourself"],
     ["diagnostic", "Diagnostic & Transfer"],
     ["learning-hub", "Learning Hub"],

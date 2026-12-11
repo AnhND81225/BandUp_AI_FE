@@ -163,14 +163,14 @@ export function AdminAccessView() {
             <KeyRound size={19} aria-hidden="true" />
             <div>
               <h2 id="admin-access-title">{snapshot ? "Verified access" : "Account access"}</h2>
-              <p>{snapshot ? "Assigned roles" : "Server verification required"}</p>
+              <p>{snapshot ? "Account access" : "Server verification required"}</p>
             </div>
           </div>
           {snapshot ? (
             <ul aria-label="Assigned roles" className="admin-role-list">
-              {snapshot.roles.map((role) => (
-                <li key={role}>{role}</li>
-              ))}
+              <li>
+                {snapshot.roles.includes("ADMIN") ? "Admin" : "Limited administrative access"}
+              </li>
             </ul>
           ) : (
             <p role="status">

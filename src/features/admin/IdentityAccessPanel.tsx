@@ -3,15 +3,6 @@ import { findIdentityUser, changeIdentityRole, type IdentityUser } from "../../s
 import { useSessionSubject } from "../auth/AuthGate";
 import { recoverySet } from "../../services/recoveryStorage";
 
-const labels: Record<string, string> = {
-  AI_VIEWER: "View AI operations",
-  AI_OPERATOR: "Operate AI jobs and incidents",
-  AI_BUDGET_MANAGER: "Manage AI budgets",
-  KNOWLEDGE_AUTHOR: "Create and import learning content",
-  KNOWLEDGE_REVIEWER: "Review assigned content independently",
-  KNOWLEDGE_PUBLISHER: "Publish content and manage RAG",
-};
-
 export function IdentityAccessPanel({ permissions }: { permissions: string[] }) {
   const subject = useSessionSubject();
   const [email, setEmail] = useState("");
@@ -73,8 +64,8 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
           Account access
         </h3>
         <p>
-          Find a registered account by its exact email. Each change requires a reason and is
-          audited.
+          Learners use the learning workspace. Admin adds content, RAG, AI budgets and account
+          management. Find an account by its exact email to manage Admin access.
         </p>
       </div>
       <button
@@ -89,8 +80,8 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
         Verify identity to manage access
       </button>
       <p className="text-body-sm text-on-surface-secondary">
-        Verification is valid for five minutes. Security administrator access is provisioned
-        separately; you cannot change your own roles here.
+        Verification is valid for five minutes. Your own Admin access is protected; initial owner
+        setup is performed separately.
       </p>
       <form onSubmit={find} className="flex flex-wrap items-end gap-md">
         <label className="flex flex-col gap-xs flex-1 min-w-0">
@@ -140,41 +131,64 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
             />
           </label>
           <ul className="flex flex-col gap-sm" aria-label="Account roles">
-            {user.availableRoles.map((role) => {
-              const assigned = user.roles.includes(role);
-              const inherited = assigned && !user.directRoles.includes(role);
-              return (
-                <li
-                  key={role}
-                  className="ui-panel flex flex-wrap items-center justify-between gap-md p-md border border-border rounded"
-                >
-                  <div>
-                    <p>{labels[role] ?? role}</p>
-                    <p className="text-body-sm">
-                      {role} ·{" "}
-                      {inherited
-                        ? "Inherited from a group or composite role"
-                        : assigned
-                          ? "Assigned directly"
-                          : "Not effective"}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="ui-button border border-border rounded px-md py-sm"
-                    disabled={
-                      busy || pending !== null || inherited || !reason.trim() || user.id === subject
-                    }
-                    onClick={() =>
-                      setPending({ role, granted: !assigned, key: crypto.randomUUID() })
-                    }
+            {user.availableRoles
+              .filter((role) => role === "ADMIN")
+              .map((role) => {
+                const assigned = user.roles.includes(role);
+                const inherited = assigned && !user.directRoles.includes(role);
+                return (
+                  <li
+                    key={role}
+                    className="ui-panel flex flex-wrap items-center justify-between gap-md p-md border border-border rounded"
                   >
-                    {assigned ? "Revoke" : "Grant"} {role}
-                  </button>
-                </li>
-              );
-            })}
+                    <div>
+                      <p>Admin</p>
+                      <p className="text-body-sm">
+                        Manage content, RAG, AI operations, budgets and account access.
+                      </p>
+                      <p className="text-body-sm">
+                        {inherited
+                          ? "Inherited from a group or composite role"
+                          : assigned
+                            ? "Assigned directly"
+                            : "Not effective"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="ui-button border border-border rounded px-md py-sm"
+                      disabled={
+                        busy ||
+                        pending !== null ||
+                        inherited ||
+                        !reason.trim() ||
+                        user.id === subject
+                      }
+                      onClick={() =>
+                        setPending({ role, granted: !assigned, key: crypto.randomUUID() })
+                      }
+                    >
+                      {assigned ? "Revoke" : "Grant"} Admin
+                    </button>
+                  </li>
+                );
+              })}
           </ul>
+          {!user.availableRoles.includes("ADMIN") ? (
+            <p role="status">Admin setup is required before this account can be managed here.</p>
+          ) : null}
+          {user.roles.some((role) => role !== "ADMIN") ? (
+            <details>
+              <summary>Advanced access details</summary>
+              <p className="text-body-sm">
+                Existing individual grants are retained. Removing Admin does not remove separately
+                assigned access.
+              </p>
+              <p className="text-body-sm break-all">
+                {user.roles.filter((role) => role !== "ADMIN").join(", ")}
+              </p>
+            </details>
+          ) : null}
           {pending ? (
             <div
               role="region"
@@ -182,7 +196,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
               className="ui-panel p-lg border border-border rounded flex flex-col gap-md"
             >
               <p className="break-all">
-                {pending.granted ? "Grant" : "Revoke"} {pending.role} for {user.email}?
+                {pending.granted ? "Grant" : "Revoke"} full Admin access for {user.email}?
               </p>
               <p>Reason: {reason}</p>
               <div className="flex gap-md">

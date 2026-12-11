@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "sourceFixtureId": "5c43d870-3e3d-5b5b-91b1-adf9113f82ba",
+  "reviewStatus": "PENDING_HUMAN_REVIEW",
+  "source": {
+    "uri": "urn:bandup:seed-v1:5c43d870-3e3d-5b5b-91b1-adf9113f82ba",
+    "title": "BandUp original candidate practice corpus v1",
+    "author": "AI-assisted draft \u2014 authorship and rights pending owner verification",
+    "allowedUses": [
+      "DISPLAY",
+      "TEACH",
+      "EMBED",
+      "GENERATE"
+    ],
+    "permissionRef": "Pending owner verification of original authorship and allowed uses; not a rights attestation",
+    "attribution": "BandUp candidate practice content, not official IELTS material",
+    "license": "PENDING_OWNER_VERIFICATION",
+    "terms": "No publication, embedding, teaching or generation until the independent rights reviewer confirms authorship and allowed uses."
+  },
+  "prompts": [
+    {
+      "fixtureId": "44a69e20-c0f5-544e-86cb-92fe9e3b161f",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Community libraries",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Should a town extend library opening hours or invest the same budget in more public computers? Discuss both choices and explain your preference.",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "eb1ba9b6-e67b-5253-85e4-10f168d0f7c0",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "School gardens",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Some schools use part of the school day to maintain a garden. Discuss the educational benefits and possible disadvantages of this approach.",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "e209012e-f292-5de9-ad7d-c208041ae353",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Repair services",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "A city wants to subsidise local repair services to reduce waste. To what extent do you agree with this proposal?",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "47d3591d-2c48-56b0-a591-ede056ce652e",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Remote study",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Some adult learners prefer fully remote classes, while others prefer studying in a classroom. Discuss both views and give your own opinion.",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "b321f988-da68-53b6-96aa-90a382003ab6",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Shared streets",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "A neighbourhood plans to remove parking spaces to create a pedestrian area. What are the possible benefits and problems?",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "7baed17e-b672-5c1c-937c-86ce004d019d",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Local museums",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Should local museums charge entry fees or receive public funding so that visitors can enter for free? Explain your position.",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "fa930c08-d49e-5819-9a8f-52f8e027e2a4",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Food markets",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Weekly outdoor food markets are becoming popular in some towns. What might explain this trend, and what effects could it have on residents?",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "7620c1a0-2820-52aa-ad1d-9e881ab636ce",
+      "draft": {
+        "skillId": "writing.task2",
+        "track": "Academic",
+        "type": "WRITING_TASK_2",
+        "language": "en",
+        "title": "Work schedules",
+        "objective": "Develop a relevant and supported argument",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "Some employers allow staff to choose their own working hours. Do the advantages outweigh the disadvantages?",
+        "minutes": 40,
+        "minWords": 250
+      }
+    },
+    {
+      "fixtureId": "4fdb6632-a68c-51ee-9be4-0b22a4e646ab",
+      "draft": {
+        "skillId": "writing.task1",
+        "track": "Academic",
+        "type": "WRITING_TASK_1",
+        "language": "en",
+        "title": "Bus journeys",
+        "objective": "Report key comparisons accurately",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "The following original fictional table gives average bus journey times in minutes on three routes in 2015 and 2025. North: 40, 32. East: 25, 28. South: 50, 35. Summarise the main changes and compare the routes.",
+        "minutes": 20,
+        "minWords": 150
+      }
+    },
+    {
+      "fixtureId": "a2d3e817-8b00-54f4-95fa-9e179301c701",
+      "draft": {
+        "skillId": "writing.task1",
+        "track": "Academic",
+        "type": "WRITING_TASK_1",
+        "language": "en",
+        "title": "Library visits",
+        "objective": "Report key comparisons accurately",
+        "difficulty": "uncalibrated-practice",
+        "prompt": "The following original fictional table gives weekly library visits in two districts in 2020 and 2025. Central: 1200, 1500. West: 800, 1100. Summarise the information, selecting key features and making relevant comparisons.",
+        "minutes": 20,
+        "minWords": 150
+      }
+    }
+  ]
+}

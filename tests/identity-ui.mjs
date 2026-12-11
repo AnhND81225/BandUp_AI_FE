@@ -32,7 +32,7 @@ await context.route("**/*", async route => {
   if (url.pathname === "/api/v1/auth/session") return json({ authenticated, subject: authenticated ? actor : undefined });
   if (url.pathname === "/api/v1/admin/me/permissions") return json({ roles: [securityAdmin ? "SECURITY_ADMIN" : "AI_VIEWER"], permissions: securityAdmin ? ["admin:access", "identity:roles:manage"] : ["admin:access", "ai:usage:read"] });
   if (url.pathname === "/api/v1/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-XSRF-TOKEN" });
-  const user = () => ({ id: self ? actor : "00000000-0000-0000-0000-000000000002", email: "synthetic+rag@example.invalid", enabled: true, roles: inherited ? ["KNOWLEDGE_PUBLISHER"] : roles, directRoles: inherited ? [] : roles, availableRoles: ["KNOWLEDGE_PUBLISHER", "KNOWLEDGE_AUTHOR"] });
+  const user = () => ({ id: self ? actor : "00000000-0000-0000-0000-000000000002", email: "synthetic+rag@example.invalid", enabled: true, roles: inherited ? ["ADMIN"] : roles, directRoles: inherited ? [] : roles, availableRoles: ["ADMIN"] });
   if (url.pathname === "/api/v1/admin/identity/users") {
     assert.equal(url.searchParams.get("email"), "synthetic+rag@example.invalid");
     return json(user());
@@ -65,24 +65,24 @@ try {
     await page.goto(origin + "/#admin");
     await page.getByRole("heading", { name: "Account access", exact: true }).waitFor();
     await find();
-    assert.ok(await page.getByRole("button", { name: "Grant KNOWLEDGE_PUBLISHER", exact: true }).isDisabled());
+    assert.ok(await page.getByRole("button", { name: "Grant Admin", exact: true }).isDisabled());
     await page.getByRole("textbox", { name: "Reason for access change" }).fill("Synthetic local UI access check");
-    assert.equal(await page.getByRole("button", { name: "Grant KNOWLEDGE_PUBLISHER", exact: true }).isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Grant Admin", exact: true }).isEnabled(), true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Admin horizontal clipping");
     await page.screenshot({ path: resolve(artifacts, `account-access-${width}.png`), fullPage: true });
   }
-  await page.getByRole("button", { name: "Grant KNOWLEDGE_PUBLISHER", exact: true }).click();
+  await page.getByRole("button", { name: "Grant Admin", exact: true }).click();
   assert.equal(mutations.length, 0, "No mutation before explicit confirmation");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.equal(mutations.length, 0);
-  await page.getByRole("button", { name: "Grant KNOWLEDGE_PUBLISHER", exact: true }).click();
+  await page.getByRole("button", { name: "Grant Admin", exact: true }).click();
   await page.getByRole("button", { name: "Confirm access change", exact: true }).click();
   await page.getByText("Access change verified and audited.", { exact: false }).waitFor();
-  await page.getByRole("button", { name: "Revoke KNOWLEDGE_PUBLISHER", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Revoke Admin", exact: true }).waitFor();
   assert.equal(mutations.length, 1);
   failMutation = true;
   await page.getByRole("textbox", { name: "Reason for access change" }).fill("Synthetic failure check");
-  await page.getByRole("button", { name: "Revoke KNOWLEDGE_PUBLISHER", exact: true }).click();
+  await page.getByRole("button", { name: "Revoke Admin", exact: true }).click();
   await page.getByRole("button", { name: "Confirm access change", exact: true }).click();
   await page.getByText("Search this account again", { exact: false }).waitFor();
   assert.equal(mutations.length, 2, "Mutations are never retried automatically");
@@ -90,11 +90,11 @@ try {
   inherited = true; failMutation = false;
   await find();
   await page.getByRole("textbox", { name: "Reason for access change" }).fill("Synthetic inheritance check");
-  assert.ok(await page.getByRole("button", { name: "Revoke KNOWLEDGE_PUBLISHER", exact: true }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Revoke Admin", exact: true }).isDisabled());
   self = true; inherited = false;
   await page.reload(); await find();
   await page.getByRole("textbox", { name: "Reason for access change" }).fill("Synthetic self check");
-  assert.ok(await page.getByRole("button", { name: "Revoke KNOWLEDGE_PUBLISHER", exact: true }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Revoke Admin", exact: true }).isDisabled());
   securityAdmin = false;
   await page.reload();
   await page.getByText("A security administrator is required", { exact: false }).waitFor();

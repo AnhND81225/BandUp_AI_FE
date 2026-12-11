@@ -14,6 +14,7 @@ export interface CatalogItem {
   minWords: number;
   contentHash: string;
   source: { id: string; label: string; attribution: string };
+  approvalPolicy?: "INDEPENDENT_REVIEW" | "OWNER_APPROVAL";
 }
 export interface CatalogPage {
   items: CatalogItem[];

@@ -167,6 +167,14 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       `Overflow ${width}`,
     );
+    assert.ok(
+      await page.evaluate(() => {
+        const overview = document.querySelector(".journey-overview").getBoundingClientRect();
+        const hero = document.querySelector(".journey-hero").getBoundingClientRect();
+        return overview.bottom <= hero.top;
+      }),
+      `Overview must precede the hero and learning path at ${width}px`,
+    );
     assert.equal(await page.locator(".journey-step").count(), 4);
     assert.match(await page.locator(".journey-step.is-next").innerText(), /Practice step 3/);
     await page.getByRole("heading", { name: "Your milestones" }).waitFor();

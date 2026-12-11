@@ -10,6 +10,8 @@ The milestones panel renders existing server `Skill.achievements` with skill lab
 
 Plan selection, generation, task navigation and owner-scoped recovery use the existing APIs and keys. Duration selection clears stale dashboard data while fetching; loading disables plan generation until a saved response or an error is available. Native auth, all 18 route keys, service boundaries, consent, task submission and independent-mastery rules remain unchanged. No dependencies, backend, owner-stack startup, environment files or providers are touched.
 
+Owner layout correction: the whole overview group (target, completed tasks, skills with records, Skills you’re building and Mistake DNA) now appears directly below the greeting and above the hero/path. DOM and visual order match, including on mobile; the dedicated browser suite asserts that order at all six widths.
+
 ## Verification
 
 - TypeScript lint and format check PASS; production build with Vite `envDir:false` PASS.

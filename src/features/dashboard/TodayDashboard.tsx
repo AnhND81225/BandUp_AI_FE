@@ -91,6 +91,92 @@ export function TodayDashboard() {
             {error}
           </p>
         ) : null}
+        <div className="journey-overview grid grid-cols-1 xl:grid-cols-12 gap-xl">
+          <section className="today-summary xl:col-span-12" aria-label="Study overview">
+            <article className="today-stat today-stat-cream">
+              <span className="today-stat-label">Your target</span>
+              <p>Your destination</p>
+              <strong>{profile.targetBand.replace("Band ", "")}</strong>
+              <span className="today-stat-footnote">IELTS target · not an assessed score</span>
+            </article>
+            <article className="today-stat today-stat-blue">
+              <span className="today-stat-label">Completed tasks</span>
+              <p>Steps you’ve taken</p>
+              <strong>{data ? data.completedTaskCount : "—"}</strong>
+              <span className="today-stat-footnote">From your learning record</span>
+            </article>
+            <article className="today-stat today-stat-lilac">
+              <span className="today-stat-label">Skills with records</span>
+              <p>Practice taking shape</p>
+              <strong>
+                {data ? data.skills.items.filter((s) => s.measurements.length).length : "—"}
+              </strong>
+              <span className="today-stat-footnote">With recorded measurements</span>
+            </article>
+          </section>
+          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+            <h2 className="font-title text-title-lg">Skills you’re building</h2>
+            {data?.skills.items
+              .filter((s) => s.measurements.length)
+              .map((s) => (
+                <div
+                  key={s.id}
+                  className="ui-panel bg-background border border-border rounded-md p-md"
+                >
+                  <h3>{s.label}</h3>
+                  <p>{s.state.replaceAll("_", " ")}</p>
+                  <details>
+                    <summary>Practice evidence</summary>
+                    {s.measurements.map((m) => (
+                      <p key={m.comparisonKey}>
+                        {m.evidenceCount} independent task(s) ·{" "}
+                        {m.accuracy === null
+                          ? "Unassessed"
+                          : `${Math.round(m.accuracy * 100)}% objective accuracy`}{" "}
+                        · {m.comparisonKey}
+                      </p>
+                    ))}
+                  </details>
+                </div>
+              ))}
+            {!data?.skills.items.some((s) => s.measurements.length) ? (
+              <p>
+                No verified baseline yet. Your target band is a goal; it is not an assessed score.
+              </p>
+            ) : null}
+            <button
+              className="ui-button text-primary text-left"
+              onClick={() => navigate("my-progress")}
+            >
+              Open Skill Tree
+            </button>
+          </article>
+          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+            <h2 className="font-title text-title-lg">Mistake DNA</h2>
+            {data?.mistakes.slice(0, 5).map((m) => (
+              <div
+                key={m.id}
+                className="ui-panel bg-background border border-border rounded-md p-md"
+              >
+                <h3>{m.patternKey.replaceAll("_", " ")}</h3>
+                <p>
+                  {m.state.replaceAll("_", " ").toLowerCase()} · {m.attemptCount} distinct
+                  attempt(s)
+                  {m.provisionalOccurrences ? " · classification needs review" : ""}
+                </p>
+              </div>
+            ))}
+            {!data?.mistakes.length ? (
+              <p>No recorded patterns yet. This does not establish mastery.</p>
+            ) : null}
+            <button
+              className="ui-button text-primary text-left"
+              onClick={() => navigate("mistake-dna")}
+            >
+              Review recorded mistakes
+            </button>
+          </article>
+        </div>
         <section className="journey-hero" aria-labelledby="journey-next">
           <div className="journey-hero-copy">
             <span className="journey-eyebrow">
@@ -295,90 +381,6 @@ export function TodayDashboard() {
               Explore your progress
             </button>
           </aside>
-          <section className="today-summary xl:col-span-12" aria-label="Study overview">
-            <article className="today-stat today-stat-cream">
-              <span className="today-stat-label">Your target</span>
-              <p>Your destination</p>
-              <strong>{profile.targetBand.replace("Band ", "")}</strong>
-              <span className="today-stat-footnote">IELTS target · not an assessed score</span>
-            </article>
-            <article className="today-stat today-stat-blue">
-              <span className="today-stat-label">Completed tasks</span>
-              <p>Steps you’ve taken</p>
-              <strong>{data ? data.completedTaskCount : "—"}</strong>
-              <span className="today-stat-footnote">From your learning record</span>
-            </article>
-            <article className="today-stat today-stat-lilac">
-              <span className="today-stat-label">Skills with records</span>
-              <p>Practice taking shape</p>
-              <strong>
-                {data ? data.skills.items.filter((s) => s.measurements.length).length : "—"}
-              </strong>
-              <span className="today-stat-footnote">With recorded measurements</span>
-            </article>
-          </section>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Skills you’re building</h2>
-            {data?.skills.items
-              .filter((s) => s.measurements.length)
-              .map((s) => (
-                <div
-                  key={s.id}
-                  className="ui-panel bg-background border border-border rounded-md p-md"
-                >
-                  <h3>{s.label}</h3>
-                  <p>{s.state.replaceAll("_", " ")}</p>
-                  <details>
-                    <summary>Practice evidence</summary>
-                    {s.measurements.map((m) => (
-                      <p key={m.comparisonKey}>
-                        {m.evidenceCount} independent task(s) ·{" "}
-                        {m.accuracy === null
-                          ? "Unassessed"
-                          : `${Math.round(m.accuracy * 100)}% objective accuracy`}{" "}
-                        · {m.comparisonKey}
-                      </p>
-                    ))}
-                  </details>
-                </div>
-              ))}
-            {!data?.skills.items.some((s) => s.measurements.length) ? (
-              <p>
-                No verified baseline yet. Your target band is a goal; it is not an assessed score.
-              </p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("my-progress")}
-            >
-              Open Skill Tree
-            </button>
-          </article>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Mistake DNA</h2>
-            {data?.mistakes.slice(0, 5).map((m) => (
-              <div
-                key={m.id}
-                className="ui-panel bg-background border border-border rounded-md p-md"
-              >
-                <h3>{m.patternKey.replaceAll("_", " ")}</h3>
-                <p>
-                  {m.state.replaceAll("_", " ").toLowerCase()} · {m.attemptCount} distinct
-                  attempt(s)
-                  {m.provisionalOccurrences ? " · classification needs review" : ""}
-                </p>
-              </div>
-            ))}
-            {!data?.mistakes.length ? (
-              <p>No recorded patterns yet. This does not establish mastery.</p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("mistake-dna")}
-            >
-              Review recorded mistakes
-            </button>
-          </article>
         </div>
         <details className="journey-record">
           <summary>About your learning record</summary>

@@ -71,18 +71,14 @@ test("Owner publication uses the inspected version, CSRF, confirmation and stric
   });
   await importOwnerPractice(parsePracticePack(starter));
   const draft = await readOwnerDraft(item, version);
-  await publishOwnerPractice(draft, "Synthetic owner review only");
+  await publishOwnerPractice(draft);
   assert.deepEqual(mutations[1], {
     expectedVersion: 0,
     contentReviewed: true,
     permittedDisplay: true,
-    reason: "Synthetic owner review only",
   });
   corrupt = true;
-  await assert.rejects(
-    publishOwnerPractice(draft, "Synthetic malformed receipt"),
-    /could not be verified/,
-  );
+  await assert.rejects(publishOwnerPractice(draft), /could not be verified/);
 });
 
 test("Denied practice publication remains denied and is never retried automatically", async (t) => {

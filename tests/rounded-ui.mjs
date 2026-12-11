@@ -232,6 +232,19 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         : "";
       await page.goto(`${origin}/#${route}${query}`);
       await page.locator("h1").first().waitFor();
+      assert.ok(
+        await page
+          .locator("h1")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Nunito")),
+        `Heading font on ${route}`,
+      );
+      assert.ok(
+        await page
+          .locator("body")
+          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Nunito")),
+        `Body font on ${route}`,
+      );
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
       if (route === "speaking-studio")
         await page.getByRole("button", { name: "Record a turn", exact: true }).waitFor();

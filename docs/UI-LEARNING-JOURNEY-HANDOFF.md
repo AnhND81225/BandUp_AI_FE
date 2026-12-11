@@ -14,13 +14,15 @@ Owner layout correction: the whole overview group (target, completed tasks, skil
 
 Owner spacing correction: reduced Dashboard gaps, summary-card minimum height, hero padding/ring size and task spacing. Desktop task actions sit beside the task text; the milestone panel follows the full-width path instead of leaving a vacant side rail. Mobile progress becomes a compact inline status. Re-ran the six-width Journey browser suite, lint and the env-free build; all PASS.
 
+Owner typography follow-up: every shared text token, including the default sans and former mono token, now resolves to Nunito. Replaced the previous three Google text-font families with Nunito regular/italic weights 400–800 and retained Material Symbols for icons. Browser fixtures permit only the existing read-only Google font assets in addition to synthetic APIs. Settings checks assert regular and bold font faces actually load; route checks assert Nunito on body/headings. Public and Journey suites pass with the font assets enabled, and refreshed screenshots have been visually inspected.
+
 ## Verification
 
 - TypeScript lint and format check PASS; production build with Vite `envDir:false` PASS.
 - API 44, Admin 7 and legacy safety 4 checks PASS.
 - New `test:journey-ui` PASS with synthetic HTTP fixtures: six widths 320/390/768/1024/1440/1680, no horizontal clipping, actual milestone and count rendering, active-before-ready priority, exact owner-scoped task selection, duration/CSRF/idempotent plan creation, fully completed plan, empty task bank, loading/unknown counts, error and refresh recovery, progress navigation and reduced motion.
 - Existing combined Settings/rounded suite PASS: 108 route/width combinations, 21 Admin tab/width combinations, original Dashboard shortcuts, save/revision/CSRF, consented import, privacy controls, logout, mobile drawer focus and Speaking consent.
-- Zero runtime errors and unexpected API calls in the dedicated Journey check. Screenshots at `artifacts/journey/journey-1440.png` and `journey-390.png` were visually inspected; synthetic learner data only. Browser font URLs are blocked in the dedicated fixture harness, so existing Material font icons fall back to clipped ligature text in those screenshots; production font loading is unchanged.
+- Zero runtime errors and unexpected API calls in the dedicated Journey check. Screenshots at `artifacts/journey/journey-1440.png` and `journey-390.png` were visually inspected; synthetic learner data only. Current screenshots load the Nunito and Material Symbols assets; provider/identity requests remain synthetic or blocked.
 
 Run the browser suite with the existing Playwright module through `BANDUP_PLAYWRIGHT_MODULE` and Chrome through `BANDUP_TEST_CHROME` if needed. All browser checks serve the built app directly with synthetic APIs, without running the owner stack or loading secret env files.
 

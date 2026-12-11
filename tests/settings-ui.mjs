@@ -161,6 +161,14 @@ const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
   await settings();
+  assert.ok(
+    await page.evaluate(async () => {
+      const regular = await document.fonts.load("400 16px Nunito");
+      const bold = await document.fonts.load("700 16px Nunito");
+      return regular.length > 0 && bold.length > 0;
+    }),
+    "Nunito regular and bold must actually load",
+  );
   await button("AI Coach").click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
   await button("AI Coach").click();

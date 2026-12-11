@@ -42,7 +42,14 @@ const unexpected = [],
   errors = [];
 await context.route("**/*", async (route) => {
   const url = new URL(route.request().url());
-  if (url.origin !== origin) return route.abort();
+  if (url.origin !== origin) {
+    if (
+      ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname) &&
+      route.request().method() === "GET"
+    )
+      return route.continue();
+    return route.abort();
+  }
   if (url.pathname === "/api/v1/auth/session") {
     if (session === "loading") await new Promise((resolve) => (releaseSession = resolve));
     return route.fulfill({
@@ -140,9 +147,7 @@ try {
   assert.ok(await page.getByRole("button", { name: "Sign in" }).isDisabled());
   session = "anonymous";
   releaseSession();
-  await page
-    .getByRole("button", { name: "Sign in" })
-    .waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Sign in" }).waitFor({ state: "visible" });
   await page.waitForFunction(() => !document.querySelector(".action-pill-btn").disabled);
   console.log("PASS loading");
   session = "error";

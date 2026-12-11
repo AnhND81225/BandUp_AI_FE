@@ -1,0 +1,25 @@
+# Learning Journey — 11/12/2026
+
+Branch `codex/learning-journey` starts from merged main `0c67d4b` (Admin styling PR31). Work is isolated at `/tmp/bandup-learning-journey`; the original checkout's in-progress Admin/RAG changes are untouched.
+
+## Experience
+
+Dashboard now opens as Learning Journey, keeping `#today` and the same deferred page module. A violet next-step hero prioritizes ACTIVE tasks, then READY tasks. Its ring reports completed tasks in this plan, never mastery or IELTS readiness. Completing all tasks changes the hero to a factual completion message. The path displays the actual ordered task list, with distinct completed, in-progress, ready and skipped states. It adds no artificial locks or required sequence.
+
+The milestones panel renders existing server `Skill.achievements` with skill labels and recorded dates. No client XP, streaks, badges, achievement persistence, score claims or sample results are introduced. Unknown/empty/error states remain explicit. Existing goal/completed-task/evidence-count cards are retained and compact on small screens. Measurement details are progressively disclosed to reduce management-style text. Sidebar, back links and contextual copy use Learning Journey consistently.
+
+Plan selection, generation, task navigation and owner-scoped recovery use the existing APIs and keys. Duration selection clears stale dashboard data while fetching; loading disables plan generation until a saved response or an error is available. Native auth, all 18 route keys, service boundaries, consent, task submission and independent-mastery rules remain unchanged. No dependencies, backend, owner-stack startup, environment files or providers are touched.
+
+## Verification
+
+- TypeScript lint and format check PASS; production build with Vite `envDir:false` PASS.
+- API 44, Admin 7 and legacy safety 4 checks PASS.
+- New `test:journey-ui` PASS with synthetic HTTP fixtures: six widths 320/390/768/1024/1440/1680, no horizontal clipping, actual milestone and count rendering, active-before-ready priority, exact owner-scoped task selection, duration/CSRF/idempotent plan creation, fully completed plan, empty task bank, loading/unknown counts, error and refresh recovery, progress navigation and reduced motion.
+- Existing combined Settings/rounded suite PASS: 108 route/width combinations, 21 Admin tab/width combinations, original Dashboard shortcuts, save/revision/CSRF, consented import, privacy controls, logout, mobile drawer focus and Speaking consent.
+- Zero runtime errors and unexpected API calls in the dedicated Journey check. Screenshots at `artifacts/journey/journey-1440.png` and `journey-390.png` were visually inspected; synthetic learner data only. Browser font URLs are blocked in the dedicated fixture harness, so existing Material font icons fall back to clipped ligature text in those screenshots; production font loading is unchanged.
+
+Run the browser suite with the existing Playwright module through `BANDUP_PLAYWRIGHT_MODULE` and Chrome through `BANDUP_TEST_CHROME` if needed. All browser checks serve the built app directly with synthetic APIs, without running the owner stack or loading secret env files.
+
+## Review and backout
+
+Frontend-only review checkpoint. No merge, deployment or M10b. Revert the frontend commit to restore Today's Plan; no data, API or environment rollback is necessary. XP/streak/reward mechanics would require separately designed authoritative backend state before being presented as learner achievements.

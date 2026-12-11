@@ -315,7 +315,7 @@ export function OnboardingView() {
                   </h1>
                   <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
                     Consistency beats cramming. You can always switch between 5, 15, 30, or
-                    60-minute sessions on your Today Dashboard.
+                    60-minute sessions on your Learning Journey.
                   </p>
                 </div>
 

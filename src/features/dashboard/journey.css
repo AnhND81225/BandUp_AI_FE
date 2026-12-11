@@ -5,7 +5,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
 }
 .journey-heading h1 {
   font-size: clamp(28px, 2.6vw, 38px);
@@ -39,10 +39,10 @@
 }
 .journey-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-columns: minmax(0, 1fr) 144px;
   align-items: center;
-  gap: 32px;
-  padding: 36px;
+  gap: 24px;
+  padding: 24px;
   border-radius: 30px;
   background: #6b55cd;
   color: white;
@@ -55,11 +55,11 @@
   color: #e6dcff;
 }
 .journey-hero h2 {
-  font-size: clamp(25px, 2.4vw, 34px);
+  font-size: clamp(24px, 2.2vw, 30px);
   line-height: 1.16;
   letter-spacing: -0.04em;
   max-width: 20ch;
-  margin: 14px 0;
+  margin: 10px 0;
   text-wrap: balance;
 }
 .journey-hero-copy > p {
@@ -72,7 +72,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-block: 24px 20px;
+  margin-block: 16px 14px;
 }
 .journey-duration button {
   min-height: 40px;
@@ -175,7 +175,7 @@
 .journey-path,
 .journey-milestones {
   background: #fff;
-  padding: 30px;
+  padding: 20px;
   border-radius: 28px;
   min-width: 0;
 }
@@ -192,14 +192,14 @@
 .journey-steps {
   list-style: none;
   padding: 0;
-  margin-block: 30px 14px;
+  margin-block: 20px 6px;
 }
 .journey-step {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 18px;
   position: relative;
-  padding-bottom: 28px;
+  padding-bottom: 14px;
 }
 .journey-step:not(:last-child)::before {
   content: "";
@@ -236,7 +236,7 @@
   color: #77717c;
 }
 .journey-step-content {
-  padding: 18px;
+  padding: 14px;
   border-radius: 20px;
   background: #faf9fc;
 }
@@ -279,14 +279,14 @@
 .journey-milestones ul {
   list-style: none;
   padding: 0;
-  margin-block: 24px;
+  margin-block: 12px;
   width: 100%;
 }
 .journey-milestones li {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-block: 18px;
+  padding-block: 12px;
   border-bottom: 1px solid #dcd4e8;
 }
 .journey-milestones li > span {
@@ -308,7 +308,7 @@
   font-size: 12px;
 }
 .journey-milestone-empty {
-  padding-block: 24px 32px;
+  padding-block: 12px 16px;
 }
 .journey-milestone-empty > span {
   font-size: 42px;
@@ -378,8 +378,8 @@
   }
   .journey-hero {
     grid-template-columns: minmax(0, 1fr);
-    padding: 24px;
-    gap: 20px;
+    padding: 20px;
+    gap: 16px;
   }
   .journey-orbit {
     width: 140px;
@@ -390,7 +390,7 @@
   }
   .journey-path,
   .journey-milestones {
-    padding: 22px;
+    padding: 18px;
   }
   .journey-step {
     gap: 12px;
@@ -425,7 +425,7 @@
   align-self: start;
 }
 .journey-milestones > .ui-button {
-  margin-top: 24px;
+  margin-top: 12px;
 }
 @container (max-width: 640px) {
   .learning-journey .today-summary {
@@ -450,5 +450,127 @@
   }
   .learning-journey .today-stat-footnote {
     font-size: 9px;
+  }
+}
+
+/* Compact learning layout: remove the vacant rail alongside a longer task path. */
+.learning-journey.today-dashboard {
+  gap: 16px;
+}
+.learning-journey .journey-overview {
+  gap: 14px;
+}
+.learning-journey .today-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.learning-journey .today-grid > * {
+  grid-column: 1 / -1;
+}
+.learning-journey .today-stat {
+  min-height: 140px;
+  padding: 18px;
+  border-radius: 22px;
+}
+.learning-journey .today-stat > strong {
+  font-size: 30px;
+  margin-block: 12px 4px;
+}
+.learning-journey .journey-overview > article {
+  padding: 18px;
+  gap: 10px;
+}
+.learning-journey .journey-overview > article > h2 {
+  font-size: 18px;
+}
+.learning-journey .journey-overview > article > p {
+  font-size: 13px;
+  color: #6b6574;
+}
+.learning-journey .journey-overview > article > .ui-button {
+  margin-top: auto;
+}
+.journey-step-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+}
+.journey-step-content > :not(.ui-button) {
+  grid-column: 1;
+}
+.journey-step-content > .ui-button {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
+  margin-top: 0;
+}
+.journey-step:last-child {
+  padding-bottom: 0;
+}
+.journey-milestones {
+  width: 100%;
+}
+.journey-milestones ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.journey-milestones li {
+  border: 0;
+}
+.journey-milestone-empty {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.journey-milestone-empty > span {
+  grid-row: 1 / span 2;
+  font-size: 32px;
+}
+.journey-milestone-empty h3 {
+  margin: 0;
+}
+.journey-empty {
+  padding: 16px 0 6px;
+}
+@container (max-width: 640px) {
+  .learning-journey .today-stat {
+    min-height: 0;
+    padding: 14px 10px;
+  }
+  .learning-journey .today-stat > strong {
+    font-size: 26px;
+  }
+  .journey-step-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .journey-step-content > .ui-button {
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+  .journey-orbit {
+    width: auto;
+    aspect-ratio: auto;
+    justify-self: start;
+  }
+  .journey-orbit svg {
+    display: none;
+  }
+  .journey-orbit > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    text-align: left;
+    gap: 8px;
+  }
+  .journey-orbit-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 18px;
+    border-radius: 10px;
+  }
+  .journey-orbit strong {
+    font-size: 18px;
   }
 }

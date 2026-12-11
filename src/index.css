@@ -31,12 +31,13 @@
   --color-error-container: #fef2f2;
   --color-on-error-container: #991b1b;
 
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-headline: "Plus Jakarta Sans", sans-serif;
-  --font-title: "Plus Jakarta Sans", sans-serif;
-  --font-body: "DM Sans", sans-serif;
-  --font-label: "DM Sans", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Nunito", sans-serif;
+  --font-display: var(--font-sans);
+  --font-headline: var(--font-sans);
+  --font-title: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-label: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   --radius-sm: 12px;
   --radius-md: 18px;

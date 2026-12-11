@@ -89,7 +89,14 @@ const makePlan = (minutes) => ({
 await context.route("**/*", async (route) => {
   const request = route.request(),
     url = new URL(request.url());
-  if (url.origin !== origin) return route.abort();
+  if (url.origin !== origin) {
+    if (
+      ["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname) &&
+      route.request().method() === "GET"
+    )
+      return route.continue();
+    return route.abort();
+  }
   const json = (body, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   const path = url.pathname.replace("/api/v1", "");

@@ -12,6 +12,8 @@ Plan selection, generation, task navigation and owner-scoped recovery use the ex
 
 Owner layout correction: the whole overview group (target, completed tasks, skills with records, Skills you’re building and Mistake DNA) now appears directly below the greeting and above the hero/path. DOM and visual order match, including on mobile; the dedicated browser suite asserts that order at all six widths.
 
+Owner spacing correction: reduced Dashboard gaps, summary-card minimum height, hero padding/ring size and task spacing. Desktop task actions sit beside the task text; the milestone panel follows the full-width path instead of leaving a vacant side rail. Mobile progress becomes a compact inline status. Re-ran the six-width Journey browser suite, lint and the env-free build; all PASS.
+
 ## Verification
 
 - TypeScript lint and format check PASS; production build with Vite `envDir:false` PASS.

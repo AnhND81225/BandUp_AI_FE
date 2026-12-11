@@ -140,7 +140,7 @@ export async function readOwnerDraft(item: string, version: string): Promise<Own
   return result as unknown as OwnerDraft;
 }
 
-export async function publishOwnerPractice(draft: OwnerDraft, reason: string) {
+export async function publishOwnerPractice(draft: OwnerDraft) {
   const result = object(
     await api<unknown>(
       `/admin/content/practice/items/${encodeURIComponent(draft.item_id)}/versions/${encodeURIComponent(draft.id)}/publish`,
@@ -151,7 +151,6 @@ export async function publishOwnerPractice(draft: OwnerDraft, reason: string) {
           expectedVersion: draft.version,
           contentReviewed: true,
           permittedDisplay: true,
-          reason,
         }),
       },
     ),

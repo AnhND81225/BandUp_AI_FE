@@ -47,6 +47,7 @@ await context.route("**/*", async route => {
   if (publication) {
     assert.equal(route.request().headers()["x-xsrf-token"], "fixture-csrf");
     const input = route.request().postDataJSON(); writes.push({ path, input });
+    assert.equal(Object.hasOwn(input, "reason"), false);
     assert.equal(input.contentReviewed, true); assert.equal(input.permittedDisplay, true); assert.equal(input.expectedVersion, 0);
     if (failPublish) return json({ detail: "Synthetic publication outcome unavailable. Inspect saved state." }, 503);
     const row = rows.find(row => row.id === publication[2]); row.state = "PUBLISHED"; row.version++;
@@ -70,7 +71,7 @@ async function open() {
 async function confirmFields() {
   await preview.getByLabel("I have reviewed this prompt and its task requirements.", { exact: true }).check();
   await preview.getByLabel("I confirm BandUp may display this content for practice.", { exact: true }).check();
-  await preview.getByLabel("Publication reason", { exact: true }).fill("Synthetic owner confirmation for UI fixture only");
+  assert.equal(await preview.getByRole("textbox").count(), 0, "No typed reason is required");
 }
 try {
   await mkdir(artifacts, { recursive: true });
@@ -119,7 +120,7 @@ try {
   assert.equal(await panel.count(), 0, "A legacy publisher cannot use owner-only publication");
   assert.equal(await page.getByRole("region", { name: "Documents for AI" }).count(), 1);
   assert.deepEqual(errors, []); assert.deepEqual(unexpected, []);
-  console.log("PASS solo practice UI: 390/768/1440, two-task JSON preview, explicit import, full saved prompt, both confirmations/reason, version/CSRF, authoritative publication, unknown outcome recovery, publisher denial.");
+  console.log("PASS solo practice UI: 390/768/1440, two-task JSON preview, explicit import, full saved prompt, both confirmations without typed reason, version/CSRF, authoritative publication, unknown outcome recovery, publisher denial.");
 } finally {
   await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); await browser.close(); server.close();
 }

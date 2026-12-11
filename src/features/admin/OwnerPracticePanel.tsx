@@ -21,8 +21,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
   const [preview, setPreview] = useState<OwnerDraft | null>(null);
   const [reviewed, setReviewed] = useState(false),
     [permitted, setPermitted] = useState(false);
-  const [reason, setReason] = useState(""),
-    [message, setMessage] = useState("");
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const readRevision = useRef(0);
   const owned = rows.filter((row) => row.approval_policy === "OWNER_APPROVAL");
@@ -49,7 +48,6 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
     setBusy(true);
     setMessage("");
     setPreview(null);
-    setReason("");
     setReviewed(false);
     setPermitted(false);
     try {
@@ -83,11 +81,11 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
   }
 
   async function publish() {
-    if (!preview || !reviewed || !permitted || reason.trim().length < 10 || busy) return;
+    if (!preview || !reviewed || !permitted || busy) return;
     setBusy(true);
     setMessage("");
     try {
-      await publishOwnerPractice(preview, reason.trim());
+      await publishOwnerPractice(preview);
       setPreview(null);
       setMessage("Owner-confirmed practice published. It is now available in Learning Hub.");
       onSaved();
@@ -215,20 +213,9 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                 />{" "}
                 I confirm BandUp may display this content for practice.
               </label>
-              <label className="flex flex-col gap-xs">
-                Publication reason
-                <textarea
-                  className="ui-control border border-border rounded p-sm"
-                  minLength={10}
-                  maxLength={2000}
-                  value={reason}
-                  disabled={busy}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </label>
               <button
                 className="ui-button self-start"
-                disabled={busy || !reviewed || !permitted || reason.trim().length < 10}
+                disabled={busy || !reviewed || !permitted}
                 onClick={() => void publish()}
               >
                 Confirm and publish practice

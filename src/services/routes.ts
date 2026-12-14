@@ -20,8 +20,7 @@ export const ROUTES: Record<
     note: "Private recorded turns, transcript review and grounded language feedback. No pronunciation score or calibrated IELTS band.",
   },
   "reading-studio": {
-    status: "UNAVAILABLE",
-    note: "Reading practice is not available yet.",
+    status: "PARTIAL",
   },
   "listening-studio": {
     status: "UNAVAILABLE",

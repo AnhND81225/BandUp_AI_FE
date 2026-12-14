@@ -1,3 +1,4 @@
+import { Vocabulary } from "../reading/Vocabulary";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -78,6 +79,7 @@ export function KnowledgeHubView() {
     >
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Knowledge Hub</h1>
+        <Vocabulary />
         <form
           className="knowledge-filters flex flex-wrap gap-md"
           onSubmit={(event) => {

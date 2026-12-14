@@ -58,8 +58,8 @@ const ReadingStudioView = lazy(() =>
     ? import("./features/reading/ReadingStudioView").then((module) => ({
         default: module.ReadingStudioView,
       }))
-    : import("./features/learning/UnavailableFeature").then((module) => ({
-        default: () => <module.UnavailableFeature feature="Reading" />,
+    : import("./features/reading/ReadingPractice").then((module) => ({
+        default: module.ReadingPractice,
       })),
 );
 const LearningSessionView = lazy(() =>

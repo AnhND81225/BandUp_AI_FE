@@ -73,6 +73,18 @@ export function LearningHubView() {
     >
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Learning Hub</h1>
+        <div
+          className="ui-surface p-xl flex flex-wrap gap-md items-center justify-between"
+          style={{ background: "#D9E4FA" }}
+        >
+          <div>
+            <h2 className="text-title-lg font-semibold">Reading Studio</h2>
+            <p>Find evidence in a passage and save new words.</p>
+          </div>
+          <ActionPillButton onClick={() => navigate("reading-studio")}>
+            Open Reading
+          </ActionPillButton>
+        </div>
         <RecentWriting />
         <div className="ui-section-head mt-sm">
           <h2>Practice library</h2>

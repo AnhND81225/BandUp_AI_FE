@@ -11,6 +11,7 @@ import { sessionRecovery } from "../../services/recoveryStorage";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 
+const reading = (row: Assessment) => row.scorerVersion === "reading-exact-choice-v1";
 const objective = (row: Assessment) => row.rubricVersion === "exact-choice-v1";
 
 // Diagnostic & Transfer reads the latest outcome by attempt. Writing supports exact revisions.
@@ -65,7 +66,8 @@ function ExamCenter({ subject }: { subject: string }) {
   }, [refresh]);
 
   function open(row: Assessment) {
-    if (objective(row)) {
+    if (reading(row)) navigate("reading-studio", { attempt: row.attemptId });
+    else if (objective(row)) {
       sessionRecovery.setItem(bankAttemptKey(subject), row.attemptId);
       navigate("diagnostic");
     } else {
@@ -75,7 +77,9 @@ function ExamCenter({ subject }: { subject: string }) {
   }
   const filtered = rows.filter(
     (row) =>
-      (kind === "All" || (objective(row) ? "Diagnostic & Transfer" : "Writing") === kind) &&
+      (kind === "All" ||
+        (reading(row) ? "Reading" : objective(row) ? "Diagnostic & Transfer" : "Writing") ===
+          kind) &&
       (!status || row.status === status),
   );
   const statuses = new Set(rows.map((row) => row.status));
@@ -143,7 +147,7 @@ function ExamCenter({ subject }: { subject: string }) {
             <>
               <div className="flex flex-wrap items-center justify-between gap-sm py-md border-b border-border">
                 <div role="group" aria-label="Assessment type" className="flex flex-wrap gap-xs">
-                  {["All", "Writing", "Diagnostic & Transfer"].map((label) => (
+                  {["All", "Writing", "Reading", "Diagnostic & Transfer"].map((label) => (
                     <button
                       key={label}
                       className="ui-button aria-pressed:!bg-[#19191D] aria-pressed:!text-white"
@@ -185,11 +189,13 @@ function ExamCenter({ subject }: { subject: string }) {
               {filtered.map((row) => {
                 const attempt = attempts.get(row.attemptId);
                 const isBank = objective(row);
-                const label = attempt
-                  ? displayLabel(attempt.contentType)
-                  : isBank
-                    ? "Diagnostic & Transfer"
-                    : "Writing assessment";
+                const label = reading(row)
+                  ? "Reading"
+                  : attempt
+                    ? displayLabel(attempt.contentType)
+                    : isBank
+                      ? "Diagnostic & Transfer"
+                      : "Writing assessment";
                 return (
                   <article key={row.id} className="ui-list-row [overflow-wrap:anywhere]">
                     <div className="min-w-0 flex-1 basis-64">

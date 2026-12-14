@@ -16,7 +16,9 @@ import {
   type VoiceMedia,
   type VoiceSession,
 } from "../../services/speaking";
-import { startRecording, type Recording } from "./recording";
+import { Mic, RefreshCw } from "lucide-react";
+import "./speaking.css";
+import { MAX_RECORDING_SECONDS, startRecording, type Recording } from "./recording";
 
 export function RecordedSpeaking() {
   const subject = useSessionSubject();
@@ -28,7 +30,7 @@ export function RecordedSpeaking() {
   const [skill, setSkill] = useState("grammar.agreement"),
     [topic, setTopic] = useState("");
   const [consent, setConsent] = useState(false),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState("");
   const [capability, setCapability] = useState(false),
     [recording, setRecording] = useState(false),
@@ -60,15 +62,21 @@ export function RecordedSpeaking() {
         setSessions(rows);
         if (rows[0]) setVoice(await getVoiceSession(rows[0].id, signal));
       }),
-      api<{ id: string; label: string }[]>("/content/skills", { signal }).then((rows) =>
-        setSkills(rows.filter((s) => s.id.startsWith("grammar.") || s.id === "writing.cohesion")),
-      ),
+      api<{ id: string; label: string }[]>("/content/skills", { signal }).then((rows) => {
+        const eligible = rows.filter(
+          (s) => s.id.startsWith("grammar.") || s.id === "writing.cohesion",
+        );
+        setSkills(eligible);
+        if (eligible.length && !eligible.some((s) => s.id === "grammar.agreement"))
+          setSkill(eligible[0].id);
+      }),
       api<{ configured: boolean }>("/ai/speech/capabilities", { signal }).then((value) =>
         setCapability(value.configured),
       ),
     ]).then((results) => {
       if (!signal.aborted) {
         const failure = results.find((r) => r.status === "rejected");
+        setBusy(false);
         if (failure?.status === "rejected") setError(failure.reason.message);
       }
     });
@@ -163,13 +171,13 @@ export function RecordedSpeaking() {
     }
   }
   async function loadMedia(id: string) {
-    let value = await getVoiceMedia(id);
-    value = validateVoiceMedia(value);
+    const value = await getVoiceMedia(id);
+    const job = await speechJob(id);
     setMedia(value);
+    setSpeech(job);
+    if (id === media?.id && latestDirty.current && job?.result) return;
     latestDirty.current = false;
     setEdited(false);
-    const job = await speechJob(id);
-    setSpeech(job);
     setDraft(job?.result?.transcript ?? "");
   }
   async function create() {
@@ -181,8 +189,17 @@ export function RecordedSpeaking() {
       headers: { "Idempotency-Key": startIntent.current.key },
       body,
     });
-    setVoice(await getVoiceSession(result.id));
+    const next = await getVoiceSession(result.id);
     setSessions(await listVoiceSessions());
+    selectSession(next);
+  }
+  function selectSession(next: VoiceSession | null) {
+    setVoice(next);
+    setConsent(false);
+    setEdited(false);
+    latestDirty.current = false;
+    upload.current = null;
+    confirmIntent.current = null;
     startIntent.current = null;
     setMedia(null);
     setSpeech(null);
@@ -190,6 +207,9 @@ export function RecordedSpeaking() {
     setDraft("");
     setEvaluation(null);
     setSnapshot(null);
+  }
+  function canLeaveDraft() {
+    return !latestDirty.current || window.confirm("Discard your unconfirmed transcript edits?");
   }
   async function record() {
     setError("");
@@ -248,6 +268,8 @@ export function RecordedSpeaking() {
     setMicStarting(false);
     setRecording(false);
     setBlob(null);
+    setElapsed(0);
+    upload.current = null;
   }
   async function save() {
     if (!blob || !voice) return;
@@ -271,7 +293,6 @@ export function RecordedSpeaking() {
       }),
     });
     value = validateVoiceMedia(value);
-    setMedia(value);
     if (value.state === "CREATED" && value.uploadUrl)
       value = await api<VoiceMedia>(mediaPath(value.uploadUrl), {
         method: "PUT",
@@ -283,6 +304,8 @@ export function RecordedSpeaking() {
     value = validateVoiceMedia(value);
     setMedia(value);
     setBlob(null);
+    setElapsed(0);
+    upload.current = null;
     setSpeech(null);
     setDraft("");
     latestDirty.current = false;
@@ -312,6 +335,8 @@ export function RecordedSpeaking() {
       body,
     });
     setVoice(await getVoiceSession(voice.id));
+    latestDirty.current = false;
+    setEdited(false);
   }
   async function freeze(phase: "FOLLOW_UP" | "FINAL") {
     if (!voice) return;
@@ -336,33 +361,25 @@ export function RecordedSpeaking() {
       }),
     );
   }
+  const capturing = recording || micStarting;
+  const locked = busy || capturing || !!blob;
+  const seconds = Math.min(Math.floor(elapsed), MAX_RECORDING_SECONDS);
   return (
     <section
       className="voice-workspace ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
       aria-label="Recorded speaking practice"
     >
-      <h2 className="font-headline text-title-lg">Recorded speaking practice</h2>
-      <p>
-        Record a real turn, review its transcript, then request a grounded follow-up or language
-        review. No pronunciation score or calibrated IELTS band is produced.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-md items-center">
+      <div className="voice-toolbar">
         <label htmlFor="voice-session">Saved voice session</label>
         <select
           id="voice-session"
           className={`ui-control ${style}`}
           value={voice?.id ?? ""}
-          disabled={busy || recording || micStarting}
+          disabled={locked}
           onChange={(event) =>
             void action(async () => {
               const id = event.target.value;
-              setVoice(id ? await getVoiceSession(id) : null);
-              setMedia(null);
-              setSpeech(null);
-              setBlob(null);
-              setEvaluation(null);
-              setSnapshot(null);
+              if (canLeaveDraft()) selectSession(id ? await getVoiceSession(id) : null);
             })
           }
         >
@@ -375,14 +392,17 @@ export function RecordedSpeaking() {
         </select>
         <button
           className="ui-button"
+          aria-label="Refresh saved voice state"
           onClick={() => void action(refresh)}
-          disabled={busy || recording || micStarting}
+          disabled={locked}
         >
-          Refresh saved voice state
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
       </div>
+      {error && <p role="alert">{error}</p>}
       {!voice ? (
         <>
+          <h2>New voice session</h2>
           <label htmlFor="voice-topic">Your discussion topic</label>
           <textarea
             id="voice-topic"
@@ -405,97 +425,117 @@ export function RecordedSpeaking() {
               </option>
             ))}
           </select>
-          <button
-            className="ui-button"
+          <ActionPillButton
             onClick={() => void action(create)}
             disabled={busy || !topic.trim() || !skills.some((s) => s.id === skill)}
           >
             Start voice session
-          </button>
+          </ActionPillButton>
         </>
       ) : (
         <>
-          <h3 className="font-headline text-title-md">{voice.cue.title}</h3>
-          <p>{voice.cue.prompt}</p>
-          <p className="text-sm">{voice.cue.notice}</p>
-          <p role="status">
-            Session {voice.state.toLowerCase()} · version {voice.version}
-          </p>
-          {voice.state === "OPEN" && (
-            <>
-              <label className="flex gap-sm items-start">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(event) => setConsent(event.target.checked)}
-                  disabled={recording || micStarting || busy}
-                />
-                I consent to private audio storage and processing by Deepgram and transcript
-                processing by OpenAI when requested. I can delete recordings. Provider retention is
-                separate from local deletion.
-              </label>
-              <div className="flex flex-wrap gap-md">
-                <ActionPillButton
-                  onClick={() => void record()}
-                  disabled={!consent || busy || recording || micStarting}
-                >
-                  Record a turn
-                </ActionPillButton>
-                <button
-                  className="ui-button"
-                  onClick={() => recorder.current?.stop()}
-                  disabled={!recording}
-                >
-                  Stop recording
-                </button>
-                <button
-                  className="ui-button"
-                  onClick={discard}
-                  disabled={!recording && !micStarting && !blob}
-                >
-                  Discard recording
-                </button>
-              </div>
-              {micStarting && <p role="status">Waiting for microphone permission…</p>}
-              {recording && (
-                <div className="recording-status" role="status">
-                  Recording · {Math.floor(elapsed)}s{" "}
-                  <meter min={0} max={1} value={level} aria-label="Microphone input level" />
+          <div className="voice-grid">
+            <div className="voice-cue">
+              <span role="status" className="voice-label">
+                {voice.state === "OPEN" ? "Discussion topic" : "Session completed"}
+              </span>
+              <h2>{voice.cue.title}</h2>
+              {voice.cue.prompt !== voice.cue.title && <p>{voice.cue.prompt}</p>}
+              <small>{voice.cue.notice}</small>
+              <strong>
+                {voice.turns.length} confirmed {voice.turns.length === 1 ? "turn" : "turns"}
+              </strong>
+            </div>
+            {voice.state === "OPEN" && (
+              <div className="voice-recorder" data-live={recording}>
+                <div className="voice-clock">
+                  <Mic aria-hidden="true" size={24} />
+                  <strong>
+                    {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+                    {String(seconds % 60).padStart(2, "0")}
+                  </strong>
+                  <span>/ {MAX_RECORDING_SECONDS / 60}:00</span>
                 </div>
-              )}
-              {preview && (
-                <>
-                  <audio
-                    className="w-full min-w-0"
-                    controls
-                    src={preview}
-                    aria-label="Unsaved recording preview"
+                <label className="voice-consent">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(event) => setConsent(event.target.checked)}
+                    disabled={recording || micStarting || busy}
                   />
+                  I consent to private audio storage and processing by Deepgram and transcript
+                  processing by OpenAI when requested. I can delete recordings. Provider retention
+                  is separate from local deletion.
+                </label>
+                <div className="flex flex-wrap gap-md">
+                  {!capturing && !blob && (
+                    <ActionPillButton
+                      onClick={() => void record()}
+                      disabled={!consent || busy || edited}
+                    >
+                      Record a turn
+                    </ActionPillButton>
+                  )}
+                  {recording && (
+                    <ActionPillButton
+                      tone="danger"
+                      onClick={() => recorder.current?.stop()}
+                      disabled={!recording}
+                    >
+                      Stop recording
+                    </ActionPillButton>
+                  )}
+                  {(capturing || blob) && (
+                    <button className="ui-button" onClick={discard} disabled={busy}>
+                      Discard recording
+                    </button>
+                  )}
+                </div>
+                {micStarting && <p role="status">Waiting for microphone permission…</p>}
+                {recording && (
+                  <div className="recording-status" role="status">
+                    Recording · {Math.floor(elapsed)}s{" "}
+                    <meter min={0} max={1} value={level} aria-label="Microphone input level" />
+                  </div>
+                )}
+                {preview && (
+                  <>
+                    <audio
+                      className="w-full min-w-0"
+                      controls
+                      src={preview}
+                      aria-label="Unsaved recording preview"
+                    />
+                    <ActionPillButton onClick={() => void action(save)} disabled={busy || !consent}>
+                      Save recording privately
+                    </ActionPillButton>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          {voice.recordings.length > 0 && (
+            <>
+              <h2>Recordings</h2>
+              <div className="flex flex-wrap gap-md">
+                {voice.recordings.map((r) => (
                   <button
                     className="ui-button"
-                    onClick={() => void action(save)}
-                    disabled={busy || !consent}
+                    key={r.id}
+                    disabled={locked}
+                    aria-pressed={media?.id === r.id}
+                    onClick={() => {
+                      if (r.id === media?.id || canLeaveDraft()) void action(() => loadMedia(r.id));
+                    }}
                   >
-                    Save recording privately
+                    Open recording {voice.recordings.indexOf(r) + 1} · {r.state.toLowerCase()}
                   </button>
-                </>
-              )}
+                ))}
+              </div>
             </>
           )}
-          <div className="flex flex-wrap gap-md">
-            {voice.recordings.map((r) => (
-              <button
-                className="ui-button"
-                key={r.id}
-                disabled={busy || recording || micStarting}
-                onClick={() => void action(() => loadMedia(r.id))}
-              >
-                Open recording {voice.recordings.indexOf(r) + 1} · {r.state.toLowerCase()}
-              </button>
-            ))}
-          </div>
           {media && (
-            <div className="flex flex-col gap-md">
+            <div className="voice-review">
               <p role="status">
                 Recording {media.state.toLowerCase()}
                 {media.duration_seconds ? ` · ${Number(media.duration_seconds).toFixed(1)}s` : ""}
@@ -531,7 +571,7 @@ export function RecordedSpeaking() {
               {media.state === "READY" && (
                 <button
                   className="ui-button"
-                  disabled={busy || !consent || !capability || !!speech}
+                  disabled={locked || !consent || !capability || !!speech}
                   onClick={() => void action(transcribe)}
                 >
                   Transcribe with Deepgram
@@ -544,8 +584,8 @@ export function RecordedSpeaking() {
                 </p>
               )}
               <button
-                className="ui-button"
-                disabled={busy || recording || micStarting}
+                className="ui-button voice-delete"
+                disabled={locked}
                 onClick={() => {
                   if (
                     window.confirm(
@@ -555,6 +595,8 @@ export function RecordedSpeaking() {
                     void action(async () => {
                       await api(`/practice/media/${media.id}`, { method: "DELETE" });
                       setMedia(null);
+                      setEdited(false);
+                      latestDirty.current = false;
                       setSpeech(null);
                       setDraft("");
                       setEvaluation(null);
@@ -582,7 +624,7 @@ export function RecordedSpeaking() {
               {speech?.state === "FAILED" && (
                 <button
                   className="ui-button"
-                  disabled={busy || speech.attempts >= 2}
+                  disabled={locked || !consent || !capability || speech.attempts >= 2}
                   onClick={() =>
                     void action(async () => {
                       const body = JSON.stringify({ expectedVersion: speech.version });
@@ -638,6 +680,7 @@ export function RecordedSpeaking() {
                       <textarea
                         id="voice-transcript"
                         className={`ui-control ${style}`}
+                        disabled={busy || capturing || !!blob}
                         value={draft}
                         maxLength={5000}
                         onChange={(event) => {
@@ -653,7 +696,7 @@ export function RecordedSpeaking() {
                       </p>
                       <button
                         className="ui-button"
-                        disabled={busy || !draft.trim() || draft.length > 5000}
+                        disabled={locked || !draft.trim() || draft.length > 5000}
                         onClick={() => void action(confirm)}
                       >
                         Confirm reviewed turn
@@ -664,6 +707,7 @@ export function RecordedSpeaking() {
               )}
             </div>
           )}
+          {voice.turns.length > 0 && <h2>Confirmed turns</h2>}
           <ol aria-label="Confirmed voice turns" className="flex flex-col gap-md">
             {voice.turns.map((turn, i) => (
               <li key={turn.mediaId}>
@@ -675,18 +719,18 @@ export function RecordedSpeaking() {
               </li>
             ))}
           </ol>
-          {voice.state === "OPEN" && (
+          {voice.state === "OPEN" && voice.turns.length > 0 && (
             <div className="flex flex-wrap gap-md">
               <button
                 className="ui-button"
-                disabled={busy || recording || micStarting || !voice.turns.length}
+                disabled={locked || edited || !voice.turns.length}
                 onClick={() => void action(() => freeze("FOLLOW_UP"))}
               >
                 Ask a grounded follow-up
               </button>
               <button
                 className="ui-button"
-                disabled={busy || recording || micStarting || !voice.turns.length}
+                disabled={locked || edited || !voice.turns.length}
                 onClick={() => void action(() => freeze("FINAL"))}
               >
                 Finish session and request language review
@@ -697,7 +741,7 @@ export function RecordedSpeaking() {
             <button
               className="ui-button"
               key={saved.id}
-              disabled={busy || recording || micStarting}
+              disabled={locked}
               onClick={() =>
                 void action(async () => {
                   setSnapshot(saved.id);
@@ -755,7 +799,7 @@ export function RecordedSpeaking() {
             </button>
           )}
           {evaluation?.result && (
-            <div aria-label="Saved speaking language feedback">
+            <div className="voice-review" aria-label="Saved speaking language feedback">
               <p>
                 {evaluation.result.providerMode === "SIMULATED"
                   ? "Synthetic fixture feedback"

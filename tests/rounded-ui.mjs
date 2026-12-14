@@ -858,12 +858,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     .getByText("Core idea", { exact: true })
     .waitFor();
   await page.getByRole("button", { name: "Close reference" }).click();
-  await page.goto(origin + "/#speaking-studio");
-  const record = page.getByRole("button", { name: "Record a turn", exact: true });
-  await record.waitFor();
-  assert.equal(await record.isDisabled(), true);
-  await page.locator("input[type=checkbox]").check();
-  assert.equal(await record.isEnabled(), true);
+  await checkSpeaking(page, origin);
   console.log("PASS Knowledge detail and Speaking consent gate survive styling");
 
   for (const width of [1680, 390, 320]) {
@@ -939,4 +934,100 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.screenshot({ path: `${artifacts}/sign-in-320.png` });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   console.log("PASS Unauthorized Admin and signed-out screens remain truthful and styled");
+}
+
+export async function checkSpeaking(page, origin) {
+  await page.goto(origin + "/#speaking-studio");
+  const record = page.getByRole("button", { name: "Record a turn", exact: true });
+  await record.waitFor();
+  assert.equal(await record.isDisabled(), true);
+  await page.locator("input[type=checkbox]").check();
+  assert.equal(await record.isEnabled(), true);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await record.click();
+  await page.getByRole("alert").filter({ hasText: "Microphone permission was denied" }).waitFor();
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const tone = context.createOscillator();
+      const output = context.createMediaStreamDestination();
+      tone.connect(output);
+      tone.start();
+      window.syntheticTrack = output.stream.getAudioTracks()[0];
+      window.syntheticAudio = context;
+      return output.stream;
+    };
+  });
+  await record.click();
+  await page.locator(".recording-status meter").waitFor();
+  await page.waitForFunction(
+    () => document.querySelector(".voice-clock strong")?.textContent === "00:02",
+  );
+  await page.getByRole("button", { name: "Stop recording" }).click();
+  await page.getByLabel("Unsaved recording preview").waitFor();
+  await page.waitForFunction(
+    () => document.querySelector("audio[aria-label='Unsaved recording preview']")?.duration >= 1,
+  );
+  assert.equal(await page.evaluate(() => window.syntheticTrack.readyState), "ended");
+  await page.evaluate(() => window.syntheticAudio.close());
+  assert.ok(await page.locator("#voice-session").isDisabled());
+  await page.getByRole("button", { name: "Discard recording" }).click();
+  await page.locator("#voice-session").selectOption("");
+  await page.locator("#voice-topic").waitFor();
+  await page.locator("#voice-session").selectOption(voice.id);
+  await record.waitFor();
+  assert.ok(await record.isDisabled());
+  console.log(
+    "PASS Denied permission, synthetic recording, preview, track cleanup and consent reset",
+  );
+
+  const mediaId = id(71);
+  voice.recordings.push({ id: mediaId, state: "READY" });
+  await page.route(origin + "/api/v1/practice/media/" + mediaId, (route) =>
+    route.fulfill({
+      json: {
+        id: mediaId,
+        session_id: voice.id,
+        state: "READY",
+        bytes: 64044,
+        sha256: "a".repeat(64),
+        duration_seconds: 2,
+      },
+    }),
+  );
+  await page.route(origin + "/api/v1/ai/speech/jobs/" + mediaId, (route) =>
+    route.fulfill({
+      json: {
+        id: mediaId,
+        state: "COMPLETED",
+        version: 1,
+        attempts: 1,
+        result: {
+          transcript: "I enjoys reading.",
+          providerMode: "SIMULATED",
+          words: [],
+          durationSeconds: 2,
+          wordsPerMinute: 90,
+          confidence: 0.9,
+        },
+      },
+    }),
+  );
+  const refresh = page.getByRole("button", { name: "Refresh saved voice state" });
+  await refresh.click();
+  await page.getByRole("button", { name: /Open recording 1/ }).click();
+  const draft = page.locator("#voice-transcript");
+  await draft.fill("I enjoy reading.");
+  await refresh.click();
+  await page.waitForFunction(() => !document.querySelector("#voice-session").disabled);
+  assert.equal(await draft.inputValue(), "I enjoy reading.");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.locator("#voice-session").selectOption("");
+  assert.equal(await draft.inputValue(), "I enjoy reading.");
+  voice.recordings.length = 0;
+  console.log("PASS Refresh and cancelled navigation preserve the unconfirmed transcript");
 }

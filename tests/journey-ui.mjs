@@ -138,6 +138,10 @@ await context.route("**/*", async (route) => {
       trend: [],
     });
   }
+  if (path.startsWith("/profile/plans/today") && mode === "plan-loading")
+    await new Promise((resolve) => (release = resolve));
+  if (path.startsWith("/profile/plans/today") && mode === "plan-error")
+    return json({ detail: "Synthetic plan unavailable" }, 503);
   if (path.startsWith("/profile/plans/today"))
     return json(makePlan(Number(url.searchParams.get("minutes"))));
   if (path === "/profile/plans" && request.method() === "POST") {
@@ -209,7 +213,7 @@ try {
     );
     assert.equal(await page.locator(".journey-step").count(), 4);
     assert.match(await page.locator(".journey-step.is-next").innerText(), /Practice step 3/);
-    await page.getByRole("heading", { name: "Your milestones" }).waitFor();
+    await page.locator(".journey-milestones li").waitFor();
     assert.equal(await page.locator(".journey-milestones li").count(), 1);
     assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
       "7.0",
@@ -261,14 +265,14 @@ try {
   await page.locator(".journey-hero").screenshot({ path: resolve(artifacts, "empty.png") });
   mode = "loading";
   await home();
-  await page.getByText("Finding your saved plan…").waitFor();
-  assert.equal(await page.locator(".journey-orbit").count(), 0);
+  await loaded();
+  assert.equal(await page.locator(".journey-orbit").count(), 1);
   assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
     "7.0",
     "—",
     "—",
   ]);
-  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isEnabled());
   mode = "error";
   release();
   await page
@@ -280,11 +284,31 @@ try {
     "—",
     "—",
   ]);
+  await loaded();
+  mode = "plan-loading";
+  const pending = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/plans/today"));
+  await page.getByRole("button", { name: "Refresh saved data" }).click();
+  await pending;
+  await page.getByText("Finding your saved plan…").waitFor();
+  await page.locator(".journey-milestones li").waitFor();
+  assert.equal(await page.locator(".journey-orbit").count(), 0);
+  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isDisabled());
+  mode = "plan-error";
+  release();
+  await page.getByText("Synthetic plan unavailable").waitFor();
+  await page.locator(".journey-milestones li").waitFor();
+  assert.equal(await page.locator(".journey-step").count(), 0);
+  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isDisabled());
   mode = "active";
   await page.getByRole("button", { name: "Refresh saved data" }).click();
   await loaded();
+  await page.getByRole("button", { name: "Review recorded mistakes" }).click();
+  await page.locator("#mistake-evidence mark").waitFor();
+  await home();
+  await loaded();
   await page.getByRole("button", { name: "Explore your progress" }).click();
   await page.waitForURL("**/#my-progress");
+  await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
   console.log(

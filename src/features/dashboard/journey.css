@@ -122,11 +122,14 @@
   color: #eee7ff;
   font-size: 11px;
 }
+.journey-path {
+  container-type: inline-size;
+}
 .journey-path,
 .journey-milestones {
   background: #fff;
   padding: 20px;
-  border-radius: 18px;
+  border-radius: 26px;
   min-width: 0;
 }
 .journey-section-heading h2,
@@ -250,7 +253,6 @@
   margin-top: 6px;
 }
 .journey-milestones > .ui-button {
-  margin-top: auto;
   background: #fff;
   color: #60499d;
   font-size: 12px;
@@ -272,30 +274,6 @@
   color: #71657d;
   font-size: 13px;
   line-height: 1.7;
-}
-.journey-empty {
-  padding: 28px 0 10px;
-}
-.journey-empty > span {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  background: #eeebfa;
-  border-radius: 16px;
-  color: #6b55cd;
-  font-size: 24px;
-}
-.journey-empty h3 {
-  font-size: 18px;
-  margin-block: 18px 10px;
-}
-.journey-empty p {
-  font-size: 13px;
-  color: #746b7d;
-  max-width: 48ch;
-  line-height: 1.7;
-  margin-bottom: 18px;
 }
 .journey-record {
   padding: 0 4px;
@@ -366,73 +344,103 @@
 }
 
 .journey-milestones {
-  align-self: start;
+  align-self: stretch;
 }
 .journey-milestones > .ui-button {
-  margin-top: 12px;
-}
-@container (max-width: 640px) {
-  .learning-journey .today-summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .learning-journey .today-stat {
-    min-height: 0;
-    padding: 16px 10px;
-    border-radius: 18px;
-  }
-  .learning-journey .today-stat-label {
-    font-size: 11px;
-    min-height: 32px;
-  }
-  .learning-journey .today-stat > p {
-    display: none;
-  }
-  .learning-journey .today-stat > strong {
-    margin-block: 12px 6px;
-    font-size: 26px;
-  }
-  .learning-journey .today-stat-footnote {
-    font-size: 9px;
-  }
+  margin-top: auto;
 }
 
-/* Compact learning layout: remove the vacant rail alongside a longer task path. */
 .learning-journey.today-dashboard {
   gap: 16px;
 }
-.learning-journey .journey-overview {
-  gap: 14px;
-}
-.learning-journey .today-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.learning-journey .today-grid > * {
-  grid-column: 1 / -1;
+.learning-journey .today-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .learning-journey .today-stat {
-  min-height: 140px;
-  padding: 18px;
-  border-radius: 22px;
+  min-height: 0;
+  padding: 18px 22px;
+  border-radius: 24px;
 }
 .learning-journey .today-stat > strong {
   font-size: 30px;
-  margin-block: 12px 4px;
+  margin-block: 8px 0;
 }
-.learning-journey .journey-overview > article {
-  padding: 18px;
-  gap: 10px;
+.learning-journey .today-grid,
+.journey-insights {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
 }
-.learning-journey .journey-overview > article > h2 {
-  font-size: 18px;
+.journey-insights {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  align-items: stretch;
 }
-.learning-journey .journey-overview > article > p {
-  font-size: 13px;
-  color: #6b6574;
+.journey-insights > section {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
 }
-.learning-journey .journey-overview > article > .ui-button {
+.journey-insights > section > button {
   margin-top: auto;
+}
+.journey-insights h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.journey-insights p {
+  color: #625c6c;
+  font-size: 13px;
+}
+.journey-insight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+}
+.journey-insight p {
+  width: 100%;
+}
+.learning-journey {
+  overflow-wrap: anywhere;
+}
+@container (min-width: 860px) {
+  .learning-journey .today-grid:has(.journey-steps) {
+    grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  }
+  .today-grid:has(.journey-steps) .journey-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 640px) {
+  .learning-journey .today-summary {
+    gap: 8px;
+  }
+  .learning-journey .today-stat-label {
+    font-size: 12px;
+  }
+  .learning-journey .today-stat {
+    border-radius: 18px;
+    justify-content: space-between;
+  }
+  .journey-duration {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .journey-duration button {
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  .journey-heading h1 {
+    font-size: clamp(21px, 6cqi, 28px);
+  }
 }
 .journey-step-content {
   display: grid;
@@ -474,9 +482,7 @@
 .journey-milestone-empty h3 {
   margin: 0;
 }
-.journey-empty {
-  padding: 16px 0 6px;
-}
+
 @container (max-width: 640px) {
   .learning-journey .today-stat {
     min-height: 0;

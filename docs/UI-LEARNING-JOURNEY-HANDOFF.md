@@ -29,3 +29,11 @@ Run the browser suite with the existing Playwright module through `BANDUP_PLAYWR
 ## Review and backout
 
 Frontend-only review checkpoint. No merge, deployment or M10b. Revert the frontend commit to restore Today's Plan; no data, API or environment rollback is necessary. XP/streak/reward mechanics would require separately designed authoritative backend state before being presented as learner achievements.
+
+## 2026-12-14 layout and recovery update
+
+The three overview counts precede the next lesson. The task path now comes before the supporting panels on narrow screens. Journey previews up to three measured skills and three recent patterns. My Progress retains the full measurements, and Mistake DNA opens the saved evidence. The completion ring only reflects this plan.
+
+The dashboard and saved plan load independently. Changing the duration reloads the plan only. An unavailable record does not hide a loaded plan, and an unavailable plan does not erase the record. After a failed plan read, refresh the saved data before generating. Duration, refresh and lesson selection are disabled during generation. A subject change resets the view. Existing endpoints and owner-scoped selection keys are unchanged.
+
+The synthetic journey browser suite covers six widths, saved active-task priority, plan generation, partial failures in either direction, recovery, Mistake DNA and My Progress navigation. Real learner data and providers are outside this verification.

@@ -1,6 +1,6 @@
-import { attempts, patternLabel } from "../mistakes/labels";
+import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { StatusBadge } from "../../components/common/StatusBadge";
+import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -18,43 +18,62 @@ import {
 import "./journey.css";
 import type { StudyDuration } from "../../types/bandup";
 export function TodayDashboard() {
-  const { profile, navigate, selectedDuration, setSelectedDuration } = useAppStore();
   const subject = useSessionSubject();
+  return <Journey key={subject} subject={subject} />;
+}
+
+function Journey({ subject }: { subject: string }) {
+  const { profile, navigate, selectedDuration, setSelectedDuration } = useAppStore();
   const [data, setData] = useState<Dashboard | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [error, setError] = useState("");
+  const [recordError, setRecordError] = useState("");
+  const [planError, setPlanError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [recordRefresh, setRecordRefresh] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    setRecordError("");
+    setData(null);
+    dashboard(c.signal)
+      .then((d) => {
+        if (!c.signal.aborted) setData(d);
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) setRecordError(e.message);
+      });
+    return () => c.abort();
+  }, [refresh, recordRefresh]);
+
   useEffect(() => {
     const c = new AbortController();
     setPlan(null);
-    setData(null);
-    setError("");
-    Promise.all([dashboard(c.signal), todayPlan(Number(selectedDuration), c.signal)])
-      .then(([d, p]) => {
-        if (!c.signal.aborted) {
-          setData(d);
-          setPlan(p);
-        }
+    setPlanError("");
+    todayPlan(Number(selectedDuration), c.signal)
+      .then((p) => {
+        if (!c.signal.aborted) setPlan(p);
       })
       .catch((e) => {
-        if (!c.signal.aborted) setError(e.message);
+        if (!c.signal.aborted) setPlanError(e.message);
       });
     return () => c.abort();
-  }, [subject, selectedDuration, refresh]);
+  }, [selectedDuration, refresh]);
+
   async function generate() {
     setBusy(true);
-    setError("");
+    setPlanError("");
     try {
       const p = await makePlan(Number(selectedDuration), crypto.randomUUID());
       setPlan(p);
-      setData(await dashboard());
+      setRecordRefresh((n) => n + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Check saved plan before retrying.");
+      setPlanError(e instanceof Error ? e.message : "Check saved plan before retrying.");
     } finally {
       setBusy(false);
     }
   }
+  const measured = data?.skills.items.filter((s) => s.measurements.length);
+  const recordMessage = recordError ? "Learning record unavailable" : "Loading…";
   const nextTask =
     plan?.tasks.find((task) => task.state === "ACTIVE") ??
     plan?.tasks.find((task) => task.state === "READY");
@@ -81,102 +100,39 @@ export function TodayDashboard() {
       <div className="today-dashboard learning-journey">
         <header className="journey-heading">
           <h1>Learning Journey</h1>
-          <button className="ui-button journey-refresh" onClick={() => setRefresh((n) => n + 1)}>
-            Refresh saved data
+          <button
+            className="ui-button journey-refresh"
+            disabled={busy}
+            aria-label="Refresh saved data"
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            Refresh
           </button>
         </header>
-        {error ? (
-          <p className="journey-error" role="alert">
-            {error}
+        {recordError && (
+          <p role="alert" className="journey-error">
+            {recordError}
           </p>
-        ) : null}
-        <div className="journey-overview grid grid-cols-1 xl:grid-cols-12 gap-xl">
-          <section className="today-summary xl:col-span-12" aria-label="Study overview">
-            <article className="today-stat today-stat-cream">
-              <span className="today-stat-label">Your target</span>
-              <p>Your destination</p>
-              <strong>{profile.targetBand.replace("Band ", "")}</strong>
-              <span className="today-stat-footnote">IELTS target · not an assessed score</span>
-            </article>
-            <article className="today-stat today-stat-blue">
-              <span className="today-stat-label">Completed tasks</span>
-              <p>Steps you’ve taken</p>
-              <strong>{data ? data.completedTaskCount : "—"}</strong>
-              <span className="today-stat-footnote">From your learning record</span>
-            </article>
-            <article className="today-stat today-stat-lilac">
-              <span className="today-stat-label">Skills with records</span>
-              <p>Practice taking shape</p>
-              <strong>
-                {data ? data.skills.items.filter((s) => s.measurements.length).length : "—"}
-              </strong>
-              <span className="today-stat-footnote">With recorded measurements</span>
-            </article>
-          </section>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Skills you’re building</h2>
-            {data?.skills.items
-              .filter((s) => s.measurements.length)
-              .map((s) => (
-                <div
-                  key={s.id}
-                  className="ui-panel bg-background border border-border rounded-md p-md"
-                >
-                  <h3>{s.label}</h3>
-                  <p>
-                    <StatusBadge state={s.state} />
-                  </p>
-                  <details>
-                    <summary>Practice evidence</summary>
-                    {s.measurements.map((m) => (
-                      <p key={m.comparisonKey}>
-                        {m.evidenceCount} independent task(s) ·{" "}
-                        {m.accuracy === null
-                          ? "Unassessed"
-                          : `${Math.round(m.accuracy * 100)}% objective accuracy`}{" "}
-                        · {m.comparisonKey}
-                      </p>
-                    ))}
-                  </details>
-                </div>
-              ))}
-            {!data?.skills.items.some((s) => s.measurements.length) ? (
-              <p>
-                No verified baseline yet. Your target band is a goal; it is not an assessed score.
-              </p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("my-progress")}
-            >
-              Open Skill Tree
-            </button>
+        )}
+        {planError && (
+          <p role="alert" className="journey-error">
+            {planError}
+          </p>
+        )}
+        <section className="journey-overview today-summary" aria-label="Study overview">
+          <article className="today-stat today-stat-cream">
+            <span className="today-stat-label">Target band</span>
+            <strong>{profile.targetBand.replace("Band ", "")}</strong>
           </article>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Mistake DNA</h2>
-            {data?.mistakes.slice(0, 5).map((m) => (
-              <div
-                key={m.id}
-                className="ui-panel bg-background border border-border rounded-md p-md"
-              >
-                <h3>{patternLabel(m.patternKey)}</h3>
-                <p>
-                  <StatusBadge state={m.state} /> · {attempts(m.attemptCount)}
-                  {m.provisionalOccurrences ? " · classification needs review" : ""}
-                </p>
-              </div>
-            ))}
-            {!data?.mistakes.length ? (
-              <p>No recorded patterns yet. This does not establish mastery.</p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("mistake-dna")}
-            >
-              Review recorded mistakes
-            </button>
+          <article className="today-stat today-stat-blue">
+            <span className="today-stat-label">Tasks done</span>
+            <strong>{data?.completedTaskCount ?? "—"}</strong>
           </article>
-        </div>
+          <article className="today-stat today-stat-lilac">
+            <span className="today-stat-label">Skills tracked</span>
+            <strong>{measured?.length ?? "—"}</strong>
+          </article>
+        </section>
         <section className="journey-hero" aria-labelledby="journey-next">
           <div className="journey-hero-copy">
             <h2 id="journey-next">
@@ -189,8 +145,8 @@ export function TodayDashboard() {
                   ? nextTask.content.title
                   : plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT"
                     ? "No reviewed task fits this plan yet. Try the Learning Hub."
-                    : error
-                      ? "Your learning record couldn’t be loaded. Refresh saved data before continuing."
+                    : planError
+                      ? "Refresh to check your saved plan."
                       : !plan
                         ? "Finding your saved plan…"
                         : "Choose a session length."}
@@ -200,6 +156,7 @@ export function TodayDashboard() {
                 <button
                   key={d}
                   type="button"
+                  disabled={busy}
                   aria-pressed={selectedDuration === d}
                   onClick={() => setSelectedDuration(d)}
                 >
@@ -209,12 +166,12 @@ export function TodayDashboard() {
             </div>
             <div className="journey-hero-actions">
               {nextTask ? (
-                <ActionPillButton onClick={() => openTask(nextTask)}>
+                <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
                   {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
                 </ActionPillButton>
               ) : null}
               <ActionPillButton
-                disabled={busy || (!plan && !error)}
+                disabled={busy || !plan}
                 onClick={generate}
                 tone={nextTask ? "secondary" : "dark"}
               >
@@ -246,10 +203,10 @@ export function TodayDashboard() {
             </div>
           )}
         </section>
-        <div className="today-grid grid grid-cols-1 xl:grid-cols-12 gap-xl">
-          <section className="journey-path xl:col-span-8" aria-labelledby="journey-path-title">
+        <div className="today-grid">
+          <section className="journey-path" aria-labelledby="journey-path-title">
             <header className="journey-section-heading">
-              <h2 id="journey-path-title">Your next steps</h2>
+              <h2 id="journey-path-title">{total ? "Your next steps" : "More practice"}</h2>
               {plan?.studyDate && (
                 <p>
                   {plan.studyDate} · {plan.duration} minutes · {plan.timezone}
@@ -283,14 +240,19 @@ export function TodayDashboard() {
                         · {task.minutes} min
                       </span>
                       <h3>{task.content.title}</h3>
-                      <p>{task.content.reasonCode.replaceAll("_", " ").toLowerCase()}</p>
+                      <p>{displayLabel(task.content.reasonCode)}</p>
                       {task.content.evidenceIds.length ? (
                         <p className="journey-evidence">
-                          Based on {task.content.evidenceIds.length} recorded mistake pattern(s).
+                          Based on {task.content.evidenceIds.length} recorded{" "}
+                          {task.content.evidenceIds.length === 1 ? "pattern" : "patterns"}.
                         </p>
                       ) : null}
                       {task.state !== "SKIPPED" ? (
-                        <button className="ui-button" onClick={() => openTask(task)}>
+                        <button
+                          className="ui-button"
+                          disabled={busy}
+                          onClick={() => openTask(task)}
+                        >
                           {task.state === "COMPLETED"
                             ? "View saved lesson"
                             : "Open assigned lesson"}
@@ -300,85 +262,101 @@ export function TodayDashboard() {
                   </li>
                 ))}
               </ol>
-            ) : (
-              <div className="journey-empty">
-                <span aria-hidden="true">↗</span>
-                <h3>
-                  {error
-                    ? "Your path is still here."
-                    : !plan
-                      ? "Finding your next steps…"
-                      : "Every journey has a first step."}
-                </h3>
-                <p>
-                  {error
-                    ? "Refresh your saved data to see it again."
-                    : plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT"
-                      ? "No eligible reviewed tasks are available for this plan. Browse practice or revisit your diagnostic."
-                      : "Generate a plan to explore available reviewed tasks. Start with a diagnostic if you’re new."}
-                </p>
-                <button className="ui-button" onClick={() => navigate("diagnostic")}>
-                  Diagnostic history / retake
-                </button>
-              </div>
-            )}
-            <div className="ui-actions">
+            ) : null}
+            <div className="ui-actions mt-md">
               <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
                 Browse reviewed practice <span aria-hidden="true">↗</span>
               </button>
-              {total ? (
-                <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
-                  Diagnostic history / retake
-                </button>
-              ) : null}
+              <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
+                Diagnostic history
+              </button>
             </div>
           </section>
-          <aside
-            className="journey-milestones xl:col-span-4"
-            aria-labelledby="journey-milestone-title"
-          >
-            <h2 id="journey-milestone-title">Your milestones</h2>
-            {milestones.length ? (
-              <ul>
-                {milestones.map((milestone) => (
-                  <li
-                    key={`${milestone.skillId}:${milestone.comparisonKey}:${milestone.achievedAt}`}
-                  >
-                    <span aria-hidden="true">✧</span>
-                    <div>
-                      <strong>{milestone.label}</strong>
-                      <p>
-                        Recorded milestone · {new Date(milestone.achievedAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="journey-milestone-empty">
-                <span aria-hidden="true">✧</span>
-                <h3>
+          <div className="journey-insights">
+            <section className="ui-surface">
+              <h2>Skills you’re building</h2>
+              {measured?.slice(0, 3).map((s) => (
+                <div key={s.id} className="journey-insight">
+                  <strong>{s.label}</strong>
+                  <StatusBadge state={s.state} />
+                </div>
+              ))}
+              {!measured?.length && (
+                <p>
                   {data
-                    ? "No milestones yet"
-                    : error
-                      ? "Learning record unavailable"
-                      : "Loading milestones…"}
-                </h3>
-                {data && <p>Milestones reflect independent practice.</p>}
-              </div>
-            )}
-            <button className="ui-button" onClick={() => navigate("my-progress")}>
-              Explore your progress
-            </button>
-          </aside>
+                    ? "Complete an independent assessment to track your skills."
+                    : recordMessage}
+                </p>
+              )}
+              <button className="ui-button text-primary" onClick={() => navigate("my-progress")}>
+                View My Progress
+              </button>
+            </section>
+            <section className="ui-surface">
+              <h2>Mistake DNA</h2>
+              {data?.mistakes.slice(0, 3).map((m) => (
+                <div key={m.id} className="journey-insight">
+                  <strong>{patternLabel(m.patternKey)}</strong>
+                  <StatusBadge state={m.state} />
+                  <p>
+                    {skillLabel(m.skillId)} · {attempts(m.attemptCount)}
+                    {m.provisionalOccurrences ? " · Provisional" : ""}
+                  </p>
+                </div>
+              ))}
+              {!data?.mistakes.length && (
+                <p>{data ? "No recorded patterns yet." : recordMessage}</p>
+              )}
+              <button className="ui-button text-primary" onClick={() => navigate("mistake-dna")}>
+                Review recorded mistakes
+              </button>
+            </section>
+            <aside className="journey-milestones" aria-labelledby="journey-milestone-title">
+              <h2 id="journey-milestone-title">Your milestones</h2>
+              {milestones.length ? (
+                <ul>
+                  {milestones.map((milestone) => (
+                    <li
+                      key={`${milestone.skillId}:${milestone.comparisonKey}:${milestone.achievedAt}`}
+                    >
+                      <span aria-hidden="true">✧</span>
+                      <div>
+                        <strong>{milestone.label}</strong>
+                        <p>
+                          Recorded milestone · {new Date(milestone.achievedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="journey-milestone-empty">
+                  <span aria-hidden="true">✧</span>
+                  <h3>
+                    {data
+                      ? "No milestones yet"
+                      : recordError
+                        ? "Learning record unavailable"
+                        : "Loading milestones…"}
+                  </h3>
+                  {data && <p>Milestones reflect independent practice.</p>}
+                </div>
+              )}
+              <button className="ui-button" onClick={() => navigate("my-progress")}>
+                Explore your progress
+              </button>
+            </aside>
+          </div>
         </div>
         <details className="journey-record">
           <summary>About your learning record</summary>
           <p>
             {data?.projection.asOf
               ? `Evidence as of ${new Date(data.projection.asOf).toLocaleString()}`
-              : "No assessed learning evidence yet."}{" "}
-            <StatusBadge state={data?.projection.status} />
+              : data
+                ? "No assessed learning evidence yet."
+                : recordMessage}{" "}
+            {data && <StatusBadge state={data.projection.status} />}
           </p>
           <p>
             Completed tasks track activity. Assisted correction and independently assessed mastery

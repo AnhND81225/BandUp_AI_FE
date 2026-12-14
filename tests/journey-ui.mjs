@@ -182,6 +182,19 @@ try {
       }),
       `Overview must precede the hero and learning path at ${width}px`,
     );
+    const browse = page.getByRole("button", { name: "Browse reviewed practice" });
+    assert.ok(
+      await browse.evaluate((button) => {
+        const bounds = button.getBoundingClientRect();
+        const arrow = button.querySelector("span").getBoundingClientRect();
+        return (
+          parseFloat(getComputedStyle(button).paddingLeft) >= 12 &&
+          bounds.right - arrow.right >= 12 &&
+          button.scrollWidth <= button.clientWidth
+        );
+      }),
+      `Browse label and arrow need room at ${width}px`,
+    );
     const progress = page.locator(".journey-orbit");
     await progress.waitFor();
     assert.ok(

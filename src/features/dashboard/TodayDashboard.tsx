@@ -321,14 +321,16 @@ export function TodayDashboard() {
                 </button>
               </div>
             )}
-            <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
-              Browse reviewed practice <span aria-hidden="true">↗</span>
-            </button>
-            {total ? (
-              <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
-                Diagnostic history / retake
+            <div className="ui-actions">
+              <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
+                Browse reviewed practice <span aria-hidden="true">↗</span>
               </button>
-            ) : null}
+              {total ? (
+                <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
+                  Diagnostic history / retake
+                </button>
+              ) : null}
+            </div>
           </section>
           <aside
             className="journey-milestones xl:col-span-4"

@@ -15,7 +15,6 @@
 .journey-refresh.ui-button {
   background: transparent;
   color: #6c627a;
-  padding-inline: 0;
   white-space: nowrap;
   font-size: 12px;
 }
@@ -216,10 +215,8 @@
 }
 .journey-browse.ui-button {
   background: transparent;
-  padding-inline: 0;
   color: #6952b3;
   font-size: 12px;
-  margin-right: 16px;
 }
 .journey-milestones {
   background: #eee9f6;

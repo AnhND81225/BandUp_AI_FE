@@ -307,3 +307,19 @@ a.action-pill-dark:hover {
     box-shadow: 0 10px 26px -12px #30264638;
   }
 }
+
+/* Keep native pickers, listboxes and forced-colour indicators intact. */
+@media (forced-colors: none) {
+  #root select:not([multiple]):is(:not([size]), [size="1"]) {
+    appearance: none;
+    padding-inline-end: 42px;
+    background-image: url("./select-chevron.svg");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px 16px;
+    text-overflow: ellipsis;
+  }
+  #root select:dir(rtl) {
+    background-position: left 14px center;
+  }
+}

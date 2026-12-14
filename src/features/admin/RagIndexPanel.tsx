@@ -1,3 +1,4 @@
+import { RetrievalMetrics } from "./RetrievalMetrics";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import { type RagStatus, knowledgeCommand } from "../../services/knowledge";
@@ -41,11 +42,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
       <p>
         Active: {status.control.active_policy} · {status.model} · {status.dimension} dimensions
       </p>
-      <p>
-        Last 24h: {status.retrieval.requests} requests · {status.retrieval.noContext} without
-        context · retrieval p95{" "}
-        {status.retrieval.p95Ms === null ? "unavailable" : `${status.retrieval.p95Ms}ms`}
-      </p>
+      <RetrievalMetrics retrieval={status.retrieval} />
       <p>
         {status.productionQualityGate}. Reviewed cases: {status.reviewedCases}.
       </p>

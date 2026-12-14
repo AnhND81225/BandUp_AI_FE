@@ -666,3 +666,28 @@
 .admin-content .ui-table tbody tr:hover {
   background: var(--color-background);
 }
+
+.admin-content .admin-upload-form > label {
+  flex-basis: auto;
+}
+.rag-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+.ui-admin-workspace .rag-stats > article {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 24px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rag-stats strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}

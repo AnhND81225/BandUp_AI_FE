@@ -67,7 +67,7 @@ async function open(query="") {
 }
 try {
   await mkdir(artifacts,{recursive:true});
-  for(const width of [390,768,1440]) {
+  for(const width of [320,390,768,1024,1440,1680]) {
     await page.setViewportSize({width,height:1000});
     await open("width="+width); await panel.getByText("No documents uploaded yet.").waitFor();
     assert.equal(await panel.getByRole("textbox").count(),0,"No manual metadata form");
@@ -75,13 +75,30 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.screenshot({path:resolve(artifacts,`empty-${width}.png`),fullPage:true});
   }
+  await page.getByText("Advanced content workflows",{exact:true}).click();
+  await page.getByText("95th percentile",{exact:true}).waitFor();
+  await page.getByText("Test retrieval",{exact:true}).click();
+  await page.getByRole("heading",{name:"Synthetic retrieval debugger"}).waitFor();
+  assert.equal(mutations.length,0);
+  await page.getByText("Advanced content workflows",{exact:true}).click();
   await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
   await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
   await checkPresentation(page);
   assert.equal(await panel.getByText("Available to AI",{exact:false}).count(),0);
+  await panel.getByRole("progressbar",{name:"Indexed sections for support.md"}).waitFor();
+  await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
+  await panel.getByRole("button",{name:"Confirm removal",exact:true}).waitFor();
   rows=[{...document,state:"AVAILABLE",jobState:"COMPLETED",indexedChunks:2}];
   await panel.getByText("Available to AI · 2/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.length,1);
+  assert.equal(await panel.getByRole("button",{name:"Confirm removal",exact:true}).count(),0);
+  assert.deepEqual(await panel.locator(".rag-stats strong").allTextContents(),["1","0","0"]);
+  await panel.getByLabel("Document status").selectOption("FAILED");
+  assert.equal(await panel.locator("li").count(),0);
+  await panel.getByLabel("Document status").selectOption("AVAILABLE");
+  assert.equal(await panel.locator("li").count(),1);
+  await panel.getByLabel("Document status").selectOption("ALL");
+  await page.screenshot({path:resolve(artifacts,"available-desktop.png"),fullPage:true});
   await checkPresentation(page);
   await page.setViewportSize({width:390,height:1000});
   await page.screenshot({path:resolve(artifacts,"available-mobile.png"),fullPage:true});
@@ -95,6 +112,7 @@ try {
   failUpload=true; await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
   await panel.getByRole("alert").getByText("Refresh documents before submitting again.",{exact:false}).waitFor();
   assert.equal(mutations.length,3,"Failed writes are not retried automatically");
+  assert.ok(await panel.getByRole("button",{name:"Upload and index",exact:true}).isDisabled());
   failUpload=false;
   rows=[{...document,state:"FAILED",jobState:"FAILED",jobVersion:2,errorCode:"RAG_INGESTION_FAILED"}];
   await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
@@ -102,10 +120,13 @@ try {
   await panel.getByRole("button",{name:"Retry indexing",exact:true}).click();
   await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.at(-1).body.expectedVersion,2);
+  await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
+  await panel.getByRole("button",{name:"Confirm removal",exact:true}).waitFor();
   malformed=true;
   await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
   await panel.getByRole("alert").getByText("Document status could not be verified.",{exact:false}).waitFor();
   assert.equal(await panel.getByText("Available to AI",{exact:false}).count(),0);
+  assert.equal(await panel.getByRole("button",{name:"Confirm removal",exact:true}).count(),0);
   malformed=false;failRead=true;
   await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
   await panel.getByRole("alert").getByText("Synthetic status unavailable",{exact:false}).waitFor();
@@ -114,6 +135,6 @@ try {
   await page.getByText("This account has no content management permission.",{exact:true}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Upload and index",exact:true}).count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  console.log("PASS direct RAG upload UI: file-only form, responsive 390/768/1440, CSRF, polling without premature availability, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
+  console.log("PASS direct RAG upload UI: file-only form, six responsive widths, CSRF, polling without premature availability, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
 } catch(error) {console.error("Synthetic UI:",await page.locator("body").innerText(),errors,unexpected);throw error;}
 finally {await context.unrouteAll({behavior:"ignoreErrors"});await context.close();await browser.close();server.close();}

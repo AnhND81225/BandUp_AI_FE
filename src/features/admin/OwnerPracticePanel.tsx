@@ -18,13 +18,26 @@ interface Row {
 
 export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: () => void }) {
   const [pack, setPack] = useState<PracticeImport | null>(null);
-  const [preview, setPreview] = useState<OwnerDraft | null>(null);
+  const [previews, setPreviews] = useState<OwnerDraft[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [results, setResults] = useState<
+    { id: string; title: string; status: string; detail?: string }[]
+  >([]);
   const [reviewed, setReviewed] = useState(false),
     [permitted, setPermitted] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const readRevision = useRef(0);
   const owned = rows.filter((row) => row.approval_policy === "OWNER_APPROVAL");
+  const drafts = owned.filter((row) => row.state === "DRAFT" && row.item_id);
+  const selectedRows = drafts.filter((row) => selected.includes(row.id));
+
+  function select(ids: string[]) {
+    setSelected(ids);
+    setPreviews([]);
+    setReviewed(false);
+    setPermitted(false);
+  }
 
   async function choose(file?: File) {
     const revision = ++readRevision.current;
@@ -44,17 +57,29 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
     }
   }
 
-  async function inspect(row: Row) {
+  async function inspect(chosen: Row[]) {
+    if (busy || !chosen.length || chosen.length > 20) return;
     setBusy(true);
     setMessage("");
-    setPreview(null);
+    setPreviews([]);
+    setResults([]);
     setReviewed(false);
     setPermitted(false);
     try {
-      if (!row.item_id) throw new Error("Refresh the saved drafts before opening this practice.");
-      setPreview(await readOwnerDraft(row.item_id, row.id));
+      const saved: OwnerDraft[] = [];
+      for (const row of chosen) {
+        if (!row.item_id) throw new Error("Refresh the saved drafts before opening this practice.");
+        const draft = await readOwnerDraft(row.item_id, row.id);
+        if (chosen.length > 1 && draft.state !== "DRAFT")
+          throw new Error(
+            "A selected practice has changed. Refresh and select the remaining drafts.",
+          );
+        saved.push(draft);
+      }
+      setPreviews(saved);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load this practice.");
+      onSaved();
     } finally {
       setBusy(false);
     }
@@ -81,21 +106,49 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
   }
 
   async function publish() {
-    if (!preview || !reviewed || !permitted || busy) return;
+    if (
+      !previews.length ||
+      previews.some((draft) => draft.state !== "DRAFT") ||
+      !reviewed ||
+      !permitted ||
+      busy
+    )
+      return;
     setBusy(true);
     setMessage("");
+    const outcomes: typeof results = [];
     try {
-      await publishOwnerPractice(preview);
-      setPreview(null);
-      setMessage("Owner-confirmed practice published. It is now available in Learning Hub.");
-      onSaved();
-    } catch (error) {
-      setPreview(null);
+      // Send sequentially and stop on uncertainty; each version keeps its existing server checks.
+      for (const draft of previews) {
+        try {
+          await publishOwnerPractice(draft);
+          outcomes.push({ id: draft.id, title: draft.title, status: "Published" });
+        } catch (error) {
+          outcomes.push({
+            id: draft.id,
+            title: draft.title,
+            status: "Not confirmed",
+            detail: error instanceof Error ? error.message : "Inspect saved state before retrying.",
+          });
+          break;
+        }
+      }
+      for (const draft of previews.slice(outcomes.length))
+        outcomes.push({ id: draft.id, title: draft.title, status: "Not attempted" });
+      setResults(outcomes);
+      const confirmed = outcomes.filter((outcome) => outcome.status === "Published").length;
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Publication was not confirmed. Refresh and reopen the saved draft before retrying.",
+        confirmed === previews.length
+          ? previews.length === 1
+            ? "Owner-confirmed practice published. It is now available in Learning Hub."
+            : `${confirmed} practices published. They are now available in Learning Hub.`
+          : `${confirmed} of ${previews.length} publications confirmed. Stopped; inspect saved state before another attempt.`,
       );
+      setPreviews([]);
+      setSelected([]);
+      setReviewed(false);
+      setPermitted(false);
+      onSaved();
     } finally {
       setBusy(false);
     }
@@ -163,37 +216,101 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         </p>
       ) : null}
       {busy ? <p role="status">Checking saved practice…</p> : null}
+      {results.length ? (
+        <ul aria-label="Publication results" className="flex flex-col gap-sm">
+          {results.map((result) => (
+            <li key={result.id}>
+              {result.title} · {result.status}
+              {result.detail ? ` · ${result.detail}` : ""}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {drafts.length ? (
+        <div className="flex flex-wrap items-center gap-md" aria-label="Practice selection">
+          <label className="owner-practice-confirmation">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={drafts.slice(0, 20).every((row) => selected.includes(row.id))}
+              onChange={(event) =>
+                select(event.target.checked ? drafts.slice(0, 20).map((row) => row.id) : [])
+              }
+            />
+            {drafts.length > 20 ? "Select first 20 drafts" : "Select all drafts"}
+          </label>
+          <span>{selectedRows.length} selected · up to 20 per publication</span>
+          <button
+            className="ui-button"
+            disabled={busy || !selectedRows.length}
+            onClick={() => select([])}
+          >
+            Clear selection
+          </button>
+          <button
+            className="ui-button"
+            disabled={busy || !selectedRows.length}
+            onClick={() => void inspect(selectedRows)}
+          >
+            Review selected ({selectedRows.length})
+          </button>
+        </div>
+      ) : null}
       <ul aria-label="Owner practice drafts" className="flex flex-col gap-sm">
         {owned.map((row) => (
           <li
             key={row.id}
             className="flex flex-wrap justify-between items-center gap-md border-t border-border pt-md"
           >
-            <span>
-              {row.title} · {row.state}
-            </span>
-            <button className="ui-button" disabled={busy} onClick={() => void inspect(row)}>
+            <label className="owner-practice-confirmation">
+              <input
+                type="checkbox"
+                aria-label={`Select ${row.title}`}
+                checked={row.state === "DRAFT" && selected.includes(row.id)}
+                disabled={
+                  busy ||
+                  row.state !== "DRAFT" ||
+                  !row.item_id ||
+                  (!selected.includes(row.id) && selectedRows.length >= 20)
+                }
+                onChange={(event) =>
+                  select(
+                    event.target.checked
+                      ? [...selected, row.id]
+                      : selected.filter((id) => id !== row.id),
+                  )
+                }
+              />
+              <span>
+                {row.title} · {row.state}
+              </span>
+            </label>
+            <button className="ui-button" disabled={busy} onClick={() => void inspect([row])}>
               Preview {row.title}
             </button>
           </li>
         ))}
       </ul>
       {owned.length === 0 ? <p>No owner practice drafts saved yet.</p> : null}
-      {preview ? (
+      {previews.length ? (
         <section
           aria-label="Owner practice preview"
           className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
         >
-          <h4 className="font-title">{preview.title}</h4>
-          <p>
-            {preview.type.replaceAll("_", " ")} · {preview.body.minutes} minutes · at least{" "}
-            {preview.body.minWords} words
-          </p>
-          <p className="whitespace-pre-wrap break-words">{preview.body.prompt}</p>
+          {previews.map((draft) => (
+            <article key={draft.id} className="flex flex-col gap-sm">
+              <h4 className="font-title">{draft.title}</h4>
+              <p>
+                {draft.type.replaceAll("_", " ")} · {draft.body.minutes} minutes · at least{" "}
+                {draft.body.minWords} words
+              </p>
+              <p className="whitespace-pre-wrap break-words">{draft.body.prompt}</p>
+            </article>
+          ))}
           <p className="text-body-sm">
             Owner-confirmed practice. Independent review and IELTS grading calibration are separate.
           </p>
-          {preview.state === "DRAFT" ? (
+          {previews.every((draft) => draft.state === "DRAFT") ? (
             <>
               <label className="owner-practice-confirmation">
                 <input
@@ -202,7 +319,9 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                   disabled={busy}
                   onChange={(event) => setReviewed(event.target.checked)}
                 />{" "}
-                I have reviewed this prompt and its task requirements.
+                {previews.length === 1
+                  ? "I have reviewed this prompt and its task requirements."
+                  : "I have reviewed every displayed prompt and its task requirements."}
               </label>
               <label className="owner-practice-confirmation">
                 <input
@@ -211,24 +330,28 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                   disabled={busy}
                   onChange={(event) => setPermitted(event.target.checked)}
                 />{" "}
-                I confirm BandUp may display this content for practice.
+                {previews.length === 1
+                  ? "I confirm BandUp may display this content for practice."
+                  : "I confirm BandUp may display all of these prompts for practice."}
               </label>
               <button
                 className="ui-button self-start"
                 disabled={busy || !reviewed || !permitted}
                 onClick={() => void publish()}
               >
-                Confirm and publish practice
+                {previews.length === 1
+                  ? "Confirm and publish practice"
+                  : `Confirm and publish ${previews.length} practices`}
               </button>
             </>
           ) : (
             <p>
-              {preview.state === "PUBLISHED"
+              {previews[0].state === "PUBLISHED"
                 ? "Available in Learning Hub."
                 : "This practice has been retired."}
             </p>
           )}
-          <button className="ui-button self-start" disabled={busy} onClick={() => setPreview(null)}>
+          <button className="ui-button self-start" disabled={busy} onClick={() => setPreviews([])}>
             Close practice preview
           </button>
         </section>

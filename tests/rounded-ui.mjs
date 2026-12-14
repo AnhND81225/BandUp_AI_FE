@@ -79,6 +79,22 @@ const reference = {
   attribution: "Browser fixture only",
 };
 
+const review = {
+  id: id(91),
+  attemptId: id(52),
+  submittedRevision: 1,
+  revision: 1,
+  jobVersion: 7,
+  status: "REVIEW_NEEDED",
+  errorCode: "AI_EVIDENCE_INVALID",
+  feedback: null,
+  rubricVersion: "writing-v1",
+  scorerVersion: "fixture",
+  createdAt: "2026-12-14T10:00:00Z",
+};
+const queued = { ...review, id: id(92), revision: 2, status: "QUEUED", errorCode: null };
+let retries = 0;
+let reviewActive = false;
 export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
@@ -170,7 +186,17 @@ export function fixture(request, url) {
     attempt = { ...attempt, text: body.text, revision: attempt.revision + 1 };
     return reply(attempt);
   }
+  if (path === "/practice/attempts/" + id(52) && reviewActive)
+    return reply({ id: id(52), state: "SUBMITTED", revision: 1, content: tasks[1] });
   if (path.startsWith("/practice/attempts/")) return reply(attempt);
+  if (path === "/assessments" && reviewActive) return reply(retries ? [queued, review] : [review]);
+  if (path === "/assessments/" + review.id) return reply(review);
+  if (path === "/assessments/" + queued.id) return reply(queued);
+  if (path === "/assessments/" + review.id + "/retry" && method === "POST") {
+    assert.equal(request.postDataJSON().expectedVersion, 7);
+    retries++;
+    return reply({ id: queued.id, jobId: id(93), status: "QUEUED" });
+  }
   if (path === "/practice/speaking/voice-sessions") return reply([voice]);
   if (path.startsWith("/practice/speaking/voice-sessions/")) return reply(voice);
   if (
@@ -372,6 +398,27 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
+  reviewActive = true;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/#assessment?attempt=" + review.attemptId + "&evaluation=" + review.id);
+  await page.getByText(/We couldn’t verify the AI/).waitFor();
+  await page.locator(".ui-status").filter({ hasText: "Needs review" }).waitFor();
+  assert.doesNotMatch(
+    await page.locator("main").innerText(),
+    /review_needed|AI_EVIDENCE_INVALID|quota/i,
+  );
+  assert.equal(retries, 0);
+  await page.screenshot({
+    path: artifacts + "/assessment-review-390.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.getByRole("button", { name: "Request assessment retry" }).click();
+  await page.waitForURL("**/*" + queued.id);
+  await page.locator(".ui-status").filter({ hasText: "Queued" }).waitFor();
+  assert.equal(retries, 1);
+  reviewActive = false;
+  console.log("PASS Evidence review shows safe text and follows the new retry evaluation");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/#today");
   await page.getByRole("button", { name: "Open navigation menu" }).click();

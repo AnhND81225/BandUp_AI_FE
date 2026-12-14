@@ -416,7 +416,7 @@ export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin, reducedMo
                     e.preventDefault();
                     scrollToSection("learning-approach");
                   }}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-3 text-[15px] font-medium text-[#19191d] hover:text-[#6b55cd] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#6b55cd] rounded-full"
+                  className="ui-button inline-flex items-center gap-2 min-h-[44px] px-3 text-[15px] font-medium text-[#19191d] hover:text-[#6b55cd] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#6b55cd] rounded-full"
                 >
                   <span>Explore the approach</span>
                   <svg
@@ -455,7 +455,7 @@ export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin, reducedMo
                           e.preventDefault();
                           scrollToSection(item.targetId);
                         }}
-                        className={`group block py-4 sm:py-5 transition-colors hover:bg-white/40 ${
+                        className={`ui-button group block py-4 sm:py-5 transition-colors hover:bg-white/40 ${
                           isLeftCol ? "sm:pr-6 sm:border-r sm:border-[#19191d]/[0.09]" : "sm:pl-6"
                         } ${
                           isTopRow

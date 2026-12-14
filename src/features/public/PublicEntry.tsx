@@ -44,7 +44,7 @@ export default function PublicEntry({
   return (
     <div className="bandup-public">
       <a
-        className="public-skip"
+        className="ui-button public-skip"
         href="#public-main"
         onClick={(event) => {
           event.preventDefault();

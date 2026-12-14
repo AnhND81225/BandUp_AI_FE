@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -56,7 +57,7 @@ export function ExamCenterView() {
               {row.rubricVersion} · evaluation {row.revision}
             </h3>
             <p>
-              {new Date(row.createdAt).toLocaleString()} · {row.status}
+              {new Date(row.createdAt).toLocaleString()} · <StatusBadge state={row.status} />
             </p>
             <button
               className="ui-button"

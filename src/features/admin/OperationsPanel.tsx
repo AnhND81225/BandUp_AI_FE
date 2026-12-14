@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import {
   incidents,
@@ -115,7 +116,7 @@ export function OperationsPanel({
         >
           <p className="break-all">{row.id}</p>
           <p>
-            {row.state} · version {row.version}
+            <StatusBadge state={row.state} /> · version {row.version}
           </p>
           {"service" in row ? (
             <p>
@@ -123,7 +124,7 @@ export function OperationsPanel({
             </p>
           ) : (
             <p>
-              {row.kind} · {new Date(row.createdAt).toLocaleString()}
+              {displayLabel(row.kind)} · {new Date(row.createdAt).toLocaleString()}
             </p>
           )}
           {operate ? (

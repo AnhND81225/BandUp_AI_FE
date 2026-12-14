@@ -1,3 +1,4 @@
+import { displayLabel } from "../../components/common/StatusBadge";
 import { RecentWriting } from "./RecentWriting";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -114,7 +115,7 @@ export function LearningHubView() {
               className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
             >
               <p className="font-label text-label-sm text-primary">
-                {item.type.replaceAll("_", " ")} · Revision {item.revision}
+                {displayLabel(item.type)} · Revision {item.revision}
               </p>
               <h2 className="font-title text-title-lg">{item.title}</h2>
               {item.approvalPolicy === "OWNER_APPROVAL" ? (

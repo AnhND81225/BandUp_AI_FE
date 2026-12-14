@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import { type RagStatus, knowledgeCommand } from "../../services/knowledge";
 
@@ -70,14 +71,14 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
       <div className="flex flex-wrap gap-md">
         <button
           disabled={busy}
-          className="ui-button underline"
+          className="ui-button"
           onClick={() => command("/rag/policies/hybrid-rrf-v1/activate", status.control.version)}
         >
           Activate evaluated hybrid policy
         </button>
         <button
           disabled={busy}
-          className="ui-button underline"
+          className="ui-button"
           onClick={() => command("/rag/policies/exact-v1/activate", status.control.version)}
         >
           Restore exact baseline
@@ -104,7 +105,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                   <span className="block text-body-sm break-all">{index.id}</span>
                 </td>
                 <td>
-                  {index.state}
+                  <StatusBadge state={index.state} />
                   <span className="block">
                     {index.embeddedCount}/{index.chunkCount} · {index.model}
                   </span>
@@ -114,7 +115,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                     {index.state === "ACTIVE" ? (
                       <button
                         disabled={busy}
-                        className="ui-button underline"
+                        className="ui-button"
                         onClick={() =>
                           command(
                             `/knowledge/documents/${index.documentId}/versions/${index.version_id}/reindex`,
@@ -128,7 +129,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                     {index.state === "READY" ? (
                       <button
                         disabled={busy}
-                        className="ui-button underline"
+                        className="ui-button"
                         onClick={() => command(`/rag/indexes/${index.id}/activate`, index.version)}
                       >
                         Activate with report
@@ -137,14 +138,14 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                     {index.state === "INACTIVE" ? (
                       <button
                         disabled={busy}
-                        className="ui-button underline"
+                        className="ui-button"
                         onClick={() => command(`/rag/indexes/${index.id}/rollback`, index.version)}
                       >
                         Restore allowed revision
                       </button>
                     ) : null}
                     <button
-                      className="ui-button underline"
+                      className="ui-button"
                       onClick={async () => {
                         try {
                           const { api } = await import("../../services/api");

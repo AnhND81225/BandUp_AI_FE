@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import {
   knowledgeCommand,
@@ -97,7 +98,7 @@ function ReviewAction({
           <option value="false">Reject</option>
         </select>
       </label>
-      <button disabled={busy} className="ui-button self-start underline">
+      <button disabled={busy} className="ui-button self-start">
         Submit assigned review
       </button>
       {message ? <p role="alert">{message}</p> : null}
@@ -239,12 +240,14 @@ export function RagEvaluationPanel({
                     "WRONG_TRACK",
                     "BILINGUAL",
                   ].map((value) => (
-                    <option key={value}>{value}</option>
+                    <option key={value} value={value}>
+                      {displayLabel(value)}
+                    </option>
                   ))}
                 </select>
               </label>
             </div>
-            <button disabled={busy} className="ui-button self-start underline">
+            <button disabled={busy} className="ui-button self-start">
               Create pending case
             </button>
           </form>
@@ -254,7 +257,8 @@ export function RagEvaluationPanel({
         {cases.map((item) => (
           <details key={item.id} className="ui-panel border border-border rounded p-md">
             <summary>
-              {item.category} · {item.skill_id} · {item.state} · {item.query_text}
+              {displayLabel(item.category)} · {item.skill_id} · <StatusBadge state={item.state} /> ·{" "}
+              {item.query_text}
             </summary>
             <p className="text-body-sm break-all">
               Case {item.id} · reviewer {item.reviewer_id} · corpus {item.corpus_hash}
@@ -319,10 +323,7 @@ export function RagEvaluationPanel({
               className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
             />
           </label>
-          <button
-            disabled={busy || selected.length === 0}
-            className="ui-button self-start underline"
-          >
+          <button disabled={busy || selected.length === 0} className="ui-button self-start">
             Queue metered evaluation
           </button>
         </form>
@@ -330,7 +331,8 @@ export function RagEvaluationPanel({
       {reports.map((report) => (
         <details key={report.id} className="ui-panel border border-border rounded p-md">
           <summary>
-            Report {report.id} · {report.state} · {report.provider_mode || "Pending"}
+            Report {report.id} · <StatusBadge state={report.state} /> ·{" "}
+            {displayLabel(report.provider_mode || "Pending")}
           </summary>
           <p>{report.error_code}</p>
           <p className="break-all">
@@ -396,7 +398,7 @@ export function RagEvaluationPanel({
                 </label>
               ))}
             </div>
-            <button disabled={busy} className="ui-button self-start underline">
+            <button disabled={busy} className="ui-button self-start">
               Propose policy for independent review
             </button>
           </form>
@@ -405,7 +407,7 @@ export function RagEvaluationPanel({
       {gates.map((gate) => (
         <details key={gate.id} className="ui-panel border border-border rounded p-md">
           <summary>
-            Threshold policy {gate.id} · {gate.state}
+            Threshold policy {gate.id} · <StatusBadge state={gate.state} />
           </summary>
           <p>{gate.approval_ref}</p>
           <pre className="text-body-sm overflow-auto">{JSON.stringify(gate.policy, null, 2)}</pre>

@@ -455,7 +455,7 @@ function PracticeEditor({
             className="ui-control min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
           />
           <p role="status">{status}</p>
-          <a className="underline" href={routeHash(route, { attempt: attempt.id })}>
+          <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
             Direct link to saved work
           </a>
           {problem ? <p role="alert">{problem}</p> : null}

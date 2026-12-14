@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
 import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
@@ -142,7 +143,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             {row.title} · Revision {row.revision}
           </h4>
           <p>
-            {row.state} · Change version {row.version}
+            <StatusBadge state={row.state} /> · Change version {row.version}
           </p>
           <p className="text-body-sm break-all">Reviewer identity: {row.reviewer_id}</p>
           <div className="flex flex-wrap gap-sm">
@@ -223,7 +224,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                     : "Not indexed · unavailable for RAG."}
               </p>
               <a
-                className="text-primary underline"
+                className="ui-button text-primary"
                 href={`${base}/markdown`}
                 target="_blank"
                 rel="noreferrer"
@@ -288,7 +289,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               {ingest.map((job) => (
                 <article key={job.id} className="ui-panel border border-border p-md">
                   <p>
-                    {job.id} · {job.state} · {job.error_code}
+                    {job.id} · <StatusBadge state={job.state} /> · {job.error_code}
                   </p>
                   {["FAILED", "CANCELLED"].includes(job.state) ? (
                     <button
@@ -315,7 +316,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             sources.map((source) => (
               <article key={source.id} className="ui-panel p-lg border border-border rounded">
                 <h4>
-                  {source.title} · {source.rights_status}
+                  {source.title} · <StatusBadge state={source.rights_status} />
                 </h4>
                 <p>
                   {source.author} · {source.permission_ref}
@@ -324,7 +325,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 <p>Attribution: {source.attribution}</p>
                 <p>License: {source.license}</p>
                 <p>Terms: {source.terms}</p>
-                <p>Requested uses: {source.allowed_uses.join(", ")}</p>
+                <p>Requested uses: {source.allowed_uses.map(displayLabel).join(", ")}</p>
                 <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
                 {canPublish && source.rights_status === "VERIFIED" ? (
                   <button

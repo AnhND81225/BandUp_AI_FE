@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import {
@@ -68,7 +69,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
     <section className="border-t border-border pt-lg flex flex-col gap-lg">
       <div className="flex justify-between gap-md">
         <h2 className="font-title text-title-lg">Knowledge & RAG operations</h2>
-        <button className="ui-button underline" disabled={busy} onClick={refresh}>
+        <button className="ui-button" disabled={busy} onClick={refresh}>
           Refresh operation status
         </button>
       </div>
@@ -92,7 +93,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
               jobs.map((job) => (
                 <details key={job.id} className="ui-panel border border-border rounded p-md">
                   <summary>
-                    {job.id} · {job.state}
+                    {job.id} · <StatusBadge state={job.state} />
                   </summary>
                   <p>
                     {job.error_code} · Draft version: {job.version_id || "Not created"}
@@ -104,7 +105,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
                   ) : null}
                   {canAuthor && job.state === "FAILED" ? (
                     <button
-                      className="ui-button underline"
+                      className="ui-button"
                       onClick={async () => {
                         const reason = window.prompt(
                           "Reason for retry (saved provider outcome will be checked first)",

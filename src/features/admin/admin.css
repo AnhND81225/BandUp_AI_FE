@@ -650,3 +650,9 @@
     padding: 18px;
   }
 }
+.admin-brand.ui-button {
+  justify-content: flex-start;
+  background: transparent;
+  border-radius: 999px;
+  text-align: left;
+}

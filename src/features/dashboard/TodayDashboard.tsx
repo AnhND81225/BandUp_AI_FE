@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -124,7 +125,9 @@ export function TodayDashboard() {
                   className="ui-panel bg-background border border-border rounded-md p-md"
                 >
                   <h3>{s.label}</h3>
-                  <p>{s.state.replaceAll("_", " ")}</p>
+                  <p>
+                    <StatusBadge state={s.state} />
+                  </p>
                   <details>
                     <summary>Practice evidence</summary>
                     {s.measurements.map((m) => (
@@ -160,8 +163,7 @@ export function TodayDashboard() {
               >
                 <h3>{m.patternKey.replaceAll("_", " ")}</h3>
                 <p>
-                  {m.state.replaceAll("_", " ").toLowerCase()} · {m.attemptCount} distinct
-                  attempt(s)
+                  <StatusBadge state={m.state} /> · {m.attemptCount} distinct attempt(s)
                   {m.provisionalOccurrences ? " · classification needs review" : ""}
                 </p>
               </div>
@@ -388,7 +390,7 @@ export function TodayDashboard() {
             {data?.projection.asOf
               ? `Evidence as of ${new Date(data.projection.asOf).toLocaleString()}`
               : "No assessed learning evidence yet."}{" "}
-            {data?.projection.status}
+            <StatusBadge state={data?.projection.status} />
           </p>
           <p>
             Completed tasks track activity. Assisted correction and independently assessed mastery

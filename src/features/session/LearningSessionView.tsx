@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AssessmentFeedbackView } from "../assessment/AssessmentFeedbackView";
@@ -113,7 +114,13 @@ export function LearningSessionView() {
         </h1>
         {error ? <p role="alert">{error}</p> : null}
         <p role="status">
-          {task ? `${task.state} · ${task.minutes} min` : "Loading saved lesson…"}
+          {task ? (
+            <>
+              <StatusBadge state={task.state} /> · {task.minutes} min
+            </>
+          ) : (
+            "Loading saved lesson…"
+          )}
         </p>
         {task ? (
           <>

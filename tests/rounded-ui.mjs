@@ -1,3 +1,4 @@
+import { checkPresentation } from "./presentation-checks.mjs";
 import assert from "node:assert/strict";
 
 export const permissions = [
@@ -258,6 +259,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .map((e) => [e.tagName, e.className]),
       }));
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      await checkPresentation(page);
       const clipped = await page.evaluate(() => {
         const frame = document.querySelector("#root").getBoundingClientRect();
         return [...document.querySelectorAll("button, input, select, textarea")]

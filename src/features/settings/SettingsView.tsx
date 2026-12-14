@@ -298,7 +298,7 @@ export function SettingsView() {
               </p>
               <div className="settings-actions mt-5">
                 <a
-                  className="settings-button settings-button-quiet"
+                  className="ui-button settings-button settings-button-quiet"
                   href="/oauth2/authorization/bandup?action=password"
                 >
                   Change password securely <SettingsArrow />

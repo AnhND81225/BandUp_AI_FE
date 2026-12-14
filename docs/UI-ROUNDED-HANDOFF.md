@@ -43,3 +43,28 @@ Production build entry:246.56kB /78.23kB gzip (previous246.46kB /78.20kB). Share
 Source is kept in `Downloads/java/BandUp_AI_FE` and the workspace checkout on `ui-rounded-system`. After review, the owner may run `./scripts/run-local.sh` from sibling BE to rebuild their local frontend, then refresh `http://localhost:3000`. Agent checks do not load existing env secrets.
 
 Backout uses the previous frontend image/source; no data or env rollback. Stop at PR handoff; no auto-merge or next milestone.
+
+
+## Buttons and readable status labels — 14/12/2026
+
+Owner requested button presentation for hyperlinks throughout the FE, plus readable enum labels
+and clearly coloured statuses. Branch `content-status-ui` starts from merged FE36/main17da484.
+All rendered navigation/download anchors use the existing ui-button treatment without underlines.
+Keep native href, download, target/rel, hash scrolling and keyboard behavior; brand/skip links
+retain their established layout/focus behavior. Remove underlining from existing action buttons.
+No click interception, provider call, extra navigation state or dependencies are added.
+
+A shared StatusBadge/displayLabel renders friendly task/status names across learner and Admin
+screens. Draft is blue, pending/review/unconfirmed amber, processing violet, published/completed
+green, failed/revoked red, retired/cancelled/unassessed/unknown neutral grey. Every badge has text
+and measured contrast >=4.5:1; colour is supplemental. Unknown states remain neutral, not a
+fabricated success. Writing Task 1/2 labels replace raw enum spellings. Select option values and
+API payload/state comparisons remain unchanged. Audit, ownership, consent and review gates stay
+server-enforced. Technical identifiers and structured diagnostic/provenance data remain intact.
+
+Verification: formatter/TypeScript and 47 API + 7 Admin + 4 legacy checks pass; envDir:false build.
+Chrome practice/RAG/public/Admin suites pass, including real starter-file download and unchanged
+write/unknown-outcome recovery. All18 routes pass at1680/1280/1024/768/390/320px; the Learning Journey functional suite also
+passes. Shared browser assertions check button-size link targets, no underlines, readable
+status labels, distinct palettes and contrast. No owner-stack/env access, real model calls, data
+mutation or deployment. BE runtime/API/schema remain unchanged; evidence is added to open BE27.

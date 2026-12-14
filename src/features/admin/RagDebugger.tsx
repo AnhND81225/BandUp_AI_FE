@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import { knowledgeCommand, type RagPreview } from "../../services/knowledge";
 
@@ -115,8 +116,8 @@ export function RagDebugger() {
       {result ? (
         <section aria-label="Retrieval result">
           <p>
-            {result.status} · {result.providerMode} · retrieval {result.retrievalMs}ms ·{" "}
-            {result.policy}
+            <StatusBadge state={result.status} /> · {displayLabel(result.providerMode)} · retrieval{" "}
+            {result.retrievalMs}ms · {result.policy}
           </p>
           <p className="break-all">
             Usage call: {result.callId} · {JSON.stringify(result.accounting)}

@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   knowledgeUploads,
@@ -174,25 +175,31 @@ export function KnowledgeUploadPanel() {
             <h4 className="font-title text-title-md break-words">{row.fileName}</h4>
             <p>
               {loading || error ? "Last confirmed state: " : ""}
-              {row.state === "AVAILABLE"
-                ? "Available to AI"
-                : row.state === "PROCESSING"
-                  ? "Indexing"
-                  : row.state === "REMOVED"
-                    ? "Removed from RAG"
-                    : "Indexing failed"}{" "}
+              <StatusBadge
+                state={row.state}
+                label={
+                  row.state === "AVAILABLE"
+                    ? "Available to AI"
+                    : row.state === "PROCESSING"
+                      ? "Indexing"
+                      : row.state === "REMOVED"
+                        ? "Removed from RAG"
+                        : "Indexing failed"
+                }
+              />{" "}
               · {row.indexedChunks}/{row.chunkCount} sections indexed
             </p>
             {row.errorCode ? (
               <p className="break-words">
-                {row.errorCode}. Check AI service availability before requesting a retry.
+                {displayLabel(row.errorCode)}. Check AI service availability before requesting a
+                retry.
               </p>
             ) : null}
             <div className="flex flex-wrap gap-md">
               {row.state === "FAILED" ? (
                 <button
                   type="button"
-                  className="ui-button underline"
+                  className="ui-button"
                   disabled={busy || loading || !!error}
                   onClick={() => void act(row, "retry")}
                 >
@@ -202,7 +209,7 @@ export function KnowledgeUploadPanel() {
               {row.state !== "REMOVED" ? (
                 <button
                   type="button"
-                  className="ui-button underline"
+                  className="ui-button"
                   disabled={busy || loading || !!error}
                   onClick={() => setRemove(row)}
                 >

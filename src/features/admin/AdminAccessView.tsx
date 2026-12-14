@@ -84,7 +84,7 @@ export function AdminAccessView() {
   return (
     <main className="ui-admin-workspace admin-workspace">
       <a
-        className="admin-skip"
+        className="ui-button admin-skip"
         href="#admin-content"
         onClick={(event) => {
           event.preventDefault();
@@ -94,7 +94,7 @@ export function AdminAccessView() {
         Skip to admin content
       </a>
       <aside className="admin-sidebar">
-        <a href="#today" className="admin-brand" aria-label="BandUp learning workspace">
+        <a href="#today" className="ui-button admin-brand" aria-label="BandUp learning workspace">
           <span className="admin-brand-mark" aria-hidden="true">
             b.
           </span>
@@ -118,7 +118,7 @@ export function AdminAccessView() {
           ))}
         </nav>
         <div className="admin-sidebar-footer">
-          <a href="#today">
+          <a className="ui-button" href="#today">
             <ArrowLeft size={17} aria-hidden="true" />
             Return to learning workspace
           </a>

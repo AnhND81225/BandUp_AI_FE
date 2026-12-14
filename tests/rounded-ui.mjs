@@ -163,6 +163,21 @@ const completed = {
     ],
   },
 };
+const patterns = [
+  "task_response",
+  "lexical_resource",
+  "grammatical_range_accuracy",
+  "task_achievement",
+].map((patternKey, index) => ({
+  id: id(320 + index),
+  patternKey,
+  skillId: index === 3 ? "writing.task1" : "writing.task2",
+  state: "DETECTED",
+  attemptCount: 1,
+  independentAttemptCount: 0,
+  provisionalOccurrences: 1,
+  lastSeen: completed.createdAt,
+}));
 let retries = 0;
 let reviewActive = false;
 let completedActive = false;
@@ -183,7 +198,43 @@ export function fixture(request, url) {
       trend: [],
     });
   if (path === "/profile/skills") return reply({ items: [skill], projection });
-  if (path === "/profile/mistakes") return reply({ items: [], projection, trend: [] });
+  if (path === "/profile/mistakes")
+    return reply({
+      items: patterns,
+      projection: { ...projection, asOf: completed.createdAt },
+      trend: [
+        {
+          studyDate: "2026-12-14",
+          submittedAttemptCount: 2,
+          findingAttemptCount: 2,
+          objectiveMeasuredAttemptCount: 0,
+        },
+      ],
+    });
+  const pattern = patterns.find((m) => path === "/profile/mistakes/" + m.id);
+  if (pattern)
+    return reply({
+      ...pattern,
+      transfers: [],
+      evidence: [
+        {
+          submittedAt: completed.createdAt,
+          provisional: true,
+          findingId: id(350),
+          evaluationId: completed.id,
+          attemptId: completed.attemptId,
+          finding:
+            pattern === patterns[3]
+              ? null
+              : pattern === patterns[0]
+                ? {
+                    quote: "I agree that gardens can bring people together.",
+                    explanation: "Explain how shared gardens help neighbours build trust.",
+                  }
+                : completed.feedback.findings[pattern === patterns[1] ? 1 : 0],
+        },
+      ],
+    });
   if (path.startsWith("/profile/plans/today"))
     return reply(plan(Number(url.searchParams.get("minutes"))));
   if (path === "/profile/plans" && method === "POST") {
@@ -410,6 +461,23 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .map((e) => [e.tagName, e.className]),
       }));
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      if (route === "mistake-dna") {
+        const panel = page.locator("#mistake-evidence");
+        const skillFilter = page.getByRole("combobox", { name: "Skill", exact: true });
+        await panel.getByText("I agree that gardens can bring people together.").waitFor();
+        await page.getByRole("button", { name: /Lexical resource/ }).click();
+        await panel.getByText("Some projects cost a lot.").waitFor();
+        await skillFilter.selectOption("writing.task1");
+        await panel.getByText(/could not be verified/).waitFor();
+        assert.equal(await panel.locator("mark").count(), 0);
+        await skillFilter.selectOption("all");
+        await panel.getByText("I agree that gardens can bring people together.").waitFor();
+        assert.doesNotMatch(
+          await page.locator("body").innerText(),
+          /writing\.task2|attempt\(s\)|unclassified/,
+        );
+        await page.evaluate(() => scrollTo(0, 0));
+      }
       if (route === "assessment") {
         await page.locator(".review-essay").waitFor();
         assert.equal(await page.locator(".review-essay p").textContent(), essay);

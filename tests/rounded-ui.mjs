@@ -167,6 +167,7 @@ let retries = 0;
 let reviewActive = false;
 let completedActive = false;
 let stepReads = 0;
+const submittedCorrections = [];
 export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
@@ -271,7 +272,27 @@ export function fixture(request, url) {
     });
   if (path === "/practice/sessions/" + id(96) + "/steps") {
     stepReads++;
-    return reply([]);
+    return reply(submittedCorrections);
+  }
+  if (
+    path === "/practice/sessions/" + id(96) + "/steps/" + id(101) + "/check" &&
+    method === "POST"
+  ) {
+    const body = request.postDataJSON();
+    assert.equal(body.assessmentId, completed.id);
+    assert.equal(body.findingId, id(101));
+    assert.ok(request.headers()["idempotency-key"]);
+    const queued = { id: id(201), state: "QUEUED" };
+    submittedCorrections.unshift({ ...body, ...queued });
+    return { status: 202, body: queued };
+  }
+  if (path === "/practice/step-checks/" + id(201)) {
+    return reply({
+      id: id(201),
+      state: "COMPLETED",
+      revision: submittedCorrections[0].revision,
+      job: { result: { passed: true, reply: "Test result." } },
+    });
   }
   if (path === "/assessments/" + completed.id) return reply(completed);
   if (path === "/assessments" && completedActive) return reply([completed]);
@@ -530,6 +551,31 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
+  completedActive = true;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    origin + "/#assessment?attempt=" + completed.attemptId + "&evaluation=" + completed.id,
+  );
+  const input = page.getByRole("textbox", { name: "Your correction" });
+  const accepted = page.getByText(/Correction accepted for this finding/);
+  const changed = page.getByText(/Draft changed/);
+  await input.fill("Many neighbourhoods have");
+  await page.getByRole("button", { name: "Check my correction" }).click();
+  await page.getByRole("button", { name: "Check correction status" }).click();
+  await accepted.waitFor();
+  await input.fill("Many neighbourhoods is");
+  await changed.waitFor();
+  assert.equal(await accepted.count(), 0);
+  await page.reload();
+  await changed.waitFor();
+  assert.equal(await input.inputValue(), "Many neighbourhoods is");
+  assert.equal(await accepted.count(), 0);
+  await input.fill("Many neighbourhoods have");
+  await accepted.waitFor();
+  assert.equal(submittedCorrections.length, 1);
+  console.log(
+    "PASS Correction result follows only the exact submitted text across edits and reload",
+  );
   completedActive = false;
   reviewActive = true;
   await page.setViewportSize({ width: 390, height: 844 });

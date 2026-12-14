@@ -182,6 +182,18 @@ try {
       }),
       `Overview must precede the hero and learning path at ${width}px`,
     );
+    const progress = page.locator(".journey-orbit");
+    await progress.waitFor();
+    assert.ok(
+      await progress.evaluate((el) => {
+        const ring = el.querySelector("circle").getBoundingClientRect();
+        if (!ring.width) return getComputedStyle(el).display === "flex";
+        const count = el.querySelector("strong").getBoundingClientRect();
+        const caption = el.querySelector("span").getBoundingClientRect();
+        return caption.top > ring.bottom && count.left > ring.left && count.right < ring.right;
+      }),
+      `Progress label must clear the ring at ${width}px`,
+    );
     assert.equal(await page.locator(".journey-step").count(), 4);
     assert.match(await page.locator(".journey-step.is-next").innerText(), /Practice step 3/);
     await page.getByRole("heading", { name: "Your milestones" }).waitFor();
@@ -232,9 +244,12 @@ try {
   assert.equal(await page.locator(".journey-step").count(), 0);
   await page.getByRole("heading", { name: "No milestones yet" }).waitFor();
   assert.equal(await page.locator(".journey-milestones li").count(), 0);
+  assert.equal(await page.locator(".journey-orbit").count(), 0);
+  await page.locator(".journey-hero").screenshot({ path: resolve(artifacts, "empty.png") });
   mode = "loading";
   await home();
   await page.getByText("Finding your saved plan…").waitFor();
+  assert.equal(await page.locator(".journey-orbit").count(), 0);
   assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
     "7.0",
     "—",

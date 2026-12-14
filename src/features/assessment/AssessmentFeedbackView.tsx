@@ -507,6 +507,24 @@ function WritingReview({
     </>
   );
 }
+
+type CorrectionCheck = { id: string; state: string; revision: string; job?: AiJob };
+
+async function readCorrection(
+  expected: Pick<CorrectionCheck, "id" | "revision">,
+  signal?: AbortSignal,
+) {
+  const result = await api<CorrectionCheck>(`/practice/step-checks/${expected.id}`, { signal });
+  // Older servers only expose the submitted text through session history.
+  if (
+    result.id !== expected.id ||
+    (result.revision !== undefined && result.revision !== expected.revision)
+  ) {
+    throw new Error("This result does not match the submitted correction.");
+  }
+  return { ...result, revision: expected.revision };
+}
+
 function FindingCard({
   saved,
   finding,
@@ -521,17 +539,16 @@ function FindingCard({
   const subject = useSessionSubject();
 
   const [error, setError] = useState("");
-  const [check, setCheck] = useState<{ id: string; state: string; job?: AiJob } | null>(null);
+  const [lastCheck, setCheck] = useState<CorrectionCheck | null>(null);
   const [busy, setBusy] = useState(false);
   const buffer = `bandup_correction_buffer:${encodeURIComponent(subject)}:${assessment.id}:${finding.id}`;
   const [draft, setRevision] = useState(() => localRecovery.getItem(buffer));
   const revision = draft ?? saved?.revision ?? "";
+  const check = lastCheck?.revision === revision ? lastCheck : null;
   useEffect(() => {
     if (!saved) return;
     const abort = new AbortController();
-    api<{ id: string; state: string; job: AiJob }>(`/practice/step-checks/${saved.id}`, {
-      signal: abort.signal,
-    })
+    readCorrection(saved, abort.signal)
       .then((result) => {
         if (!abort.signal.aborted) setCheck((previous) => previous ?? result);
       })
@@ -539,7 +556,7 @@ function FindingCard({
         if (!abort.signal.aborted) setError(reason.message);
       });
     return () => abort.abort();
-  }, [saved?.id]);
+  }, [saved]);
   async function submit() {
     setBusy(true);
     setError("");
@@ -554,13 +571,15 @@ function FindingCard({
         `bandup_revision:${encodeURIComponent(subject)}:${assessment.id}:${finding.id}`,
         JSON.stringify(body),
       );
-      setCheck(
-        await api(`/practice/sessions/${attempt.sessionId}/steps/${finding.id}/check`, {
+      const queued = await api<{ id: string; state: string }>(
+        `/practice/sessions/${attempt.sessionId}/steps/${finding.id}/check`,
+        {
           method: "POST",
           headers: { "Idempotency-Key": key },
           body: JSON.stringify(body),
-        }),
+        },
       );
+      setCheck({ id: queued.id, state: queued.state, revision: body.revision });
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Check saved correction status before retrying.",
@@ -572,7 +591,9 @@ function FindingCard({
   async function refresh() {
     if (!check) return;
     try {
-      setCheck(await api(`/practice/step-checks/${check.id}`));
+      setError("");
+      const result = await readCorrection(check);
+      setCheck((current) => (current?.id === result.id ? result : current));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to read correction status.");
     }
@@ -611,6 +632,9 @@ function FindingCard({
         Check my correction
       </ActionPillButton>
       <small>Assisted corrections don’t count toward mastery.</small>
+      {lastCheck && !check && (
+        <p role="status">Draft changed. Check this version to see its result.</p>
+      )}
       {check ? (
         <>
           <p role="status">

@@ -71,13 +71,7 @@ export function LearningHubView() {
       coachPlaceholder="Ask about a task"
     >
       <section className="flex flex-col gap-lg">
-        <header>
-          <h1 className="font-headline text-headline-lg">Learning Hub</h1>
-          <p className="ui-muted mt-xs">
-            {profile.examTrack} writing practice · Feedback is available without an estimated IELTS
-            band.
-          </p>
-        </header>
+        <h1 className="font-headline text-headline-lg">Learning Hub</h1>
         <RecentWriting />
         <div className="ui-section-head mt-sm">
           <h2>Practice library</h2>

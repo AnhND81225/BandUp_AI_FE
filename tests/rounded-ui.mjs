@@ -42,6 +42,7 @@ const tasks = [1, 2].map((n) => ({
 }));
 let attempt;
 let dashboardFailure = false;
+let progressFixture = false;
 const plan = (minutes) => ({
   duration: minutes,
   version: 1,
@@ -189,6 +190,63 @@ export function fixture(request, url) {
   const reply = (body) => ({ body });
   if (path === "/profile/dashboard" && dashboardFailure)
     return { body: { detail: "Synthetic dashboard unavailable" }, status: 503 };
+  if (path === "/profile/dashboard" && progressFixture) {
+    const measurement = {
+      comparisonKey: "ACADEMIC|MEDIUM|exact-choice-v1",
+      state: "MASTERED",
+      accuracy: 0.8,
+      evidenceCount: 3,
+      correctOpportunities: 4,
+      totalOpportunities: 5,
+      reasonCode: "INDEPENDENT_GATE_MET",
+      lastAssessedAt: completed.createdAt,
+    };
+    const updated = { ...projection, asOf: completed.createdAt };
+    return reply({
+      skills: {
+        items: [
+          { ...skill, state: "MASTERED", measurements: [measurement] },
+          {
+            ...skill,
+            id: "grammar.articles",
+            label: "Articles",
+            objective: "Choose the right article.",
+            state: "MULTIPLE_CONTEXTS",
+            measurements: [
+              { ...measurement, state: "REVIEW_DUE", reasonCode: "EVIDENCE_REVIEW_DUE" },
+              {
+                ...measurement,
+                comparisonKey: "GENERAL|EASY|exact-choice-v1",
+                accuracy: null,
+                state: "UNASSESSED",
+                reasonCode: "NO_VERIFIED_INDEPENDENT_EVIDENCE",
+                evidenceCount: 0,
+                totalOpportunities: 0,
+                correctOpportunities: 0,
+                lastAssessedAt: null,
+              },
+            ],
+          },
+          {
+            ...skill,
+            id: "grammar.tense",
+            label: "Verb tense",
+            objective: "Choose a consistent tense.",
+          },
+        ],
+        projection: updated,
+      },
+      mistakes: patterns,
+      projection: updated,
+      completedTaskCount: 12,
+      trend: [4, 2, 5, 1, 3, 2, 1].map((n, i) => ({
+        studyDate: "2026-12-" + String(14 - i).padStart(2, "0"),
+        submittedAttemptCount: n,
+        findingAttemptCount: 1,
+        objectiveMeasuredAttemptCount: 1,
+      })),
+    });
+  }
   if (path === "/profile/dashboard")
     return reply({
       skills: { items: [skill], projection },
@@ -413,7 +471,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     ["reading-studio", "Reading Studio"],
     ["listening-studio", "Listening Studio"],
     ["mistake-dna", "Mistake DNA"],
-    ["my-progress", "Skill Tree"],
+    ["my-progress", "My Progress"],
     ["knowledge-hub", "Knowledge Hub"],
     ["exam-center", "Exam Center"],
     ["learning-session", "Learning Session"],
@@ -425,6 +483,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1050 });
     for (const [route] of screens) {
+      progressFixture = route === "my-progress";
       stepReads = 0;
       completedActive = route === "assessment";
       const query =
@@ -448,6 +507,19 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .evaluate((el) => getComputedStyle(el).fontFamily.includes("Plus Jakarta Sans")),
         `Body font on ${route}`,
       );
+      if (route === "my-progress") {
+        await page.getByText("Assessment activity", { exact: true }).waitFor();
+        assert.deepEqual(
+          await page.locator('[aria-label="Progress summary"] strong').allTextContents(),
+          ["12", "1", "1"],
+        );
+        assert.equal(await page.getByRole("meter").count(), 2);
+        assert.equal(await page.locator("ol time").first().getAttribute("datetime"), "2026-12-08");
+        assert.doesNotMatch(
+          await page.locator("body").innerText(),
+          /exact-choice-v1|EVIDENCE_REVIEW_DUE|writing\.task2/,
+        );
+      }
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
       if (route === "speaking-studio")
         await page.getByRole("button", { name: "Record a turn", exact: true }).waitFor();
@@ -619,6 +691,20 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
+  progressFixture = false;
+  dashboardFailure = true;
+  await page.goto(origin + "/#my-progress");
+  await page.getByRole("alert").filter({ hasText: "Synthetic dashboard unavailable" }).waitFor();
+  assert.equal(await page.locator('[aria-label="Progress summary"]').count(), 0);
+  dashboardFailure = false;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.getByText("Your first assessed task will appear here.").waitFor();
+  await page.getByRole("button", { name: /Open Mistake DNA/ }).click();
+  await page.locator("#mistake-evidence mark").waitFor();
+  await page.goto(origin + "/#my-progress");
+  await page.getByRole("button", { name: "Take a diagnostic" }).click();
+  await page.getByRole("heading", { name: "Diagnostic & Transfer" }).waitFor();
+  console.log("PASS My Progress failed load, retry, empty activity and Mistake DNA navigation");
   completedActive = true;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(

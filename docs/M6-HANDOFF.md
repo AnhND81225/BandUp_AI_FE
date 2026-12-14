@@ -9,3 +9,11 @@ Today supports server plans for5/15/30/60 minutes with actual tasks/reason codes
 Job/evidence/model/lesson errors are surfaced; no fake success fallback. API429 exposes a validated Retry-After interval without automatically replaying mutations. Owner-specific local selection keys do not grant access; backend remains authoritative. Refresh/reload does not silently discard visible unsaved answer edits.
 
 Validation: lint/build/API/Admin/legacy tests, paired backend real Chrome/Keycloak/Compose synthetic-provider checks, source scan and npm production audit; exact results/PR CI in final handoff. Canonical rules, API/event contracts, migrations and release gates live in the BE docs/engineering/M6-HANDOFF.md. Production corpus and grading review plus final API-key integration remain pending. No paid provider key is read or embedded in FE.
+
+## My Progress follow-up · 2026-12-14
+
+My Progress uses the existing owned dashboard response. The summary counts completed plan tasks and skills whose overall state is MASTERED. A skill counts once for review if any of its measurements is REVIEW_DUE. The activity chart shows up to seven recorded study dates in chronological order. Gaps do not create zero scores. The first three returned patterns link through to Mistake DNA via the shared action.
+
+Skill Tree keeps each track and difficulty separate. Only non-null accuracy gets a meter. Past achievements do not determine current status. A failed first load offers retry without invented counts, while a failed refresh identifies previously loaded results. Account changes reset the view.
+
+Run the rounded browser suite with synthetic fixtures for mixed contexts, missing scores, failed load, retry, empty activity and navigation to Mistake DNA and Diagnostic.

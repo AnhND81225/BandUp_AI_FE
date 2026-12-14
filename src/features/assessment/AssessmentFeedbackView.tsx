@@ -17,6 +17,13 @@ import {
 import { getAttempt, type Attempt } from "../../services/practice";
 import { commandKey, lastAttemptKey, type AiJob } from "../../services/ai";
 
+function assessmentIssue(code: string | null) {
+  if (code === "AI_EVIDENCE_INVALID")
+    return "We couldn’t verify the AI’s feedback against your submission, so we’ve withheld it.";
+  if (code?.includes("QUOTA")) return "There isn’t enough AI quota to complete this assessment.";
+  return "We couldn’t complete this assessment.";
+}
+
 export function AssessmentFeedbackView() {
   const subject = useSessionSubject();
   const { navigate, locationKey } = useAppStore();
@@ -26,6 +33,7 @@ export function AssessmentFeedbackView() {
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("Loading saved assessment…");
+  const [retrying, setRetrying] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState(() =>
     linked.attemptId
@@ -50,6 +58,7 @@ export function AssessmentFeedbackView() {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let count = 0;
+    setMessage("Loading saved assessment…");
     setValue(null);
     setAttempt(null);
     setError("");
@@ -80,11 +89,7 @@ export function AssessmentFeedbackView() {
             "This assessment refers to another attempt or submitted revision. Keep the server submission unchanged.",
           );
         setValue(result);
-        setMessage(
-          result.status === "COMPLETED"
-            ? "Feedback saved"
-            : `Assessment ${result.status.toLowerCase()}`,
-        );
+        setMessage(result.status === "COMPLETED" ? "Feedback saved" : "");
         if (["QUEUED", "RUNNING"].includes(result.status) && count < 25)
           timer = setTimeout(load, Math.min(8000, 1000 * 2 ** Math.min(count++, 3)));
       } catch (reason) {
@@ -106,11 +111,22 @@ export function AssessmentFeedbackView() {
       clearTimeout(timer);
     };
   }, [selected, refresh, subject, locationKey]);
+  const needsAttention = value && ["FAILED", "REVIEW_NEEDED", "CANCELLED"].includes(value.status);
+  const newer =
+    value &&
+    rows.find(
+      (row) =>
+        row.attemptId === value.attemptId &&
+        row.scorerVersion === value.scorerVersion &&
+        row.rubricVersion === value.rubricVersion &&
+        row.revision > value.revision,
+    );
   async function retry() {
-    if (!value) return;
+    if (!value || retrying || !needsAttention || newer || value.revision >= 3) return;
+    setRetrying(true);
     try {
       setError("");
-      await retryAssessment(
+      const next = await retryAssessment(
         value,
         commandKey(
           `bandup_assessment_retry:${encodeURIComponent(subject)}:${value.id}`,
@@ -118,11 +134,14 @@ export function AssessmentFeedbackView() {
         ),
         "Learner requested retry after reviewing the saved failure",
       );
+      if (window.location.hash !== locationKey) return;
+      navigate("assessment", { attempt: value.attemptId, evaluation: next.id });
       setRefresh((n) => n + 1);
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Check current assessment before retrying.",
-      );
+    } catch {
+      if (window.location.hash === locationKey)
+        setError("We couldn’t confirm the retry. Refresh saved status before trying again.");
+    } finally {
+      setRetrying(false);
     }
   }
   const feedback =
@@ -166,13 +185,19 @@ export function AssessmentFeedbackView() {
             <option value="">Choose submitted work</option>
             {rows.map((row) => (
               <option key={row.id} value={`${row.attemptId}:${row.id}`}>
-                {new Date(row.createdAt).toLocaleString()} · <StatusBadge state={row.status} /> ·
-                revision {row.revision}
+                {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)} · revision{" "}
+                {row.revision}
               </option>
             ))}
           </select>
         </label>
-        <p role="status">{message}</p>
+        {message ? (
+          <p role="status">{message}</p>
+        ) : value && !needsAttention ? (
+          <p role="status">
+            <StatusBadge state={value.status} />
+          </p>
+        ) : null}
         {value?.rubricVersion === "exact-choice-v1" ? (
           <p>
             Objective results are available in Diagnostic &amp; Transfer.{" "}
@@ -183,8 +208,8 @@ export function AssessmentFeedbackView() {
         ) : null}
         {value?.status === "COMPLETED" ? (
           <p role="status">
-            Learning profile: {value.projectionStatus || "PENDING"}. Assisted correction does not
-            establish mastery.
+            Learning profile: {displayLabel(value.projectionStatus || "PENDING")}. Assisted
+            correction does not establish mastery.
           </p>
         ) : null}
         {error ? <p role="alert">{error}</p> : null}
@@ -196,16 +221,32 @@ export function AssessmentFeedbackView() {
             is temporarily withheld; your submission remains intact.
           </p>
         ) : null}
-        {value?.errorCode ? (
-          <section className="ui-surface bg-surface border border-border rounded-lg p-lg">
-            <h2>Assessment needs attention</h2>
-            <p>
-              {value.errorCode}. Your submitted work remains saved. Check quota, reviewed content or
-              service availability before retrying.
-            </p>
-            <button className="ui-button" onClick={retry}>
-              Request assessment retry
-            </button>
+        {value && needsAttention ? (
+          <section
+            className="ui-surface p-lg flex flex-col gap-md"
+            aria-labelledby="assessment-issue"
+          >
+            <div className="ui-actions" role="status">
+              <h2 id="assessment-issue">Assessment</h2>
+              <StatusBadge state={value.status} />
+            </div>
+            <p>{assessmentIssue(value.errorCode)} Your submitted work is saved.</p>
+            {newer ? (
+              <button
+                className="ui-button"
+                onClick={() =>
+                  navigate("assessment", { attempt: value.attemptId, evaluation: newer.id })
+                }
+              >
+                Open newer assessment
+              </button>
+            ) : value.revision >= 3 ? (
+              <p>This submission has reached the assessment retry limit.</p>
+            ) : (
+              <button className="ui-button" disabled={retrying} onClick={retry}>
+                {retrying ? "Requesting retry…" : "Request assessment retry"}
+              </button>
+            )}
           </section>
         ) : null}
         {feedback && attempt && value ? (
@@ -423,7 +464,7 @@ function FindingCard({
             </p>
           ) : null}
           {check.job?.errorCode ? (
-            <p role="alert">{check.job.errorCode}. Your correction remains saved.</p>
+            <p role="alert">We couldn’t verify this correction. Your changes are saved.</p>
           ) : null}
         </>
       ) : null}

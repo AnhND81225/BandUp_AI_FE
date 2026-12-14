@@ -1,3 +1,4 @@
+import { attempts, patternLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
@@ -158,9 +159,9 @@ export function TodayDashboard() {
                 key={m.id}
                 className="ui-panel bg-background border border-border rounded-md p-md"
               >
-                <h3>{m.patternKey.replaceAll("_", " ")}</h3>
+                <h3>{patternLabel(m.patternKey)}</h3>
                 <p>
-                  <StatusBadge state={m.state} /> · {m.attemptCount} distinct attempt(s)
+                  <StatusBadge state={m.state} /> · {attempts(m.attemptCount)}
                   {m.provisionalOccurrences ? " · classification needs review" : ""}
                 </p>
               </div>

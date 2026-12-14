@@ -43,6 +43,7 @@ const tones: Record<string, string> = {
   IN_REVIEW: "warning",
   PENDING_REVIEW: "warning",
   REVIEW_NEEDED: "warning",
+  REVIEW_DUE: "warning",
   NOT_CONFIRMED: "warning",
   OPEN: "warning",
   ACKNOWLEDGED: "warning",

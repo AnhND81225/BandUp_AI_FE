@@ -14,3 +14,11 @@ Knowledge Hub search is an authorized library lookup, not a paid query embedding
 Verification: API adapter tests cover exact IDs/encoded filters, revoked errors, CSRF and one idempotency key without retries, file validation before network and byte payload handling. Native Chrome/BFF acceptance covers live search/cited detail/no-context, mobile width, author file upload into visible DRAFT and absence of publisher controls, alongside M1–M6 regression. Full final receipts and paired exact-head CI are attached to the owner handoff; no production corpus/quality claim follows from deterministic tests.
 
 Commands: npm run format:check; npm run lint; npm run build; npm run test:api; npm run test:admin; npm run test:legacy; npm audit --omit=dev. Backend `python3 scripts/local-check.py --frontend` performs full isolated UI/Keycloak/PG/vector/Kafka checks with fake provider only. No secret env is opened or edited. Existing real deployment/SMTP/provider setup remains outside this milestone.
+
+## Admin RAG follow-up · 2026-12-15
+
+Admin → Content → Documents for AI shows available, processing and failed counts over the latest 100 saved uploads. Removed records remain accessible through the status filter. The section progress bar uses persisted counts. Availability still requires the server’s completed state and a fully indexed document.
+
+A failed or uncertain write stops status polling and requires a manual refresh before another mutation. Refresh, filtering or a changed source version invalidates the open removal confirmation. No automatic retry or model calls are triggered by expanding the advanced controls. Overview and index operations use the same 24-hour retrieval statistics. Missing latency displays as unavailable.
+
+Verification uses tests/rag-upload-ui.mjs against synthetic data at six widths, the Admin presentation and full route suites, and the backend RAG, parser, assessment and AI integration suites. It does not measure live retrieval relevance or certify production quality.

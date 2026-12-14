@@ -67,7 +67,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
   }, [attempt, canPublish]);
   return (
     <section className="border-t border-border pt-lg flex flex-col gap-lg">
-      <div className="flex justify-between gap-md">
+      <div className="ui-section-head">
         <h2 className="font-title text-title-lg">Knowledge & RAG operations</h2>
         <button className="ui-button" disabled={busy} onClick={refresh}>
           Refresh operation status
@@ -82,11 +82,16 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
           {status ? (
             <>
               <RagIndexPanel status={status} onSaved={refresh} />
-              <RagDebugger />
+              <details className="ui-panel p-md">
+                <summary className="cursor-pointer font-semibold">Test retrieval</summary>
+                <RagDebugger />
+              </details>
             </>
           ) : null}
-          <section>
-            <h3 className="font-title text-title-lg">Generated draft jobs</h3>
+          <details className="ui-panel p-md">
+            <summary className="cursor-pointer font-semibold">
+              Generated draft jobs ({jobs.length})
+            </summary>
             {jobs.length === 0 ? (
               <p>No generation jobs visible to your identity.</p>
             ) : (
@@ -130,16 +135,19 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
                 </details>
               ))
             )}
-          </section>
-          <RagEvaluationPanel
-            cases={cases}
-            reports={reports}
-            gates={gates}
-            canAuthor={canAuthor}
-            canReview={canReview}
-            canPublish={canPublish}
-            onSaved={refresh}
-          />
+          </details>
+          <details className="ui-panel p-md">
+            <summary className="cursor-pointer font-semibold">Evaluation and release gates</summary>
+            <RagEvaluationPanel
+              cases={cases}
+              reports={reports}
+              gates={gates}
+              canAuthor={canAuthor}
+              canReview={canReview}
+              canPublish={canPublish}
+              onSaved={refresh}
+            />
+          </details>
         </>
       )}
     </section>

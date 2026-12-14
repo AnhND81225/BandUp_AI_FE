@@ -1,3 +1,4 @@
+import { RetrievalMetrics } from "./RetrievalMetrics";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -80,7 +81,7 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
   }
   return (
     <section className="border-t border-border pt-lg flex flex-col gap-md">
-      <div className="flex justify-between">
+      <div className="ui-section-head">
         <h3 className="font-title text-title-lg">RAG quality metrics</h3>
         <button disabled={busy} className="ui-button" onClick={() => setAttempt((n) => n + 1)}>
           Refresh RAG metrics
@@ -92,12 +93,7 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
         <p role="alert">{error}</p>
       ) : metrics ? (
         <>
-          <p>
-            Last 24h: {metrics.retrieval.requests} retrievals · {metrics.retrieval.noContext}{" "}
-            without context · retrieval p95{" "}
-            {metrics.retrieval.p95Ms === null ? "unavailable" : `${metrics.retrieval.p95Ms}ms`}{" "}
-            (embedding excluded).
-          </p>
+          <RetrievalMetrics retrieval={metrics.retrieval} />
           <p>
             Provider usage and estimated cost appear in the AI ledger. Simulated reports do not
             certify production quality.

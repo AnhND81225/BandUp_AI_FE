@@ -23,7 +23,7 @@ const uuid = n => `00000000-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const starter = JSON.parse(await readFile(new URL("../public/practice/writing-starter-v1.json", import.meta.url), "utf8"));
 const pack = { ...starter, prompts: [starter.prompts[0], starter.prompts[8]] };
 const errors = [], unexpected = [], writes = [];
-let rows = [], owner = true, failPublish = false;
+let rows = [], owner = true, failPublish = false, unknownVersion = null, changedOnRead = null, expectedTaskCount = 2;
 await context.route("**/*", async route => {
   const url = new URL(route.request().url()), path = url.pathname;
   if (url.origin !== origin) return route.abort();
@@ -37,7 +37,7 @@ await context.route("**/*", async route => {
     assert.equal(route.request().headers()["x-xsrf-token"], "fixture-csrf");
     assert.match(route.request().headers()["idempotency-key"], /^[a-f0-9-]{36}$/);
     const input = route.request().postDataJSON(); writes.push({ path, input });
-    assert.equal(input.tasks.length, 2);
+    assert.equal(input.tasks.length, expectedTaskCount);
     assert.ok(!JSON.stringify(input).includes("reviewerId"));
     assert.ok(!JSON.stringify(input).includes("APPROVED"));
     rows = input.tasks.map((task, i) => ({ ...task, id: uuid(i + 1), item_id: uuid(i + 11), state: "DRAFT", version: 0, approval_policy: "OWNER_APPROVAL", body: { prompt: task.prompt, minutes: task.minutes, minWords: task.minWords } }));
@@ -51,10 +51,15 @@ await context.route("**/*", async route => {
     assert.equal(input.contentReviewed, true); assert.equal(input.permittedDisplay, true); assert.equal(input.expectedVersion, 0);
     if (failPublish) return json({ detail: "Synthetic publication outcome unavailable. Inspect saved state." }, 503);
     const row = rows.find(row => row.id === publication[2]); row.state = "PUBLISHED"; row.version++;
+    if (row.id === unknownVersion) return json({ detail: "Synthetic response lost after commit. Inspect saved state." }, 503);
     return json({ id: row.item_id, versionId: row.id, state: row.state, version: row.version, approvalPolicy: "OWNER_APPROVAL" });
   }
   const detail = path.match(/^\/api\/v1\/admin\/content\/items\/([^/]+)\/versions\/([^/]+)$/);
-  if (detail) return json(rows.find(row => row.id === detail[2]));
+  if (detail) {
+    const row = rows.find(row => row.id === detail[2]);
+    if (row.id === changedOnRead) { row.state = "PUBLISHED"; row.version++; changedOnRead = null; }
+    return json(row);
+  }
   if (path === "/api/v1/admin/content/rag") return json({ control: { active_policy: "exact-v1", version: 0 }, model: "fixture", dimension: 1536, indexes: [], retrieval: { requests: 0, noContext: 0, p95Ms: null }, reviewedCases: 0, productionQualityGate: "Synthetic fixture only", recentTraces: [] });
   if (path.startsWith("/api/v1/admin/content/")) return json([]);
   if (path.startsWith("/api/")) { unexpected.push(path); return route.abort(); }
@@ -112,6 +117,101 @@ try {
   await preview.getByText(pack.prompts[1].draft.prompt, { exact: true }).waitFor();
   assert.ok(await publish.isDisabled(), "Confirmation is reset on every saved preview");
   await page.screenshot({ path: resolve(artifacts, "saved-owner-practice.png"), fullPage: true });
+  async function loadPack(value) {
+    rows = []; failPublish = false; unknownVersion = null;
+    expectedTaskCount = value.prompts.length;
+    await page.reload();
+    await page.getByRole("button", { name: "Content", exact: true }).click();
+    await panel.getByText("No owner practice drafts saved yet.", { exact: true }).waitFor();
+    await panel.getByLabel("Writing practice pack", { exact: true }).setInputFiles({ name: "bulk.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)) });
+    await panel.getByRole("button", { name: "Import practice drafts", exact: true }).click();
+    await panel.getByText("Practice drafts saved.", { exact: false }).waitFor();
+  }
+  async function reviewSelection(count) {
+    await panel.getByRole("button", { name: `Review selected (${count})`, exact: true }).click();
+    await preview.getByRole("heading", { level: 4 }).first().waitFor();
+    assert.equal(await preview.getByRole("heading", { level: 4 }).count(), count);
+    const action = preview.getByRole("button", { name: `Confirm and publish ${count} practices`, exact: true });
+    assert.ok(await action.isDisabled());
+    await preview.getByLabel("I have reviewed every displayed prompt and its task requirements.", { exact: true }).check();
+    assert.ok(await action.isDisabled());
+    await preview.getByLabel("I confirm BandUp may display all of these prompts for practice.", { exact: true }).check();
+    assert.ok(await action.isEnabled());
+    return action;
+  }
+  await loadPack(pack);
+  let before = writes.length;
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await panel.getByLabel("Select all drafts", { exact: true }).check();
+    const bulk = await reviewSelection(2);
+    await preview.getByText(pack.prompts[0].draft.prompt, { exact: true }).waitFor();
+    await preview.getByText(pack.prompts[1].draft.prompt, { exact: true }).waitFor();
+    assert.equal(writes.length, before, "Selecting/reviewing never publishes");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({ path: resolve(artifacts, `bulk-practice-${width}.png`), fullPage: true });
+    if (width !== 1440) await preview.getByRole("button", { name: "Close practice preview", exact: true }).click();
+    else {
+      await panel.getByLabel("Select Bus journeys", { exact: true }).uncheck();
+      assert.equal(await preview.count(), 0, "Selection changes invalidate the confirmed preview");
+      await panel.getByLabel("Select Bus journeys", { exact: true }).check();
+      await (await reviewSelection(2)).click();
+    }
+  }
+  await panel.getByText("2 practices published.", { exact: false }).waitFor();
+  assert.equal(writes.length, before + 2);
+  assert.ok(rows.every(row => row.state === "PUBLISHED"));
+  assert.ok(await panel.getByLabel("Select Community libraries", { exact: true }).isDisabled());
+  assert.ok(await panel.getByLabel("Select Bus journeys", { exact: true }).isDisabled());
+  assert.equal(await panel.getByRole("list", { name: "Publication results", exact: true }).getByRole("listitem").count(), 2);
+
+  const triple = { ...starter, prompts: [starter.prompts[0], starter.prompts[8], starter.prompts[1]] };
+  await loadPack(triple); before = writes.length;
+  unknownVersion = rows[1].id;
+  await panel.getByLabel("Select all drafts", { exact: true }).check();
+  await (await reviewSelection(3)).click();
+  await panel.getByText("1 of 3 publications confirmed.", { exact: false }).waitFor();
+  const outcomes = panel.getByRole("list", { name: "Publication results", exact: true });
+  await outcomes.getByText("Community libraries · Published", { exact: true }).waitFor();
+  await outcomes.getByText("Bus journeys · Not confirmed", { exact: false }).waitFor();
+  await outcomes.getByText(`${triple.prompts[2].draft.title} · Not attempted`, { exact: true }).waitFor();
+  assert.equal(writes.length, before + 2, "Stop after the ambiguous response; do not send the third publication");
+  assert.equal(await preview.count(), 0, "Reopen current state before another attempt");
+  await page.screenshot({ path: resolve(artifacts, "bulk-partial-publication.png"), fullPage: true });
+  await panel.getByRole("button", { name: "Preview Bus journeys", exact: true }).click();
+  await preview.getByText("Available in Learning Hub.", { exact: true }).waitFor();
+  assert.equal(await publish.count(), 0, "An unconfirmed committed publication must not be replayed");
+  await preview.getByRole("button", { name: "Close practice preview", exact: true }).click();
+  await panel.getByLabel("Select all drafts", { exact: true }).check();
+  await panel.getByRole("button", { name: "Review selected (1)", exact: true }).click();
+  await preview.getByText(triple.prompts[2].draft.prompt, { exact: true }).waitFor();
+  assert.ok(await publish.isDisabled());
+  await confirmFields(); await publish.click();
+  await panel.getByText("Owner-confirmed practice published.", { exact: false }).waitFor();
+  assert.ok(rows.every(row => row.state === "PUBLISHED"));
+  assert.equal(writes.length, before + 3, "Only the remaining draft is sent after a fresh preview");
+  rows = Array.from({ length: 21 }, (_, i) => ({
+    ...pack.prompts[0].draft, title: `Selection limit ${i + 1}`, id: uuid(i + 101), item_id: uuid(i + 201),
+    state: "DRAFT", version: 0, approval_policy: "OWNER_APPROVAL",
+    body: { prompt: `Synthetic bounded selection prompt ${i + 1}`, minutes: 40, minWords: 250 },
+  }));
+  await page.reload();
+  await page.getByRole("button", { name: "Content", exact: true }).click();
+  await panel.getByLabel("Select first 20 drafts", { exact: true }).check();
+  assert.ok(await panel.getByRole("button", { name: "Review selected (20)", exact: true }).isEnabled());
+  assert.ok(await panel.getByLabel("Select Selection limit 21", { exact: true }).isDisabled());
+  await panel.getByLabel("Select Selection limit 1", { exact: true }).uncheck();
+  assert.ok(await panel.getByLabel("Select Selection limit 21", { exact: true }).isEnabled());
+  await panel.getByLabel("Select Selection limit 21", { exact: true }).check();
+  await panel.getByRole("button", { name: "Clear selection", exact: true }).click();
+  assert.ok(await panel.getByRole("button", { name: "Review selected (0)", exact: true }).isDisabled());
+  await panel.getByLabel("Select Selection limit 1", { exact: true }).check();
+  await panel.getByLabel("Select Selection limit 2", { exact: true }).check();
+  changedOnRead = rows[1].id; before = writes.length;
+  await panel.getByRole("button", { name: "Review selected (2)", exact: true }).click();
+  await panel.getByText("A selected practice has changed.", { exact: false }).waitFor();
+  assert.equal(await preview.count(), 0, "A changed saved state never produces a batch approval form");
+  assert.equal(writes.length, before, "Preview validation never publishes an item");
   owner = false;
   await page.reload();
   await page.getByText("Limited administrative access", { exact: true }).waitFor();
@@ -120,7 +220,7 @@ try {
   assert.equal(await panel.count(), 0, "A legacy publisher cannot use owner-only publication");
   assert.equal(await page.getByRole("region", { name: "Documents for AI" }).count(), 1);
   assert.deepEqual(errors, []); assert.deepEqual(unexpected, []);
-  console.log("PASS solo practice UI: 390/768/1440, two-task JSON preview, explicit import, full saved prompt, both confirmations without typed reason, version/CSRF, authoritative publication, unknown outcome recovery, publisher denial.");
+  console.log("PASS solo practice UI: 390/768/1440, two-task JSON preview, explicit import, full saved prompt, both confirmations without typed reason, version/CSRF, authoritative publication, unknown outcome recovery, publisher denial, multi-selection, fresh batch previews, confirmation reset, full/partial results no replay after ambiguous commit, 20-item bound, deselection and changed-state rejection.");
 } finally {
   await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); await browser.close(); server.close();
 }

@@ -161,7 +161,11 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
           Refresh operational data
         </button>
       </div>
-      {loading && tab !== "Overview" && <p role="status">Loading records…</p>}
+      {loading && tab !== "Overview" && (
+        <p role="status" className="brand-loading">
+          Loading records…
+        </p>
+      )}
       {error ? <p role="alert">{error}</p> : null}
       {tab === "Overview" ? (
         <>

@@ -1,4 +1,5 @@
-import { Download, Send, Import, ListChecks } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { Download } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useRef, useState } from "react";
 import {
@@ -201,13 +202,13 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
               <p className="whitespace-pre-wrap break-words">{task.prompt}</p>
             </details>
           ))}
-          <button
-            className="ui-button bg-primary self-start"
+          <ActionPillButton
+            className="self-start"
             disabled={busy}
             onClick={() => void importDrafts()}
           >
-            <Import size={16} aria-hidden /> Import practice drafts
-          </button>
+            Import practice drafts
+          </ActionPillButton>
         </section>
       ) : null}
       {message ? (
@@ -247,13 +248,12 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
           >
             Clear selection
           </button>
-          <button
-            className="ui-button bg-primary"
+          <ActionPillButton
             disabled={busy || !selectedRows.length}
             onClick={() => void inspect(selectedRows)}
           >
-            <ListChecks size={16} aria-hidden /> Review selected ({selectedRows.length})
-          </button>
+            Review selected ({selectedRows.length})
+          </ActionPillButton>
         </div>
       ) : null}
       <ul aria-label="Owner practice drafts" className="admin-drafts">
@@ -334,16 +334,15 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                   ? "I confirm BandUp may display this content for practice."
                   : "I confirm BandUp may display all of these prompts for practice."}
               </label>
-              <button
-                className="ui-button bg-primary self-start"
+              <ActionPillButton
+                className="self-start"
                 disabled={busy || !reviewed || !permitted}
                 onClick={() => void publish()}
               >
-                <Send size={16} aria-hidden />{" "}
                 {previews.length === 1
                   ? "Confirm and publish practice"
                   : `Confirm and publish ${previews.length} practices`}
-              </button>
+              </ActionPillButton>
             </>
           ) : (
             <p>

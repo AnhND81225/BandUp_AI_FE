@@ -141,7 +141,7 @@ function BandUpRouter() {
     <RouteBoundary key={route}>
       <Suspense
         fallback={
-          <p role="status" className="p-xl">
+          <p role="status" className="brand-loading">
             Loading page…
           </p>
         }
@@ -167,7 +167,7 @@ function AuthenticatedApp() {
       <RouteBoundary key="admin">
         <Suspense
           fallback={
-            <p role="status" className="p-xl">
+            <p role="status" className="brand-loading">
               Loading Admin…
             </p>
           }

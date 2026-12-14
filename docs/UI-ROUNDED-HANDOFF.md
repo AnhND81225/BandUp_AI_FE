@@ -1,4 +1,13 @@
-# BandUp UI redesign · 14 December 2026
+# BandUp brand unification · 14 December 2026
+
+The current presentation starts at FE PR38 (6f7c9b6). This section replaces the older colour and shape guidance below. The verification commands still apply.
+
+- Landing, Login and application views share Brand, ActionPillButton and src/styles/brand.css. Keep native links for destinations and use explicit submit buttons in forms. Focus and hover expand the mint dot. Disabled and busy buttons stay inactive.
+- The blue and lavender gradient sits behind translucent navigation. Use ink for primary actions and selected navigation, violet for accents, cream, blue and lilac for categories. Keep dense tables, saved writing and the editor white. Cards use 24–28px corners. Preserve warning colours and text labels.
+- Motion belongs to mounted containers. Keep polling independent of animation keys and respect reduced motion. Retain the compact copy from PR38.
+- Browser checks use synthetic data. Compare artifacts/public with artifacts/settings at desktop and mobile sizes. The Admin pass captures each of the seven tabs at 1440px and 390px in artifacts/admin-style. The route pass checks the task colours, CTA expansion, contrast, keyboard controls and viewport fit.
+
+## Earlier UI redesign · 14 December 2026
 
 The `ui-redesign` pass supersedes the earlier pill and Nunito specifications below.
 The FE base is the merged PR37 tree. This is a frontend release with no API or data migration.

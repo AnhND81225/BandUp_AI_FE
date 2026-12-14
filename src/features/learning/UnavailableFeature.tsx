@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { BookOpen, Headphones } from "lucide-react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -21,13 +22,13 @@ export function UnavailableFeature({ feature }: { feature: "Reading" | "Listenin
         <h2 className="font-title text-title-lg">{feature} practice is unavailable</h2>
         <p>Keep learning with writing tasks or explore the Knowledge Hub.</p>
         <div className="ui-actions">
-          <button
+          <ActionPillButton
             type="button"
-            className="ui-button bg-primary"
+
             onClick={() => navigate("learning-hub")}
           >
             Choose writing practice
-          </button>
+          </ActionPillButton>
           <button
             type="button"
             className="ui-button self-start"

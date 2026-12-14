@@ -273,6 +273,41 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
       if (route === "learning-hub") {
         const draft = page.getByRole("link", { name: "Resume draft" });
+        for (const [task, color] of [
+          ["WRITING_TASK_1", "rgb(217, 228, 250)"],
+          ["WRITING_TASK_2", "rgb(233, 229, 244)"],
+        ]) {
+          assert.equal(
+            await page
+              .locator(`.practice-card[data-task="${task}"]`)
+              .first()
+              .evaluate((e) => getComputedStyle(e).backgroundColor),
+            color,
+          );
+        }
+        if (width === 1680) {
+          await page.mouse.move(0, 0);
+          const dot = draft.locator(".action-pill-dot");
+          assert.equal(
+            await draft.evaluate((e) => getComputedStyle(e).backgroundColor),
+            "rgb(25, 25, 29)",
+          );
+          assert.equal(
+            await dot.evaluate((e) => getComputedStyle(e).backgroundColor),
+            "rgb(47, 224, 208)",
+          );
+          await draft.hover();
+          await page.waitForFunction(
+            () =>
+              document.querySelector("a.action-pill-btn:hover .action-pill-dot")?.offsetWidth ===
+              32,
+          );
+          await page.mouse.move(0, 0);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          assert.equal(await dot.evaluate((e) => getComputedStyle(e).transitionDuration), "0s");
+          await page.emulateMedia({ reducedMotion: null });
+          await page.evaluate(() => scrollTo(0, 0));
+        }
         assert.equal(await draft.getAttribute("href"), "#writing-task1?attempt=" + id(51));
         assert.equal(
           await page.getByRole("link", { name: "View saved feedback" }).getAttribute("href"),
@@ -305,10 +340,12 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       });
       assert.deepEqual(clipped, [], `${route} ${width}px clips an interactive control`);
       const shapes = await page
-        .locator(".ui-button:not(.ui-nav-item), .ui-control, .ui-surface")
+        .locator(".ui-button, .action-pill-btn, .settings-button, .ui-control, .ui-surface")
         .evaluateAll((elements) =>
           elements.map((e) => [
-            e.classList.contains("ui-button")
+            e.matches(
+              ".ui-button, .action-pill-btn, .settings-button, .knowledge-filters .ui-control",
+            )
               ? "button"
               : e.classList.contains("ui-control")
                 ? "control"
@@ -318,7 +355,11 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         );
       for (const [kind, radius] of shapes)
         assert.ok(
-          kind === "surface" ? radius >= 16 && radius <= 20 : radius >= 10 && radius <= 12,
+          kind === "surface"
+            ? radius >= 24 && radius <= 28
+            : kind === "button"
+              ? radius === 999
+              : radius >= 10 && radius <= 12,
           `${route}: ${kind} radius ${radius}`,
         );
       // settings-ui captures Settings after revealing every section on scroll.

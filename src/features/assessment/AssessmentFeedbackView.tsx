@@ -130,7 +130,7 @@ export function AssessmentFeedbackView() {
       ? value.feedback
       : null;
   return (
-    <div className="min-h-screen bg-background text-on-surface">
+    <div className="min-h-screen text-on-surface">
       <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
         <button
           className="ui-button"

@@ -1,4 +1,4 @@
-import { ActionPillButton } from "./ActionPillButton";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 
 const features = [
   [

@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { useEffect, useRef, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
 import { api, ApiError } from "../../services/api";
@@ -337,7 +338,7 @@ export function RecordedSpeaking() {
   }
   return (
     <section
-      className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
+      className="voice-workspace ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
       aria-label="Recorded speaking practice"
     >
       <h2 className="font-headline text-title-lg">Recorded speaking practice</h2>
@@ -434,13 +435,12 @@ export function RecordedSpeaking() {
                 separate from local deletion.
               </label>
               <div className="flex flex-wrap gap-md">
-                <button
-                  className="ui-button bg-primary"
+                <ActionPillButton
                   onClick={() => void record()}
                   disabled={!consent || busy || recording || micStarting}
                 >
                   Record a turn
-                </button>
+                </ActionPillButton>
                 <button
                   className="ui-button"
                   onClick={() => recorder.current?.stop()}
@@ -458,7 +458,7 @@ export function RecordedSpeaking() {
               </div>
               {micStarting && <p role="status">Waiting for microphone permission…</p>}
               {recording && (
-                <div role="status">
+                <div className="recording-status" role="status">
                   Recording · {Math.floor(elapsed)}s{" "}
                   <meter min={0} max={1} value={level} aria-label="Microphone input level" />
                 </div>

@@ -17,7 +17,7 @@
   z-index: 10;
   padding: 12px 18px;
   border-radius: 14px;
-  background: var(--color-primary);
+  background: var(--brand-ink);
   color: white;
   transform: translateY(-150%);
 }
@@ -41,25 +41,6 @@
   font-weight: 700;
   letter-spacing: -0.04em;
 }
-.admin-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 13px;
-  background: var(--ui-pastel-lilac);
-  color: var(--color-on-primary-container);
-  font-size: 26px;
-}
-.admin-brand-caption {
-  display: block;
-  margin-top: 2px;
-  color: var(--color-on-surface-secondary);
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-}
 .admin-nav {
   display: flex;
   flex-direction: column;
@@ -71,7 +52,7 @@
   gap: 10px;
   min-height: 46px;
   padding: 12px;
-  border-radius: var(--ui-radius-control);
+  border-radius: 999px;
   text-align: left;
   font-size: 12px;
   font-weight: 500;
@@ -90,7 +71,7 @@
 }
 .admin-nav button[aria-current="page"] {
   color: white;
-  background: var(--color-primary);
+  background: var(--brand-ink);
 }
 .admin-nav button:disabled {
   opacity: 0.5;
@@ -148,7 +129,7 @@
   gap: 24px;
   padding: 30px 32px;
   border-radius: var(--ui-radius-card);
-  background: var(--ui-pastel-lilac);
+  background: linear-gradient(110deg, var(--ui-pastel-lilac), var(--ui-pastel-blue));
 }
 .admin-hero h2 {
   margin-bottom: 8px;
@@ -181,7 +162,7 @@
   gap: 16px 28px;
   padding: 18px 22px;
   border: 1px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: var(--ui-radius-card);
   background: #ffffff80;
 }
 .admin-access-label {
@@ -317,10 +298,7 @@
 .admin-upload-form input::file-selector-button {
   margin-right: 12px;
 }
-.admin-upload-form .ui-button {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
+
 .admin-document {
   position: relative;
   padding-left: 22px !important;
@@ -349,6 +327,7 @@
 }
 @media (max-width: 1023px) {
   .admin-workspace {
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
   }
   .admin-sidebar {
@@ -432,7 +411,7 @@
 }
 .admin-kpis > div {
   padding: 20px;
-  border-radius: 20px;
+  border-radius: var(--ui-radius-card);
   background: var(--ui-pastel-cream);
 }
 .admin-kpis > div:nth-child(2) {
@@ -638,7 +617,7 @@
 .admin-brand.ui-button {
   justify-content: flex-start;
   background: transparent;
-  border-radius: var(--ui-radius-control);
+  border-radius: 999px;
   text-align: left;
 }
 

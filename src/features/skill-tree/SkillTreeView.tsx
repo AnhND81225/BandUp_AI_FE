@@ -50,7 +50,7 @@ export function SkillTreeView() {
         </div>
         {error ? <p role="alert">{error}</p> : null}
       </header>
-      <section className="mt-xl grid grid-cols-1 lg:grid-cols-2 gap-xl">
+      <section className="brand-grid mt-xl grid grid-cols-1 lg:grid-cols-2 gap-xl">
         {rows.map((s) => (
           <article
             key={s.id}

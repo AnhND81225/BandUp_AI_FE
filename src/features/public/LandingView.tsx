@@ -1,5 +1,6 @@
+import { Brand } from "../../components/common/Brand";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActionPillButton } from "./ActionPillButton";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { BowlGlowCanvas } from "./BowlGlowCanvas";
 import { LandingFeaturesSection } from "./LandingFeaturesSection";
 import {
@@ -341,7 +342,7 @@ export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin, reducedMo
 
       <header className="public-nav animate-nav-enter">
         <button type="button" className="public-brand" onClick={() => scrollToSection("practice")}>
-          ↗ <span>BandUp AI</span>
+          <Brand />
         </button>
         <nav aria-label="Introduction sections">
           <button type="button" onClick={() => scrollToSection("features")}>

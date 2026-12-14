@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -207,18 +208,17 @@ export function TodayDashboard() {
             </div>
             <div className="journey-hero-actions">
               {nextTask ? (
-                <button className="ui-button journey-primary" onClick={() => openTask(nextTask)}>
+                <ActionPillButton onClick={() => openTask(nextTask)}>
                   {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
-                  <span aria-hidden="true">↗</span>
-                </button>
+                </ActionPillButton>
               ) : null}
-              <button
+              <ActionPillButton
                 disabled={busy || (!plan && !error)}
                 onClick={generate}
-                className={`ui-button ${nextTask ? "journey-secondary" : "journey-primary"}`}
+                tone={nextTask ? "secondary" : "dark"}
               >
                 {busy ? "Planning…" : "Generate / refresh plan"}
-              </button>
+              </ActionPillButton>
             </div>
           </div>
           <div

@@ -1,4 +1,5 @@
-import { ClipboardList, RefreshCw, ArrowRight } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { ClipboardList, RefreshCw } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -266,12 +267,14 @@ export function DiagnosticView() {
               </p>
             </>
           ) : (
-            <p role="status">Loading available assessments…</p>
+            <p role="status" className="brand-loading">
+              Loading available assessments…
+            </p>
           )}
           <div className="ui-actions">
-            <button className="ui-button bg-primary" onClick={() => navigate("learning-hub")}>
-              Explore writing practice <ArrowRight size={16} aria-hidden />
-            </button>
+            <ActionPillButton onClick={() => navigate("learning-hub")}>
+              Explore writing practice
+            </ActionPillButton>
             <button className="ui-button" disabled={!bankLoaded && !error} onClick={reload}>
               <RefreshCw size={16} aria-hidden />
               Reload saved status
@@ -396,13 +399,9 @@ export function DiagnosticView() {
                   </label>
                   {!submitted ? (
                     <div className="flex flex-wrap gap-lg">
-                      <button
-                        disabled={busy || !dirty || conflict}
-                        onClick={save}
-                        className="ui-button bg-primary text-on-primary rounded px-lg py-md"
-                      >
+                      <ActionPillButton disabled={busy || !dirty || conflict} onClick={save}>
                         Save answers
-                      </button>
+                      </ActionPillButton>
                       <button
                         disabled={busy || dirty || conflict || attempt.revision === 0}
                         onClick={submit}

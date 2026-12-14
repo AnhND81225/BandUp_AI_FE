@@ -1,3 +1,5 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { Brand } from "../../components/common/Brand";
 import { useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 
@@ -95,23 +97,11 @@ export function OnboardingView() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-surface">
+    <div className="min-h-screen flex flex-col text-on-surface">
       {/* Minimal Onboarding Header */}
       <header className="ui-onboarding-header sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
         <div className="flex items-center gap-md">
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              trending_up
-            </span>
-          </span>
-          <div className="flex flex-col">
-            <span className="font-headline text-title-md text-on-surface leading-tight">
-              BandUp AI
-            </span>
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              Personalize your study plan
-            </span>
-          </div>
+          <Brand />
         </div>
 
         <div className="flex items-center gap-md">
@@ -480,20 +470,9 @@ export function OnboardingView() {
                 <span>Back</span>
               </button>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleNext}
-                className="ui-button inline-flex items-center gap-sm px-xl py-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shrink-0 whitespace-nowrap"
-              >
+              <ActionPillButton type="button" loading={saving} onClick={handleNext}>
                 <span>{nextLabels[step]}</span>
-                <span
-                  className="ui-arrow-island material-symbols-outlined text-[18px]"
-                  aria-hidden="true"
-                >
-                  arrow_forward
-                </span>
-              </button>
+              </ActionPillButton>
             </footer>
           </section>
 

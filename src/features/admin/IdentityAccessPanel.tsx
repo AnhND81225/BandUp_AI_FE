@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { displayLabel } from "../../components/common/StatusBadge";
 import { useState, type FormEvent } from "react";
 import { findIdentityUser, changeIdentityRole, type IdentityUser } from "../../services/identity";
@@ -102,13 +103,13 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
             }}
           />
         </label>
-        <button
+        <ActionPillButton
           type="submit"
-          className="ui-button bg-primary border border-border rounded px-lg py-sm"
+
           disabled={busy}
         >
           Find account
-        </button>
+        </ActionPillButton>
       </form>
       {message ? <p role="status">{message}</p> : null}
       {busy ? <p role="status">Checking saved account access…</p> : null}
@@ -204,14 +205,14 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
               </p>
               <p>Reason: {reason}</p>
               <div className="flex gap-md">
-                <button
+                <ActionPillButton
                   type="button"
-                  className={pending.granted ? "ui-button bg-primary" : "ui-button ui-danger"}
+                  tone={pending.granted ? "dark" : "danger"}
                   disabled={busy}
                   onClick={() => void confirm()}
                 >
                   Confirm access change
-                </button>
+                </ActionPillButton>
                 <button
                   type="button"
                   className="ui-button"

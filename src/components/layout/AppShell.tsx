@@ -1,3 +1,4 @@
+import { Brand } from "../common/Brand";
 import {
   Route,
   BookOpen,
@@ -286,7 +287,7 @@ export function AppShell({
 
   return (
     <div
-      className={`ui-app-shell min-h-screen flex flex-col lg:flex-row bg-background text-on-surface ${sidebarCollapsed ? "is-nav-collapsed" : ""}`}
+      className={`ui-app-shell min-h-screen flex flex-col lg:flex-row text-on-surface ${sidebarCollapsed ? "is-nav-collapsed" : ""}`}
     >
       {/* Mobile / Tablet Top Bar */}
       <header className="ui-mobile-bar lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
@@ -308,14 +309,7 @@ export function AppShell({
             onClick={() => navigate("today")}
             className="ui-brand-button flex items-center gap-sm text-left"
           >
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary text-on-primary">
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                trending_up
-              </span>
-            </span>
-            <span className="font-headline text-title-md text-on-surface whitespace-nowrap">
-              BandUp AI
-            </span>
+            <Brand />
           </button>
         </div>
 
@@ -339,21 +333,7 @@ export function AppShell({
           <aside className="relative z-10 w-[264px] max-w-[85vw] bg-surface border-r border-border p-lg flex flex-col justify-between h-full overflow-y-auto">
             <div className="flex flex-col gap-xl">
               <div className="flex items-center justify-between gap-sm">
-                <div className="flex items-center gap-md">
-                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary">
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      trending_up
-                    </span>
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="font-headline text-title-md text-on-surface leading-tight">
-                      BandUp AI
-                    </span>
-                    <span className="font-label text-label-sm text-on-surface-secondary">
-                      IELTS Studio
-                    </span>
-                  </div>
-                </div>
+                <Brand />
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
@@ -410,21 +390,7 @@ export function AppShell({
               aria-label="BandUp AI — Learning Journey"
               className="ui-icon-button flex items-center gap-md min-w-0 text-left"
             >
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-primary text-on-primary shrink-0">
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  trending_up
-                </span>
-              </span>
-              {!sidebarCollapsed ? (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-headline text-title-md text-on-surface leading-tight whitespace-nowrap">
-                    BandUp AI
-                  </span>
-                  <span className="font-label text-label-sm text-on-surface-secondary whitespace-nowrap">
-                    IELTS Studio
-                  </span>
-                </div>
-              ) : null}
+              <Brand compact={sidebarCollapsed} />
             </button>
             {!sidebarCollapsed ? (
               <button

@@ -17,3 +17,11 @@ My Progress uses the existing owned dashboard response. The summary counts compl
 Skill Tree keeps each track and difficulty separate. Only non-null accuracy gets a meter. Past achievements do not determine current status. A failed first load offers retry without invented counts, while a failed refresh identifies previously loaded results. Account changes reset the view.
 
 Run the rounded browser suite with synthetic fixtures for mixed contexts, missing scores, failed load, retry, empty activity and navigation to Mistake DNA and Diagnostic.
+
+## Exam Center · 2026-12-14
+
+Exam Center reads the latest 50 owned evaluation records. It enriches titles from up to 50 recent practice attempts. If metadata is unavailable, type and date remain available and the assessment can still be opened. Filters apply to the loaded records only.
+
+Writing links carry both attempt and evaluation IDs, including older revisions. For exact-choice work the Diagnostic & Transfer screen fetches by attempt, so Exam Center shows only the newest revision for each such attempt and uses the existing subject-scoped selection key. Assessment details and feedback availability remain server-checked on the destination screen.
+
+Full four-skill mock exams and band predictions are outside this change. The rounded browser suite covers filtering, empty history, refresh after failure and both result destinations with synthetic data.

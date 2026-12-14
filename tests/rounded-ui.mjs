@@ -43,6 +43,7 @@ const tasks = [1, 2].map((n) => ({
 let attempt;
 let dashboardFailure = false;
 let progressFixture = false;
+let examMode = "off";
 const plan = (minutes) => ({
   duration: minutes,
   version: 1,
@@ -349,6 +350,52 @@ export function fixture(request, url) {
     };
     return reply(attempt);
   }
+  if (examMode !== "off") {
+    if (path === "/assessments") {
+      if (examMode === "error")
+        return { status: 503, body: { detail: "Synthetic history unavailable" } };
+      if (examMode === "empty") return reply([]);
+      const diagnostic = {
+        ...completed,
+        id: id(601),
+        attemptId: id(602),
+        rubricVersion: "exact-choice-v1",
+        feedback: null,
+      };
+      return reply([
+        queued,
+        { ...completed, feedback: null },
+        diagnostic,
+        review,
+        { ...diagnostic, id: id(603), revision: 2 },
+      ]);
+    }
+    if (path === "/practice/attempts" && url.searchParams.get("limit") === "50")
+      return reply([
+        {
+          id: completed.attemptId,
+          title: "Community gardens in urban areas",
+          contentType: "WRITING_TASK_2",
+        },
+        { id: review.attemptId, title: "City transport trends", contentType: "WRITING_TASK_1" },
+        { id: id(602), title: "Subject–verb agreement", contentType: "DIAGNOSTIC" },
+      ]);
+    if (path === "/practice/attempts/" + id(602))
+      return reply({
+        id: id(602),
+        state: "SUBMITTED",
+        text: "",
+        content: { type: "DIAGNOSTIC", title: "Subject–verb agreement", questions: [] },
+      });
+    if (path === "/assessments/by-attempt/" + id(602))
+      return reply({
+        status: "COMPLETED",
+        projectionStatus: "CURRENT",
+        feedback: { status: "COMPLETED", coverage: [], findings: [] },
+      });
+    if (path === "/practice/attempts/" + review.attemptId)
+      return reply({ id: review.attemptId, state: "SUBMITTED", content: tasks[0], revision: 1 });
+  }
   if (path === "/practice/attempts" && url.searchParams.has("writingOnly"))
     return reply(
       tasks.map((task, index) => ({
@@ -483,6 +530,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1050 });
     for (const [route] of screens) {
+      examMode = route === "exam-center" ? "populated" : "off";
       progressFixture = route === "my-progress";
       stepReads = 0;
       completedActive = route === "assessment";
@@ -639,7 +687,17 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         assert.equal(await page.getByLabel("Diagnostic history").count(), 0);
       }
       if (route === "exam-center") {
-        await page.getByText("No submitted writing assessments yet.").waitFor();
+        const history = page.getByRole("region", { name: "Recent assessments" });
+        await history.getByText("Community gardens in urban areas").waitFor();
+        assert.equal(await history.locator("article").count(), 4);
+        await history.getByRole("button", { name: "Writing", exact: true }).click();
+        assert.equal(await history.locator("article").count(), 3);
+        await history.getByLabel("Assessment status").selectOption("QUEUED");
+        assert.equal(await history.locator("article").count(), 1);
+        await history.getByRole("button", { name: "Diagnostic & Transfer" }).click();
+        await history.getByRole("button", { name: "Clear filters" }).click();
+        assert.equal(await history.locator("article").count(), 4);
+        await page.evaluate(() => scrollTo(0, 0));
         assert.equal(await page.getByText(/M10/).count(), 0);
       }
       await checkPresentation(page);
@@ -691,6 +749,29 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
+  examMode = "error";
+  await page.goto(origin + "/#exam-center");
+  await page.getByRole("alert").filter({ hasText: "Synthetic history unavailable" }).waitFor();
+  examMode = "empty";
+  await page.getByRole("button", { name: "Refresh history" }).click();
+  await page.getByText("No assessments yet").waitFor();
+  examMode = "populated";
+  await page.getByRole("button", { name: "Refresh history" }).click();
+  await page
+    .locator("article")
+    .filter({ hasText: "Revision 1" })
+    .filter({ hasText: "Needs review" })
+    .getByRole("button", { name: "View status" })
+    .click();
+  await page.waitForURL("**/#assessment?attempt=" + review.attemptId + "&evaluation=" + review.id);
+  await page.getByRole("heading", { name: "Assessment & Feedback" }).waitFor();
+  await page.goto(origin + "/#exam-center");
+  await page.getByRole("button", { name: "View results" }).click();
+  await page.getByRole("heading", { name: "Subject–verb agreement" }).waitFor();
+  examMode = "off";
+  console.log(
+    "PASS Exam Center history recovery, exact Writing revision and diagnostic destination",
+  );
   progressFixture = false;
   dashboardFailure = true;
   await page.goto(origin + "/#my-progress");

@@ -1,101 +1,231 @@
-import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { RefreshCw, FileCheck2, LockKeyhole } from "lucide-react";
-import { StatusBadge } from "../../components/common/StatusBadge";
-import { sessionRecovery } from "../../services/recoveryStorage";
+import { ClipboardList, FileCheck2, LockKeyhole, PenLine, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
 import { AppShell } from "../../components/layout/AppShell";
+import { bankAttemptKey } from "../../services/adaptive";
+import { lastAttemptKey } from "../../services/ai";
+import { assessmentHistory, type Assessment } from "../../services/assessment";
+import { recentAttempts, type AttemptSummary } from "../../services/practice";
+import { sessionRecovery } from "../../services/recoveryStorage";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
-import { assessmentHistory, type Assessment } from "../../services/assessment";
-import { lastAttemptKey } from "../../services/ai";
+
+const objective = (row: Assessment) => row.rubricVersion === "exact-choice-v1";
+
+// Diagnostic & Transfer reads the latest outcome by attempt. Writing supports exact revisions.
+function historyRows(rows: Assessment[]) {
+  const latest = new Map<string, Assessment>();
+  for (const row of rows) {
+    if (!objective(row)) continue;
+    const previous = latest.get(row.attemptId);
+    if (!previous || previous.revision < row.revision) latest.set(row.attemptId, row);
+  }
+  return rows.filter((row) => !objective(row) || latest.get(row.attemptId) === row);
+}
+
 export function ExamCenterView() {
-  const { navigate } = useAppStore();
   const subject = useSessionSubject();
+  return <ExamCenter key={subject} subject={subject} />;
+}
+
+function ExamCenter({ subject }: { subject: string }) {
+  const { navigate } = useAppStore();
   const [rows, setRows] = useState<Assessment[]>([]);
+  const [attempts, setAttempts] = useState<Map<string, AttemptSummary>>(new Map());
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [kind, setKind] = useState("All");
+  const [status, setStatus] = useState("");
   useEffect(() => {
-    const abort = new AbortController();
-    assessmentHistory(abort.signal)
-      .then((value) => {
-        if (abort.signal.aborted) return;
-        setRows(value);
-        setLoaded(true);
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setError("");
+    recentAttempts(signal)
+      .then((items) => {
+        if (!signal.aborted) setAttempts(new Map(items.map((item) => [item.id, item])));
+      })
+      .catch(() => {
+        // Titles are optional. The assessment list remains usable if Practice is unavailable.
+        if (!signal.aborted) setAttempts(new Map());
+      });
+    assessmentHistory(signal)
+      .then((items) => {
+        if (!signal.aborted) setRows(historyRows(items));
       })
       .catch((reason) => {
-        if (!abort.signal.aborted) setError(reason.message);
+        if (!signal.aborted) setError(reason.message);
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
       });
-    return () => abort.abort();
-  }, [retry]);
+    return () => controller.abort();
+  }, [refresh]);
+
+  function open(row: Assessment) {
+    if (objective(row)) {
+      sessionRecovery.setItem(bankAttemptKey(subject), row.attemptId);
+      navigate("diagnostic");
+    } else {
+      sessionRecovery.setItem(lastAttemptKey(subject), row.attemptId);
+      navigate("assessment", { attempt: row.attemptId, evaluation: row.id });
+    }
+  }
+  const filtered = rows.filter(
+    (row) =>
+      (kind === "All" || (objective(row) ? "Diagnostic & Transfer" : "Writing") === kind) &&
+      (!status || row.status === status),
+  );
+  const statuses = new Set(rows.map((row) => row.status));
+
   return (
     <AppShell
       coachContext="Exam Center"
-      coachInsightTitle="Writing assessment history"
-      coachInsightBody="Review saved feedback and practise corrections."
+      coachInsightTitle="Assessment history"
+      coachInsightBody="Open a saved writing task to review feedback and practise corrections."
       coachPlaceholder="Ask about a saved task"
     >
-      <header className="ui-section-head">
-        <h1 className="font-headline text-headline-lg">Exam Center</h1>
-        <ActionPillButton onClick={() => navigate("learning-hub")}>
-          Choose writing practice
-        </ActionPillButton>
-      </header>
-      <section className="ui-surface p-lg">
-        <div className="ui-section-head">
-          <h2>Saved writing assessments</h2>
-          <button
-            className="ui-button ui-ghost"
-            disabled={!loaded && !error}
-            onClick={() => {
-              setError("");
-              setLoaded(false);
-              setRetry((n) => n + 1);
-            }}
-          >
-            <RefreshCw size={16} aria-hidden />
-            Refresh history
-          </button>
-        </div>
-        {!loaded && !error ? (
-          <p role="status" className="brand-loading">
-            Loading history…
-          </p>
-        ) : null}
-        {error ? <p role="alert">{error}</p> : null}
-        {loaded && !rows.length ? (
-          <div className="ui-empty">
-            <span className="ui-emblem">
-              <FileCheck2 size={20} aria-hidden />
-            </span>
-            <h3 className="text-title-md">No submitted writing assessments yet.</h3>
-            <p>Submit a writing task to see your feedback here.</p>
-          </div>
-        ) : null}
-        {rows.map((row) => (
-          <article key={row.id} className="ui-list-row">
-            <div>
-              <h3>Writing assessment · {new Date(row.createdAt).toLocaleString()}</h3>
-              <p className="ui-meta">
-                <StatusBadge state={row.status} /> {row.rubricVersion} · Evaluation {row.revision}
-              </p>
-            </div>
-            <button
-              className="ui-button"
-              onClick={() => {
-                sessionRecovery.setItem(lastAttemptKey(subject), row.attemptId);
-                navigate("assessment", { attempt: row.attemptId });
-              }}
-            >
-              View saved feedback
-            </button>
+      <h1 className="font-headline text-headline-lg">Exam Center</h1>
+      <div className="@container grid gap-lg min-w-0">
+        <section className="grid @xl:grid-cols-2 gap-md" aria-label="Practice options">
+          <article className="ui-surface !bg-[var(--ui-pastel-blue)] p-lg @xl:p-xl flex flex-col gap-md items-start">
+            <PenLine aria-hidden className="text-primary" />
+            <h2 className="font-title text-title-lg">Writing practice</h2>
+            <ActionPillButton className="mt-auto" onClick={() => navigate("learning-hub")}>
+              Choose a task
+            </ActionPillButton>
           </article>
-        ))}
-      </section>
-      <aside className="ui-actions ui-muted">
-        <LockKeyhole size={16} aria-hidden />
-        Full IELTS mock exams are not available yet.
-      </aside>
+          <article className="ui-surface !bg-[var(--ui-pastel-lilac)] p-lg @xl:p-xl flex flex-col gap-md items-start">
+            <ClipboardList aria-hidden className="text-primary" />
+            <h2 className="font-title text-title-lg">Diagnostic &amp; Transfer</h2>
+            <ActionPillButton
+              className="mt-auto"
+              tone="secondary"
+              onClick={() => navigate("diagnostic")}
+            >
+              Open diagnostic
+            </ActionPillButton>
+          </article>
+        </section>
+        <section className="ui-surface p-md @xl:p-xl" aria-label="Recent assessments">
+          <div className="ui-section-head">
+            <h2>Recent assessments</h2>
+            <button
+              className="ui-button ui-ghost"
+              disabled={loading}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              <RefreshCw size={16} aria-hidden /> Refresh history
+            </button>
+          </div>
+          {loading && (
+            <p role="status" className="brand-loading">
+              Loading history…
+            </p>
+          )}
+          {error && (
+            <p role="alert">
+              {error} {rows.length > 0 && "Showing the last loaded history."}
+            </p>
+          )}
+          {!loading && !error && !rows.length && (
+            <div className="ui-empty">
+              <span className="ui-emblem">
+                <FileCheck2 size={20} aria-hidden />
+              </span>
+              <h3 className="text-title-md">No assessments yet</h3>
+              <p>Submit a writing task or diagnostic to see your results here.</p>
+            </div>
+          )}
+          {rows.length > 0 && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-sm py-md border-b border-border">
+                <div role="group" aria-label="Assessment type" className="flex flex-wrap gap-xs">
+                  {["All", "Writing", "Diagnostic & Transfer"].map((label) => (
+                    <button
+                      key={label}
+                      className="ui-button aria-pressed:!bg-[#19191D] aria-pressed:!text-white"
+                      aria-pressed={kind === label}
+                      onClick={() => setKind(label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <select
+                  className="ui-control bg-background rounded-xl pl-md max-w-full"
+                  aria-label="Assessment status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  {[...new Set([...statuses, status])].filter(Boolean).map((state) => (
+                    <option key={state} value={state}>
+                      {displayLabel(state)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {!filtered.length && (
+                <div className="ui-empty">
+                  <p>No assessments match these filters.</p>
+                  <button
+                    className="ui-button"
+                    onClick={() => {
+                      setKind("All");
+                      setStatus("");
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              )}
+              {filtered.map((row) => {
+                const attempt = attempts.get(row.attemptId);
+                const isBank = objective(row);
+                const label = attempt
+                  ? displayLabel(attempt.contentType)
+                  : isBank
+                    ? "Diagnostic & Transfer"
+                    : "Writing assessment";
+                return (
+                  <article key={row.id} className="ui-list-row [overflow-wrap:anywhere]">
+                    <div className="min-w-0 flex-1 basis-64">
+                      <div className="flex flex-wrap items-center gap-sm mb-xs">
+                        <span className="text-sm font-semibold text-primary">{label}</span>
+                        <StatusBadge state={row.status} />
+                      </div>
+                      {attempt?.title && <h3>{attempt.title}</h3>}
+                      <p className="ui-meta">
+                        <time dateTime={row.createdAt}>
+                          {new Date(row.createdAt).toLocaleString(undefined, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
+                        </time>
+                        {!isBank && <span>Revision {row.revision}</span>}
+                      </p>
+                    </div>
+                    <button className="ui-button" onClick={() => open(row)}>
+                      {row.status === "COMPLETED"
+                        ? isBank
+                          ? "View results"
+                          : "View feedback"
+                        : "View status"}
+                    </button>
+                  </article>
+                );
+              })}
+            </>
+          )}
+        </section>
+        <aside className="flex items-center gap-sm text-sm text-on-surface-variant">
+          <LockKeyhole size={16} className="shrink-0" aria-hidden />
+          Full IELTS mock exams are not available yet.
+        </aside>
+      </div>
     </AppShell>
   );
 }

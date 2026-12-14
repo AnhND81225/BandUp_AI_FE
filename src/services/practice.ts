@@ -104,3 +104,6 @@ export function submissionIntent(storageKey: string, revision: number) {
   localRecovery.setItem(storageKey, JSON.stringify(value));
   return value;
 }
+
+export const recentAttempts = (signal: AbortSignal) =>
+  api<AttemptSummary[]>("/practice/attempts?limit=50", { signal });

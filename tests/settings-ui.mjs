@@ -253,6 +253,21 @@ try {
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1050 });
     await settings();
+    const level = page.locator("#set-level");
+    await level.focus();
+    assert.ok(
+      await level.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return (
+          style.appearance === "none" &&
+          style.backgroundImage !== "none" &&
+          style.backgroundPositionX.includes("14px") &&
+          parseFloat(style.paddingRight) >= 40
+        );
+      }),
+      `Inset select arrow must remain visible on focus at ${width}px`,
+    );
+    await level.blur();
     const surfaces = page.locator(".settings-surface");
     for (const surface of await surfaces.all()) {
       await surface.scrollIntoViewIfNeeded();

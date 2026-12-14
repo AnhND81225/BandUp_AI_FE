@@ -221,33 +221,29 @@ export function TodayDashboard() {
               </ActionPillButton>
             </div>
           </div>
-          <div
-            className="journey-orbit"
-            aria-label={
-              total
-                ? `${completed} of ${total} tasks completed in this plan`
-                : "No tasks in the current plan"
-            }
-          >
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <circle cx="100" cy="100" r="82" className="journey-ring-track" />
-              <circle
-                cx="100"
-                cy="100"
-                r="82"
-                className="journey-ring-fill"
-                pathLength="100"
-                strokeDasharray={`${total ? Math.min(100, (completed / total) * 100) : 0} 100`}
-              />
-            </svg>
-            <div>
-              <span className="journey-orbit-mark" aria-hidden="true">
-                {finished ? "✓" : "↗"}
-              </span>
-              <strong>{total ? `${completed} / ${total}` : "Your pace"}</strong>
-              <span>{total ? "plan tasks complete" : "One lesson at a time"}</span>
+          {total > 0 && (
+            <div
+              className="journey-orbit"
+              role="img"
+              aria-label={`${completed} of ${total} tasks completed in this plan`}
+            >
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="100" r="82" className="journey-ring-track" />
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="82"
+                  className="journey-ring-fill"
+                  pathLength="100"
+                  strokeDasharray={`${Math.min(100, (completed / total) * 100)} 100`}
+                />
+              </svg>
+              <strong>
+                {completed} / {total}
+              </strong>
+              <span>plan tasks complete</span>
             </div>
-          </div>
+          )}
         </section>
         <div className="today-grid grid grid-cols-1 xl:grid-cols-12 gap-xl">
           <section className="journey-path xl:col-span-8" aria-labelledby="journey-path-title">
@@ -325,14 +321,16 @@ export function TodayDashboard() {
                 </button>
               </div>
             )}
-            <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
-              Browse reviewed practice <span aria-hidden="true">↗</span>
-            </button>
-            {total ? (
-              <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
-                Diagnostic history / retake
+            <div className="ui-actions">
+              <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
+                Browse reviewed practice <span aria-hidden="true">↗</span>
               </button>
-            ) : null}
+              {total ? (
+                <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
+                  Diagnostic history / retake
+                </button>
+              ) : null}
+            </div>
           </section>
           <aside
             className="journey-milestones xl:col-span-4"

@@ -73,9 +73,9 @@ export function LandingFeaturesSection({ onOpenLogin }: { onOpenLogin: () => voi
             deletion through controlled review.
           </p>
           <p>
-            <strong>Still ahead.</strong> Reading, Listening, full mock exams, and spaced repetition
-            are planned. Speaking does not provide a validated pronunciation score or calibrated
-            IELTS band.
+            <strong>Still ahead.</strong> Listening, full mock exams, and spaced repetition are
+            planned. Speaking does not provide a validated pronunciation score or calibrated IELTS
+            band.
           </p>
         </div>
       </details>

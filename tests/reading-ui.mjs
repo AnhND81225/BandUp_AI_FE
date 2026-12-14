@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { fixture as common } from "./rounded-ui.mjs";
+const id = (n) => "10000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const content = {
+  type: "READING",
+  id: id(1),
+  versionId: id(2),
+  title: "A library on wheels",
+  minutes: 5,
+  track: "Academic",
+  prompt:
+    "The mobile library stops in three villages every week. It carries books and maps.\n\nLast winter, the library added a Saturday stop so that more families could visit.",
+  source: { label: "Synthetic passage", attribution: "Browser test" },
+  questions: [
+    {
+      id: "q1",
+      prompt: "How frequently does the service visit?",
+      choices: ["Every month", "Once a week", "Every day"],
+    },
+    {
+      id: "q2",
+      prompt: "What changed last winter?",
+      choices: ["A new Saturday stop", "A new vehicle"],
+    },
+  ],
+};
+const word = {
+  lemma: "mobile",
+  sense: "able to move from place to place",
+  context: "The mobile library stops in three villages every week.",
+};
+let attempt,
+  card,
+  reads = 0;
+export function fixture(request, url) {
+  const path = url.pathname.slice("/api/v1".length),
+    method = request.method();
+  const reply = (body) => ({ body });
+  if (method !== "GET") assert.equal(request.headers()["x-csrf-token"], "synthetic-csrf");
+  if (path === "/content/items" && url.searchParams.get("type") === "READING")
+    return reply({ items: [content], nextCursor: null });
+  if (path === "/practice/attempts") {
+    if (method === "GET")
+      return reply(attempt ? [{ ...attempt, contentType: "READING", title: content.title }] : []);
+    assert.equal(request.postDataJSON().contentVersionId, content.versionId);
+    attempt = {
+      id: id(3),
+      content,
+      state: "DRAFT",
+      revision: 0,
+      text: "",
+      startedAt: new Date().toISOString(),
+    };
+    return reply(attempt);
+  }
+  const base = "/practice/attempts/" + id(3);
+  if (path === base) return reply(attempt);
+  if (path === base + "/answers") {
+    const { expectedRevision, ...body } = request.postDataJSON();
+    assert.equal(expectedRevision, attempt.revision);
+    attempt = { ...attempt, text: JSON.stringify(body), revision: attempt.revision + 1 };
+    return reply(attempt);
+  }
+  if (path === base + "/submit") {
+    assert.equal(request.postDataJSON().expectedRevision, 1);
+    assert.ok(request.headers()["idempotency-key"]);
+    attempt = { ...attempt, state: "SUBMITTED", revision: 2 };
+    return reply(attempt);
+  }
+  if (path === "/assessments/by-attempt/" + id(3)) {
+    assert.equal(attempt.state, "SUBMITTED");
+    if (!reads++) return { status: 404, body: { detail: "Not yet delivered" } };
+    return reply({
+      attemptId: id(3),
+      id: id(4),
+      status: "COMPLETED",
+      feedback: {
+        vocabulary: [word],
+        readingReview: [
+          {
+            questionId: "q1",
+            answer: 1,
+            quote: "every week",
+            answered: true,
+            correct: true,
+            kind: "PARAPHRASE",
+            explanation: "Weekly means once a week.",
+          },
+          {
+            questionId: "q2",
+            answer: 0,
+            quote: "added a Saturday stop",
+            answered: false,
+            correct: false,
+            kind: "DISTRACTOR",
+            explanation: "The timetable changed.",
+          },
+        ],
+      },
+    });
+  }
+  if (path === "/profile/vocabulary") {
+    if (method === "GET") return reply({ items: card ? [card] : [], nextCursor: null });
+    assert.deepEqual(request.postDataJSON(), { evaluationId: id(4), index: 0 });
+    const created = !card;
+    card = { id: id(5), ...word };
+    return reply({ created, id: card.id });
+  }
+  return common(request, url);
+}
+export async function checkReading(page, origin, artifacts) {
+  const click = (name) => page.getByRole("button", { name, exact: true }).click();
+  await page.goto(origin + "/#learning-hub");
+  await click("Open Reading");
+  await click("Start passage");
+  await page.getByText(content.title, { exact: true }).waitFor();
+  assert.equal(await page.locator("input:checked").count(), 0);
+  assert.equal(await page.getByText(word.sense).count(), 0);
+  assert.equal(await page.getByText("Show evidence").count(), 0);
+  await page.getByLabel("Once a week").check();
+  await click("Save draft");
+  await page.getByText("Answers saved").waitFor();
+  await page.reload();
+  assert.ok(await page.getByLabel("Once a week").isChecked());
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Submit answers");
+  await page.getByText("1 / 2 correct").waitFor();
+  await page.getByText(/Skipped · A new Saturday stop/).waitFor();
+  await page.getByRole("button", { name: "Show evidence" }).first().click();
+  assert.equal(await page.locator("mark").innerText(), "every week");
+  for (const width of [1680, 1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.evaluate(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return document.fonts.ready;
+    });
+    await page.waitForTimeout(300);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      "overflow " + width,
+    );
+    if ([1680, 390].includes(width))
+      await page.screenshot({
+        path: artifacts + "/reading-review-" + width + ".png",
+        fullPage: true,
+      });
+  }
+  await click("mobile");
+  await click("Save mobile");
+  await page.getByText("Saved to My vocabulary").waitFor();
+  await page.reload();
+  await click("Save mobile");
+  await page.getByText("Already in My vocabulary").waitFor();
+  await page.getByText("Open Knowledge Hub", { exact: true }).click();
+  await page.getByText("My vocabulary", { exact: true }).click();
+  await click("Reveal meaning");
+  await page.getByText(word.sense).waitFor();
+  await click("Finish practice");
+  await page.getByText("Practice complete.").waitFor();
+  console.log(
+    "PASS Reading blank answers, draft recovery, submission, delayed grading, skipped answer, passage evidence, six widths, duplicate save and finite vocabulary deck",
+  );
+}

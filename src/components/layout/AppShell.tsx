@@ -28,7 +28,12 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { route: "today", label: "Learning Journey", icon: Route },
-  { route: "learning-hub", label: "Learning Hub", icon: BookOpen },
+  {
+    route: "learning-hub",
+    label: "Learning Hub",
+    icon: BookOpen,
+    matchRoutes: ["learning-hub", "reading-studio"],
+  },
   { route: "ai-studio", label: "AI Studio", icon: Sparkles },
   { route: "knowledge-hub", label: "Knowledge Hub", icon: Library },
   {

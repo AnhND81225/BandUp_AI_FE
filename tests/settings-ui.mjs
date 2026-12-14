@@ -161,6 +161,17 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
+  if (process.argv.includes("--reading")) {
+    const reading = await import("./reading-ui.mjs");
+    extraFixture = reading.fixture;
+    await reading.checkReading(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else await checkSettings();
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
+async function checkSettings() {
   await settings();
   assert.ok(
     await page.evaluate(async () => {
@@ -325,7 +336,4 @@ try {
     });
     assert.deepEqual(errors, []);
   }
-} finally {
-  await browser.close();
-  await new Promise((resolve) => server.close(resolve));
 }

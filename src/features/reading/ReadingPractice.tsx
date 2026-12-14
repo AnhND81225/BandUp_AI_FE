@@ -1,0 +1,516 @@
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Clock3 } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { AppShell } from "../../components/layout/AppShell";
+import { useAppStore } from "../../store/useAppStore";
+import { api, ApiError } from "../../services/api";
+import { decodeAnswers, independentAttempt, saveAnswers } from "../../services/adaptive";
+import {
+  getAttempt,
+  recentAttempts,
+  submitAttempt,
+  type Attempt,
+  type AttemptSummary,
+} from "../../services/practice";
+import { appLocation } from "../../services/routes";
+import { useSessionSubject } from "../auth/AuthGate";
+import { SaveWord, type Word } from "./Vocabulary";
+
+type Passage = {
+  id: string;
+  versionId: string;
+  type: "READING";
+  track: string;
+  title: string;
+  prompt: string;
+  minutes: number;
+  source: { label: string; attribution: string };
+  questions: { id: string; prompt: string; choices: string[] }[];
+};
+type Review = {
+  questionId: string;
+  answer: number;
+  quote: string;
+  kind: "PARAPHRASE" | "DISTRACTOR";
+  explanation: string;
+  answered: boolean;
+  correct: boolean;
+};
+type Outcome = {
+  id: string;
+  attemptId: string;
+  status: string;
+  feedback: { readingReview: Review[]; vocabulary: Word[] } | null;
+};
+function passage(value: unknown): Passage {
+  const p = value as Passage;
+  if (
+    p?.type !== "READING" ||
+    !p.prompt?.trim() ||
+    !p.questions?.length ||
+    p.questions.some(
+      (q) =>
+        !q.id ||
+        !q.prompt ||
+        !Array.isArray(q.choices) ||
+        q.choices.length < 2 ||
+        "answer" in q ||
+        "explanation" in q,
+    )
+  )
+    throw new Error("This Reading passage is unavailable.");
+  return p;
+}
+export function ReadingPractice() {
+  const { locationKey, profile } = useAppStore();
+  const location = appLocation(locationKey);
+  const subject = useSessionSubject();
+  return (
+    <AppShell
+      coachContext="Reading Studio"
+      coachInsightTitle="Find the evidence"
+      coachInsightBody="Choose an answer independently. After submission, compare it with the passage and save useful words."
+    >
+      <h1 className="font-headline text-headline-lg">Reading Studio</h1>
+      {location.invalidResource ? (
+        <p role="alert">Invalid Reading link.</p>
+      ) : location.attemptId ? (
+        <Reader key={subject + location.attemptId} id={location.attemptId} />
+      ) : (
+        <Library key={subject + profile.examTrack} track={profile.examTrack} />
+      )}
+    </AppShell>
+  );
+}
+function Library({ track }: { track: string }) {
+  const { navigate } = useAppStore();
+  const [items, setItems] = useState<Passage[]>([]),
+    [history, setHistory] = useState<AttemptSummary[]>([]);
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(true),
+    [retry, setRetry] = useState(0);
+  const [cursor, setCursor] = useState(""),
+    [next, setNext] = useState<string | null>(null);
+  const intent = useRef<{ version: string; session: string; attempt: string } | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    setBusy(true);
+    setError("");
+    setItems([]);
+    setNext(null);
+    Promise.allSettled([
+      api<{ items: Passage[]; nextCursor: string | null }>(
+        "/content/items?" +
+          new URLSearchParams({ type: "READING", track, ...(cursor ? { cursor } : {}) }),
+        { signal: c.signal },
+      ).then((p) => {
+        if (!c.signal.aborted) {
+          setItems(p.items.map(passage));
+          setNext(p.nextCursor);
+        }
+      }),
+      recentAttempts(c.signal).then((rows) => {
+        if (!c.signal.aborted) setHistory(rows.filter((r) => r.contentType === "READING"));
+      }),
+    ]).then((results) => {
+      if (c.signal.aborted) return;
+      setBusy(false);
+      for (const r of results) if (r.status === "rejected") setError(r.reason.message);
+    });
+    return () => c.abort();
+  }, [track, cursor, retry]);
+  async function start(p: Passage) {
+    setBusy(true);
+    setError("");
+    if (intent.current?.version !== p.versionId)
+      intent.current = {
+        version: p.versionId,
+        session: crypto.randomUUID(),
+        attempt: crypto.randomUUID(),
+      };
+    try {
+      const a = await independentAttempt(p.track, p.id, p.versionId, intent.current);
+      navigate("reading-studio", { attempt: a.id });
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="reading-stack">
+      <div className="reading-banner">
+        <BookOpen size={28} aria-hidden="true" />
+        <div>
+          <h2>Passage practice</h2>
+          <p>{track} · Review evidence and vocabulary after submission.</p>
+        </div>
+      </div>
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
+            Refresh library
+          </button>
+        </p>
+      )}
+      {busy && <p role="status">Loading Reading practice…</p>}
+      {!busy && !error && !items.length && (
+        <div className="ui-surface reading-stack">
+          <h2>No reviewed passages yet</h2>
+          <p>Published passages for your track will appear here.</p>
+          <ActionPillButton href="#learning-hub">Back to Learning Hub</ActionPillButton>
+        </div>
+      )}
+      {items.map((p) => (
+        <article key={p.versionId} className="ui-surface reading-row">
+          <div>
+            <h2>{p.title}</h2>
+            <p>
+              <Clock3 size={15} aria-hidden="true" /> {p.minutes} min · {p.questions.length}{" "}
+              {p.questions.length === 1 ? "question" : "questions"}
+            </p>
+          </div>
+          <ActionPillButton disabled={busy} onClick={() => start(p)}>
+            Start passage
+          </ActionPillButton>
+        </article>
+      ))}
+      <div className="flex flex-wrap gap-md">
+        {cursor && (
+          <button className="ui-button" onClick={() => setCursor("")}>
+            First page
+          </button>
+        )}
+        {next && (
+          <button className="ui-button" onClick={() => setCursor(next)}>
+            More passages
+          </button>
+        )}
+      </div>
+      {!!history.length && <h2>Recent attempts</h2>}
+      {history.map((a) => (
+        <article key={a.id} className="ui-surface reading-row">
+          <div>
+            <h3>{a.title}</h3>
+            <p>{new Date(a.startedAt).toLocaleString()}</p>
+          </div>
+          <button
+            className="ui-button"
+            disabled={busy}
+            onClick={() => navigate("reading-studio", { attempt: a.id })}
+          >
+            {a.state === "DRAFT" ? "Resume" : "Review"}
+          </button>
+        </article>
+      ))}
+    </section>
+  );
+}
+function Reader({ id }: { id: string }) {
+  const [attempt, setAttempt] = useState<Attempt | null>(null),
+    [answers, setAnswers] = useState<Record<string, number>>({});
+  const [outcome, setOutcome] = useState<Outcome | null>(null),
+    [highlight, setHighlight] = useState("");
+  const [busy, setBusy] = useState(false),
+    [dirty, setDirty] = useState(false),
+    [assisted, setAssisted] = useState(false);
+  const [error, setError] = useState(""),
+    [retry, setRetry] = useState(0);
+  const { navigate } = useAppStore();
+  const submitKey = useRef({ revision: -1, key: "" });
+  const words = useRef<(HTMLDivElement | null)[]>([]);
+  const mark = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    let timer: ReturnType<typeof setTimeout>,
+      polls = 0;
+    setError("");
+    setOutcome(null);
+    setHighlight("");
+    setAttempt(null);
+    async function poll(p: Passage) {
+      try {
+        const value = await api<Outcome>("/assessments/by-attempt/" + id, { signal: c.signal });
+        if (c.signal.aborted) return;
+        if (value.attemptId !== id) throw new Error("Assessment mismatch.");
+        if (value.status === "COMPLETED") {
+          const rows = value.feedback?.readingReview;
+          if (
+            !rows ||
+            rows.length !== p.questions.length ||
+            !Array.isArray(value.feedback?.vocabulary) ||
+            value.feedback.vocabulary.some(
+              (w) => !w.lemma || !w.sense || !w.context || !p.prompt.includes(w.context),
+            ) ||
+            p.questions.some((q) => {
+              const row = rows.find((r) => r.questionId === q.id);
+              return (
+                !row ||
+                !row.quote ||
+                !p.prompt.includes(row.quote) ||
+                !Number.isInteger(row.answer) ||
+                q.choices[row.answer] === undefined
+              );
+            })
+          )
+            throw new Error("Reading feedback is unavailable. Check the saved result later.");
+          setOutcome(value);
+          return;
+        }
+        if (!["QUEUED", "RUNNING", "WAITING"].includes(value.status))
+          throw new Error("This assessment needs attention. Your answers are saved.");
+      } catch (e) {
+        if (c.signal.aborted) return;
+        if (!(e instanceof ApiError && e.status === 404)) {
+          setError((e as Error).message);
+          return;
+        }
+      }
+      if (++polls < 20) timer = setTimeout(() => void poll(p), 2000);
+      else setError("Your answers are saved. Check the assessment again later.");
+    }
+    getAttempt(id, c.signal)
+      .then((a) => {
+        if (c.signal.aborted) return;
+        if (a.id !== id) throw new Error("Attempt mismatch.");
+        const p = passage(a.content);
+        const saved = decodeAnswers(a.text);
+        setAnswers(saved.answers);
+        setAssisted(saved.assisted);
+        setDirty(false);
+        setAttempt(a);
+        if (a.state === "SUBMITTED") void poll(p);
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) setError(e.message);
+      });
+    return () => {
+      c.abort();
+      clearTimeout(timer);
+    };
+  }, [id, retry]);
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  async function persist(submit: boolean) {
+    if (!attempt || busy) return;
+    if (
+      submit &&
+      !window.confirm("Submit your answers? Unanswered questions will be marked as skipped.")
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const a =
+        dirty || !attempt.text ? await saveAnswers(attempt, answers, assisted, "") : attempt;
+      setAttempt(a);
+      setDirty(false);
+      if (submit) {
+        if (submitKey.current.revision !== a.revision)
+          submitKey.current = { revision: a.revision, key: crypto.randomUUID() };
+        await submitAttempt(a.id, submitKey.current.key, a.revision);
+        setRetry((n) => n + 1);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const p = attempt && passage(attempt.content),
+    submitted = attempt?.state === "SUBMITTED";
+  const start = p && highlight ? p.prompt.indexOf(highlight) : -1;
+  const rows = outcome?.feedback?.readingReview;
+  return (
+    <section className="reading-stack">
+      <div className="reading-nav">
+        <ActionPillButton
+          disabled={busy}
+          onClick={() => {
+            if (!dirty || window.confirm("Leave without saving your latest answers?"))
+              navigate("reading-studio");
+          }}
+          tone="secondary"
+        >
+          All passages
+        </ActionPillButton>
+        {p && (
+          <strong role="status">
+            {rows
+              ? rows.filter((r) => r.correct).length + " / " + rows.length + " correct"
+              : submitted
+                ? "Submitted"
+                : Object.keys(answers).length + " / " + p.questions.length + " answered"}
+          </strong>
+        )}
+      </div>
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button
+            className="ui-button"
+            onClick={() => {
+              if (!dirty || confirm("Discard local changes and reload the saved answers?"))
+                setRetry((n) => n + 1);
+            }}
+          >
+            Reload saved state
+          </button>
+        </p>
+      )}
+      {!error && !attempt && <p role="status">Opening passage…</p>}
+      {submitted && !rows && !error && <p role="status">Checking answers…</p>}
+      {attempt && p && (
+        <div className="reading-grid">
+          <article className="ui-surface reading-stack reading-passage">
+            <h2>{p.title}</h2>
+            <p>
+              {start < 0 ? (
+                p.prompt
+              ) : (
+                <>
+                  {p.prompt.slice(0, start)}
+                  <mark ref={mark} tabIndex={-1}>
+                    {highlight}
+                  </mark>
+                  {p.prompt.slice(start + highlight.length)}
+                </>
+              )}
+            </p>
+            <small>
+              {p.source?.label} {p.source?.attribution}
+            </small>
+            {outcome?.feedback && (
+              <div className="flex flex-wrap gap-sm" aria-label="Passage vocabulary">
+                {outcome.feedback.vocabulary.map((word, index) => (
+                  <button
+                    key={index}
+                    className="ui-button"
+                    onClick={() => {
+                      words.current[index]?.focus();
+                      words.current[index]?.scrollIntoView({ block: "center" });
+                    }}
+                  >
+                    {word.lemma}
+                  </button>
+                ))}
+              </div>
+            )}
+          </article>
+          <div className="reading-stack">
+            {p.questions.map((q, i) => {
+              const review = rows?.find((r) => r.questionId === q.id);
+              return (
+                <article className="ui-surface reading-stack" key={q.id}>
+                  <fieldset disabled={busy || submitted}>
+                    <legend>
+                      {i + 1}. {q.prompt}
+                    </legend>
+                    {q.choices.map((choice, j) => (
+                      <label className="reading-choice" key={j}>
+                        <input
+                          type="radio"
+                          name={q.id}
+                          checked={answers[q.id] === j}
+                          onChange={() => {
+                            setAnswers({ ...answers, [q.id]: j });
+                            setDirty(true);
+                          }}
+                        />
+                        {choice}
+                      </label>
+                    ))}
+                  </fieldset>
+                  {review && (
+                    <div className="reading-evidence">
+                      <strong>
+                        {!review.answered ? "Skipped" : review.correct ? "Correct" : "Incorrect"} ·{" "}
+                        {q.choices[review.answer]}
+                      </strong>
+                      <p>{review.explanation}</p>
+                      <button
+                        className="ui-button"
+                        onClick={() => {
+                          setHighlight(review.quote);
+                          requestAnimationFrame(() => {
+                            mark.current?.focus();
+                            mark.current?.scrollIntoView({ block: "center" });
+                          });
+                        }}
+                      >
+                        Show evidence
+                      </button>
+                      <p>
+                        {review.kind === "PARAPHRASE" ? "Paraphrase" : "Distractor"} · “
+                        {review.quote}”
+                      </p>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+            {!submitted && (
+              <div className="ui-surface reading-stack">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={assisted}
+                    disabled={busy || decodeAnswers(attempt.text).assisted}
+                    onChange={(e) => {
+                      setAssisted(e.target.checked);
+                      setDirty(true);
+                    }}
+                  />{" "}
+                  I used help on this passage
+                </label>
+                <p role="status">
+                  {dirty
+                    ? "Unsaved changes"
+                    : attempt.text
+                      ? "Answers saved"
+                      : "Choose one answer per question."}
+                </p>
+                <div className="flex flex-wrap gap-md">
+                  <button
+                    className="ui-button"
+                    disabled={!dirty || busy}
+                    onClick={() => persist(false)}
+                  >
+                    Save draft
+                  </button>
+                  <ActionPillButton
+                    disabled={busy || !Object.keys(answers).length}
+                    onClick={() => persist(true)}
+                  >
+                    Submit answers
+                  </ActionPillButton>
+                </div>
+              </div>
+            )}
+            {outcome?.feedback && (
+              <>
+                <h2>Vocabulary</h2>
+                {outcome.feedback.vocabulary.map((word, index) => (
+                  <div
+                    className="reading-word"
+                    tabIndex={-1}
+                    ref={(el) => {
+                      words.current[index] = el;
+                    }}
+                    key={index}
+                  >
+                    <SaveWord word={word} index={index} evaluationId={outcome.id} />
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

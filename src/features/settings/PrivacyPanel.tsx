@@ -56,10 +56,7 @@ export function PrivacyPanel() {
         <span className="settings-step" aria-hidden="true">
           04
         </span>
-        <div>
-          <h2>Your account data</h2>
-          <p>Your records, under your control.</p>
-        </div>
+        <h2>Your account data</h2>
       </div>
       <div className="settings-privacy-layout">
         <div className="settings-privacy-copy">

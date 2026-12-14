@@ -102,7 +102,6 @@ export function AdminAccessView() {
             BandUp<span className="admin-brand-caption">Administration</span>
           </span>
         </a>
-        <p className="admin-nav-label">Workspace</p>
         <nav aria-label="Admin sections" className="admin-nav">
           {tabs.map(({ name, icon: Icon }) => (
             <button
@@ -135,10 +134,7 @@ export function AdminAccessView() {
       </aside>
       <div className="admin-main">
         <header className="admin-topbar">
-          <div>
-            <span className="admin-eyebrow">BandUp workspace</span>
-            <h1>Admin Console</h1>
-          </div>
+          <h1>Admin Console</h1>
           <button
             type="button"
             className="ui-button admin-refresh"
@@ -150,7 +146,6 @@ export function AdminAccessView() {
         </header>
         <section className="admin-hero" aria-labelledby="admin-section-title">
           <div>
-            <p className="admin-eyebrow">Administration / {tab}</p>
             <h2 id="admin-section-title">{tab}</h2>
             <p>{selected.description}</p>
           </div>

@@ -47,50 +47,45 @@ export function RecentWriting() {
       ) : !rows.length ? (
         <p className="ui-muted">Choose a task below. Your saved work will appear here.</p>
       ) : (
-        <>
-          <p className="ui-muted text-body-sm mb-md">
-            Only work saved to your account appears here. Unsynced edits stay on this device.
-          </p>
-          {rows.map((row) => (
-            <article key={row.id} className="ui-list-row">
-              <div className="flex items-center gap-md min-w-0">
-                <span className="ui-emblem">
-                  <PenLine size={19} aria-hidden />
-                </span>
-                <div className="min-w-0 break-words">
-                  <h3>{row.title}</h3>
-                  <p className="ui-meta">
-                    <StatusBadge state={row.state} />
-                    {row.track} · {displayLabel(row.mode)}
-                    <time dateTime={row.startedAt}>
-                      {new Date(row.startedAt).toLocaleString(undefined, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </time>
-                  </p>
-                </div>
+        rows.map((row) => (
+          <article key={row.id} className="ui-list-row">
+            <div className="flex items-center gap-md min-w-0">
+              <span className="ui-emblem">
+                <PenLine size={19} aria-hidden />
+              </span>
+              <div className="min-w-0 break-words">
+                <h3>{row.title}</h3>
+                <p className="ui-meta">
+                  <StatusBadge state={row.state} />
+                  {row.track} · {displayLabel(row.mode)}
+                  <time dateTime={row.startedAt}>
+                    {new Date(row.startedAt).toLocaleString(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                </p>
               </div>
-              <div className="ui-actions">
-                <a
-                  className={row.state === "DRAFT" ? "ui-button bg-primary" : "ui-button"}
-                  href={routeHash(
-                    row.contentType === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
-                    { attempt: row.id },
-                  )}
-                >
-                  {row.state === "DRAFT" ? "Resume draft" : "Open saved response"}
-                  <ArrowRight size={16} aria-hidden />
+            </div>
+            <div className="ui-actions">
+              <a
+                className={row.state === "DRAFT" ? "ui-button bg-primary" : "ui-button"}
+                href={routeHash(
+                  row.contentType === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
+                  { attempt: row.id },
+                )}
+              >
+                {row.state === "DRAFT" ? "Resume draft" : "Open saved response"}
+                <ArrowRight size={16} aria-hidden />
+              </a>
+              {row.state === "SUBMITTED" ? (
+                <a className="ui-button" href={routeHash("assessment", { attempt: row.id })}>
+                  View saved feedback
                 </a>
-                {row.state === "SUBMITTED" ? (
-                  <a className="ui-button" href={routeHash("assessment", { attempt: row.id })}>
-                    View saved feedback
-                  </a>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </>
+              ) : null}
+            </div>
+          </article>
+        ))
       )}
     </section>
   );

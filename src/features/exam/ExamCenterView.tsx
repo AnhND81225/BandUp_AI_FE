@@ -35,10 +35,7 @@ export function ExamCenterView() {
       coachPlaceholder="Ask about a saved task"
     >
       <header className="ui-section-head">
-        <div>
-          <h1 className="font-headline text-headline-lg">Exam Center</h1>
-          <p className="ui-muted mt-xs">Review your writing feedback and practise again.</p>
-        </div>
+        <h1 className="font-headline text-headline-lg">Exam Center</h1>
         <button className="ui-button bg-primary" onClick={() => navigate("learning-hub")}>
           Choose writing practice <ArrowRight size={16} aria-hidden />
         </button>

@@ -223,14 +223,14 @@ try {
   assert.deepEqual(writes, [{ minutes: 15 }]);
   mode = "complete";
   await home();
-  await page.getByRole("heading", { name: "Look how far you came today." }).waitFor();
+  await page.getByRole("heading", { name: "Today’s plan is complete" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Continue learning" }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "View saved lesson" }).count(), 2);
   mode = "empty";
   await home();
   await page.getByText("No reviewed task fits this plan yet.", { exact: false }).waitFor();
   assert.equal(await page.locator(".journey-step").count(), 0);
-  await page.getByRole("heading", { name: "Make room for your first milestone." }).waitFor();
+  await page.getByRole("heading", { name: "No milestones yet" }).waitFor();
   assert.equal(await page.locator(".journey-milestones li").count(), 0);
   mode = "loading";
   await home();

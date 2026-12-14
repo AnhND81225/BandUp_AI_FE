@@ -12,7 +12,6 @@ export const ROUTES: Record<
   "learning-hub": { status: "LIVE" },
   "ai-studio": {
     status: "PARTIAL",
-    note: "Saved guided writing/text conversations and recorded Speaking. Roleplay and shadowing remain unavailable.",
   },
   "writing-studio": { status: "LIVE" },
   "writing-task1": { status: "LIVE" },
@@ -32,7 +31,6 @@ export const ROUTES: Record<
   "my-progress": { status: "LIVE" },
   "knowledge-hub": {
     status: "PARTIAL",
-    note: "Explore reviewed resources. Scheduled vocabulary reviews are not available yet.",
   },
   "exam-center": {
     status: "PARTIAL",

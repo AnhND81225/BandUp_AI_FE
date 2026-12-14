@@ -12,18 +12,6 @@
   line-height: 1.15;
   margin: 8px 0;
 }
-.journey-heading p {
-  color: #716a7c;
-  font-size: 14px;
-  max-width: 54ch;
-  text-wrap: pretty;
-}
-.journey-eyebrow {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #74658e;
-}
 .journey-refresh.ui-button {
   background: transparent;
   color: #6c627a;
@@ -50,9 +38,6 @@
   position: relative;
   overflow: hidden;
   animation: journey-arrive 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.journey-hero .journey-eyebrow {
-  color: #e6dcff;
 }
 .journey-hero h2 {
   font-size: clamp(24px, 2.2vw, 30px);

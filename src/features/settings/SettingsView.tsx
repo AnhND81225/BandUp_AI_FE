@@ -79,13 +79,7 @@ export function SettingsView() {
     >
       <div className="settings-page">
         <header className="settings-heading">
-          <div>
-            <span className="settings-eyebrow">Your workspace · Settings</span>
-            <h1>Profile &amp; Study Settings</h1>
-            <p>
-              A study routine that fits your life. Fine-tune your goals, preferences and account.
-            </p>
-          </div>
+          <h1>Profile &amp; Study Settings</h1>
           <button
             type="button"
             onClick={() => setCoachOpen(!coachOpen)}
@@ -103,10 +97,7 @@ export function SettingsView() {
                 <span className="settings-step" aria-hidden="true">
                   01
                 </span>
-                <div>
-                  <h2>Learning preferences</h2>
-                  <p>Your goals. Your pace.</p>
-                </div>
+                <h2>Learning preferences</h2>
               </div>
               <div className="settings-fields">
                 <div className="settings-field">
@@ -238,30 +229,15 @@ export function SettingsView() {
               <span className="settings-step" aria-hidden="true">
                 02
               </span>
-              <div>
-                <h2>Study setup</h2>
-                <p>Make room for your next step.</p>
-              </div>
+              <h2>Study setup</h2>
             </div>
             <div className="settings-callout">
-              <strong>
-                {examDateStatus === "EXPIRED"
-                  ? "Time for a new target"
-                  : examDateStatus === "NOT_BOOKED"
-                    ? "No exam date? No rush."
-                    : "Your exam is scheduled"}
-              </strong>
-              <p>
-                {examDateStatus === "EXPIRED"
-                  ? "Your saved exam date has passed. Update it or clear it when ready."
-                  : examDateStatus === "NOT_BOOKED"
-                    ? "Set a date when you are ready. You can keep learning in the meantime."
-                    : "Keep your study preferences aligned with the time you have."}
-              </p>
+              {examDateStatus === "EXPIRED"
+                ? "Your exam date has passed. Update or clear it."
+                : examDateStatus === "NOT_BOOKED"
+                  ? "No exam date set. You can add one later."
+                  : "Your exam date is set."}
             </div>
-            <p className="settings-muted">
-              Revisit your goals or check your skills with an available reviewed diagnostic.
-            </p>
             <button
               type="button"
               onClick={() => navigate("onboarding")}
@@ -286,33 +262,25 @@ export function SettingsView() {
             <span className="settings-step" aria-hidden="true">
               03
             </span>
-            <div>
-              <h2>Account &amp; access</h2>
-              <p>A few essentials, all in one place.</p>
-            </div>
+            <h2>Account &amp; access</h2>
           </div>
           <div className="settings-account-grid">
-            <div>
-              <p className="settings-muted">
-                Manage your password securely, or sign out of this device.
-              </p>
-              <div className="settings-actions mt-5">
-                <a
-                  className="ui-button settings-button settings-button-quiet"
-                  href="/oauth2/authorization/bandup?action=password"
-                >
-                  Change password securely <SettingsArrow />
-                </a>
-                <button
-                  type="button"
-                  className="settings-button settings-button-quiet"
-                  onClick={() => {
-                    void logout().catch((error) => setError(error.message));
-                  }}
-                >
-                  Sign out
-                </button>
-              </div>
+            <div className="settings-actions self-start">
+              <a
+                className="ui-button settings-button settings-button-quiet"
+                href="/oauth2/authorization/bandup?action=password"
+              >
+                Change password securely <SettingsArrow />
+              </a>
+              <button
+                type="button"
+                className="settings-button settings-button-quiet"
+                onClick={() => {
+                  void logout().catch((error) => setError(error.message));
+                }}
+              >
+                Sign out
+              </button>
             </div>
             <details className="settings-import">
               <summary>Import an old profile from this browser</summary>

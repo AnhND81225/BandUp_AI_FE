@@ -6,24 +6,24 @@ import { AppRoute } from "../../types/bandup";
 const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: "shadowing" }> = {
   "Writing Coach": {
     route: "writing-studio",
-    subtitle: "Resume an owned saved draft or choose a published Writing task.",
+    subtitle: "Resume a draft or choose a writing task.",
   },
   "Speaking Examiner": {
     route: "speaking-studio",
-    subtitle: "Practise typed turns around your selected guided task. Audio comes later.",
+    subtitle: "Practise a guided conversation.",
   },
   "AI Roleplay": {
     route: "speaking-studio",
-    subtitle: "Roleplay scenarios are unavailable until the approved M10 expansion.",
+    subtitle: "Roleplay scenarios are unavailable.",
   },
   "Shadowing Studio": {
     route: "listening-studio",
-    subtitle: "Audio and shadowing are unavailable until the approved M10 expansion.",
+    subtitle: "Audio and shadowing are unavailable.",
     mode: "shadowing",
   },
   "Brainstorm Assistant": {
     route: "writing-studio",
-    subtitle: "Use your owned guided Writing task for source-backed concepts and hints.",
+    subtitle: "Get ideas and hints for your writing task.",
   },
 };
 
@@ -53,19 +53,14 @@ export function AIStudioView() {
     <AppShell
       coachContext="AI Studio"
       coachInsightTitle="Where should you start?"
-      coachInsightBody="Choose a published task for grounded Writing support. Saved guided text conversations are available; audio and roleplay remain unavailable."
-      coachPlaceholder="e.g., How does Shadowing work?"
+      coachInsightBody="Choose a writing task for feedback or practise speaking."
+      coachPlaceholder="Ask about a studio"
       coachInputLabel="Ask about a studio"
     >
       <OwnedConversation />
       {/* Page Header */}
       <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
-        <div className="flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-lg text-on-surface text-balance">AI Studio</h1>
-          <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-            Guided writing feedback and saved text conversations grounded in reviewed knowledge.
-          </p>
-        </div>
+        <h1 className="font-headline text-headline-lg text-on-surface text-balance">AI Studio</h1>
 
         <button
           type="button"
@@ -154,8 +149,8 @@ export function AIStudioView() {
             <div className="flex flex-col gap-xs">
               <h2 className="font-headline text-headline-md text-on-surface">Speaking Examiner</h2>
               <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Saved typed conversations with grounded feedback. Audio interviews are planned for a
-                later milestone.
+                Saved typed conversations with grounded feedback. Live audio interviews are
+                unavailable.
               </p>
             </div>
 
@@ -206,13 +201,19 @@ export function AIStudioView() {
           </div>
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">12 scenarios</span>
+            <span
+              id="roleplay-availability"
+              className="font-label text-label-sm text-on-surface-secondary"
+            >
+              Unavailable
+            </span>
             <button
               type="button"
+              aria-describedby="roleplay-availability"
               onClick={() => setSelectedAIStudio("AI Roleplay")}
               className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
-              Choose Scene
+              View details
             </button>
           </footer>
         </article>
@@ -234,17 +235,21 @@ export function AIStudioView() {
               <h2 className="font-title text-title-lg text-on-surface">Shadowing Studio</h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
                 Listen to model sentences and practise rhythm, stress, and vowel contrasts aloud.
-                Recording and pronunciation scoring are coming soon.
               </p>
             </div>
           </div>
 
           <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">5-min drills</span>
+            <span
+              id="shadowing-availability"
+              className="font-label text-label-sm text-on-surface-secondary"
+            >
+              Unavailable
+            </span>
             <button
               type="button"
               disabled
-              aria-describedby="studio-availability"
+              aria-describedby="shadowing-availability"
               className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
               Start Drill
@@ -289,9 +294,6 @@ export function AIStudioView() {
         </article>
       </section>
 
-      <p id="studio-availability" role="note">
-        Roleplay and audio shadowing are unavailable. They are planned for M10.
-      </p>
       {/* Selected Studio Quick-Launch Banner */}
       <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
         <div className="flex items-center gap-md">
@@ -301,9 +303,7 @@ export function AIStudioView() {
             </span>
           </span>
           <div className="flex flex-col">
-            <span className="font-title text-title-md text-on-surface">
-              Ready: {selectedAIStudio}
-            </span>
+            <span className="font-title text-title-md text-on-surface">{selectedAIStudio}</span>
             <span className="font-body text-body-sm text-on-surface-secondary">
               {activeCfg.subtitle}
             </span>

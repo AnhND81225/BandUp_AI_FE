@@ -76,12 +76,7 @@ export function KnowledgeHubView() {
       coachQuickActions={[]}
     >
       <section className="flex flex-col gap-lg">
-        <div>
-          <h1 className="font-headline text-headline-lg">Knowledge Hub</h1>
-          <p className="text-on-surface-secondary">
-            Reviewed concepts and source references for your learning goals.
-          </p>
-        </div>
+        <h1 className="font-headline text-headline-lg">Knowledge Hub</h1>
         <form
           className="flex flex-wrap gap-md"
           onSubmit={(event) => {

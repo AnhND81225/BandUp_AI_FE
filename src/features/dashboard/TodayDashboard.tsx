@@ -78,11 +78,7 @@ export function TodayDashboard() {
     <AppShell coachContext="Learning Journey">
       <div className="today-dashboard learning-journey">
         <header className="journey-heading">
-          <div>
-            <span className="journey-eyebrow">ONE STEP AT A TIME</span>
-            <h1>Learning Journey</h1>
-            <p>Welcome back, {profile.name}. Make a little room for your next step.</p>
-          </div>
+          <h1>Learning Journey</h1>
           <button className="ui-button journey-refresh" onClick={() => setRefresh((n) => n + 1)}>
             Refresh saved data
           </button>
@@ -181,28 +177,21 @@ export function TodayDashboard() {
         </div>
         <section className="journey-hero" aria-labelledby="journey-next">
           <div className="journey-hero-copy">
-            <span className="journey-eyebrow">
-              {finished ? "TODAY’S PLAN · COMPLETE" : "YOUR NEXT CHAPTER"}
-            </span>
             <h2 id="journey-next">
-              {finished
-                ? "Look how far you came today."
-                : nextTask
-                  ? "A small step. Real practice."
-                  : "Your journey starts with a little time."}
+              {finished ? "Today’s plan is complete" : nextTask ? "Next lesson" : "Study plan"}
             </h2>
             <p>
               {finished
-                ? "You’ve completed every task in this plan. Revisit your work and take what you learned into your next session."
+                ? "Choose a duration to start a new plan."
                 : nextTask
                   ? nextTask.content.title
                   : plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT"
-                    ? "No reviewed task fits this plan yet. Explore available practice while your next step takes shape."
+                    ? "No reviewed task fits this plan yet. Try the Learning Hub."
                     : error
                       ? "Your learning record couldn’t be loaded. Refresh saved data before continuing."
                       : !plan
                         ? "Finding your saved plan…"
-                        : "Choose the time you have. We’ll check the reviewed task bank for your next session."}
+                        : "Choose a session length."}
             </p>
             <div className="journey-duration" role="group" aria-label="Time for your next session">
               {(["5", "15", "30", "60"] as StudyDuration[]).map((d) => (
@@ -263,13 +252,12 @@ export function TodayDashboard() {
         <div className="today-grid grid grid-cols-1 xl:grid-cols-12 gap-xl">
           <section className="journey-path xl:col-span-8" aria-labelledby="journey-path-title">
             <header className="journey-section-heading">
-              <span className="journey-eyebrow">THE PATH AHEAD</span>
               <h2 id="journey-path-title">Your next steps</h2>
-              <p>
-                {plan?.studyDate
-                  ? `${plan.studyDate} · ${plan.duration} minutes · ${plan.timezone}`
-                  : "A focused session, built around you."}
-              </p>
+              {plan?.studyDate && (
+                <p>
+                  {plan.studyDate} · {plan.duration} minutes · {plan.timezone}
+                </p>
+              )}
             </header>
             {plan?.refreshPending ? (
               <p role="status">Plan refresh pending. Your active and completed work stays saved.</p>
@@ -350,7 +338,6 @@ export function TodayDashboard() {
             className="journey-milestones xl:col-span-4"
             aria-labelledby="journey-milestone-title"
           >
-            <span className="journey-eyebrow">MOMENTS THAT MATTER</span>
             <h2 id="journey-milestone-title">Your milestones</h2>
             {milestones.length ? (
               <ul>
@@ -371,12 +358,14 @@ export function TodayDashboard() {
             ) : (
               <div className="journey-milestone-empty">
                 <span aria-hidden="true">✧</span>
-                <h3>{data ? "Make room for your first milestone." : "Your record comes first."}</h3>
-                <p>
+                <h3>
                   {data
-                    ? "As independent practice builds evidence, recorded skill milestones will appear here."
-                    : "Milestones will appear when your learning record is available."}
-                </p>
+                    ? "No milestones yet"
+                    : error
+                      ? "Learning record unavailable"
+                      : "Loading milestones…"}
+                </h3>
+                {data && <p>Milestones reflect independent practice.</p>}
               </div>
             )}
             <button className="ui-button" onClick={() => navigate("my-progress")}>

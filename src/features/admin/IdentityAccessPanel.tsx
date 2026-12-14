@@ -104,7 +104,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
         </label>
         <button
           type="submit"
-          className="ui-button border border-border rounded px-lg py-sm"
+          className="ui-button bg-primary border border-border rounded px-lg py-sm"
           disabled={busy}
         >
           Find account
@@ -206,7 +206,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
               <div className="flex gap-md">
                 <button
                   type="button"
-                  className="ui-button bg-primary-container rounded px-lg py-sm"
+                  className={pending.granted ? "ui-button bg-primary" : "ui-button ui-danger"}
                   disabled={busy}
                   onClick={() => void confirm()}
                 >

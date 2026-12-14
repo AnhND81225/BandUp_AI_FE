@@ -431,7 +431,7 @@ function PracticeEditor({
         </button>
         <h1 className="font-headline text-title-md">Writing Studio · {attempt.content.title}</h1>
         <span>
-          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} practice · server started{" "}
+          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} practice · Started{" "}
           {new Date(attempt.startedAt).toLocaleTimeString()}
         </span>
       </header>
@@ -442,7 +442,10 @@ function PracticeEditor({
           <p>
             Content revision {attempt.contentVersion} · {attempt.content.minWords} suggested words
           </p>
-          <p className="break-all text-body-sm">Attempt: {attempt.id}</p>
+          <details className="text-body-sm ui-muted">
+            <summary>Attempt details</summary>
+            <p className="break-all">Attempt: {attempt.id}</p>
+          </details>
         </aside>
         <section className="ui-editor-pane lg:col-span-6 p-lg flex flex-col gap-lg min-w-0">
           <label htmlFor="essay-editor">Your draft</label>
@@ -508,7 +511,7 @@ function PracticeEditor({
                   Save draft
                 </button>
                 <button
-                  className="ui-button"
+                  className="ui-button bg-primary"
                   type="button"
                   disabled={busy || conflict || !!problem || !text.trim()}
                   onClick={submit}

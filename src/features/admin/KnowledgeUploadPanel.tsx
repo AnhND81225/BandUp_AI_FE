@@ -1,3 +1,4 @@
+import { Upload } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -141,10 +142,10 @@ export function KnowledgeUploadPanel() {
         </p>
         <button
           type="submit"
-          className="ui-button self-start bg-primary-container rounded px-lg py-sm"
+          className="ui-button self-start bg-primary rounded px-lg py-sm"
           disabled={!file || busy}
         >
-          {busy ? "Saving…" : "Upload and index"}
+          <Upload size={16} aria-hidden /> {busy ? "Saving…" : "Upload and index"}
         </button>
       </form>
       <button
@@ -209,7 +210,7 @@ export function KnowledgeUploadPanel() {
               {row.state !== "REMOVED" ? (
                 <button
                   type="button"
-                  className="ui-button"
+                  className="ui-button ui-danger ui-danger"
                   disabled={busy || loading || !!error}
                   onClick={() => setRemove(row)}
                 >

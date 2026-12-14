@@ -8,12 +8,10 @@ export const ROUTES: Record<
   onboarding: { status: "LIVE" },
   diagnostic: {
     status: "PARTIAL",
-    note: "Reviewed objective sub-skills only; no overall IELTS band.",
   },
   "learning-hub": { status: "LIVE" },
   "ai-studio": {
     status: "PARTIAL",
-    note: "Saved guided writing/text conversations and recorded Speaking. Roleplay and shadowing remain unavailable.",
   },
   "writing-studio": { status: "LIVE" },
   "writing-task1": { status: "LIVE" },
@@ -23,28 +21,26 @@ export const ROUTES: Record<
   },
   "reading-studio": {
     status: "UNAVAILABLE",
-    note: "Reviewed Reading passages and answer evidence are planned for M10.",
+    note: "Reading practice is not available yet.",
   },
   "listening-studio": {
     status: "UNAVAILABLE",
-    note: "Licensed Listening audio and durable answer grading are planned for M10.",
+    note: "Listening practice is not available yet.",
   },
   "mistake-dna": { status: "LIVE" },
   "my-progress": { status: "LIVE" },
   "knowledge-hub": {
     status: "PARTIAL",
-    note: "Reviewed knowledge library. Vocabulary scheduling and SRS are planned for M10.",
   },
   "exam-center": {
     status: "PARTIAL",
-    note: "Saved writing history is available. Full IELTS mock exams are planned for M10.",
   },
   "learning-session": { status: "LIVE" },
   assessment: { status: "LIVE" },
   settings: { status: "LIVE" },
   admin: {
     status: "PARTIAL",
-    note: "Verified AI/content operations. Incident response and production release operations remain M9.",
+    note: "Manage BandUp content, access and AI usage.",
   },
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

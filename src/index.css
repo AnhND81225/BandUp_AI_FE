@@ -1,8 +1,15 @@
 @import "tailwindcss";
 @import "./styles/rounded.css";
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 @theme {
-  --color-primary: #6b55cd;
+  --color-primary: #6c5ce7;
   --color-on-primary: #ffffff;
   --color-primary-container: #eeebfa;
   --color-on-primary-container: #503c9a;
@@ -10,12 +17,12 @@
   --color-on-ai-accent: #0f0f0f;
   --color-ai-container: #f5f3ff;
   --color-on-ai-container: #3c0091;
-  --color-background: #f2f2f8;
-  --color-on-background: #19191d;
+  --color-background: #f7f8fc;
+  --color-on-background: #202338;
   --color-surface: #ffffff;
-  --color-on-surface: #19191d;
+  --color-on-surface: #202338;
   --color-surface-subtle: #f1f5f9;
-  --color-on-surface-secondary: #676772;
+  --color-on-surface-secondary: #61667a;
   --color-border: #e5e4ec;
   --color-border-strong: #cbd5e1;
   --color-success: #10b981;
@@ -31,7 +38,7 @@
   --color-error-container: #fef2f2;
   --color-on-error-container: #991b1b;
 
-  --font-sans: "Nunito", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
   --font-display: var(--font-sans);
   --font-headline: var(--font-sans);
   --font-title: var(--font-sans);
@@ -40,9 +47,9 @@
   --font-mono: var(--font-sans);
 
   --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
-  --radius-xl: 29px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 18px;
 
   --spacing-xs: 4px;
   --spacing-sm: 8px;

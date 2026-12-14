@@ -1,3 +1,14 @@
+import {
+  Route,
+  BookOpen,
+  Sparkles,
+  Library,
+  Network,
+  ClipboardCheck,
+  Settings,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import { ROUTES } from "../../services/routes";
 import { useAdminAccess } from "../../features/auth/AuthGate";
 import React, { useState } from "react";
@@ -10,24 +21,29 @@ import { SafeImage } from "../common/SafeImage";
 interface NavItem {
   route: AppRoute;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   matchRoutes?: AppRoute[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { route: "today", label: "Learning Journey", icon: "route" },
-  { route: "learning-hub", label: "Learning Hub", icon: "menu_book" },
-  { route: "ai-studio", label: "AI Studio", icon: "auto_awesome" },
-  { route: "knowledge-hub", label: "Knowledge Hub", icon: "style" },
+  { route: "today", label: "Learning Journey", icon: Route },
+  { route: "learning-hub", label: "Learning Hub", icon: BookOpen },
+  { route: "ai-studio", label: "AI Studio", icon: Sparkles },
+  { route: "knowledge-hub", label: "Knowledge Hub", icon: Library },
   {
     route: "my-progress",
     label: "My Progress",
-    icon: "account_tree",
+    icon: Network,
     matchRoutes: ["my-progress", "mistake-dna"],
   },
-  { route: "exam-center", label: "Exam Center", icon: "assignment_turned_in" },
-  { route: "settings", label: "Settings", icon: "settings" },
-  { route: "admin", label: "Admin Console", icon: "admin_panel_settings" },
+  {
+    route: "exam-center",
+    label: "Exam Center",
+    icon: ClipboardCheck,
+    matchRoutes: ["exam-center", "diagnostic"],
+  },
+  { route: "settings", label: "Settings", icon: Settings },
+  { route: "admin", label: "Admin Console", icon: ShieldCheck },
 ];
 
 export interface CoachQuickAction {
@@ -114,13 +130,7 @@ export function AppShell({
                 : "text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
             }`}
           >
-            <span
-              className="material-symbols-outlined text-[20px] shrink-0"
-              style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
-              aria-hidden="true"
-            >
-              {item.icon}
-            </span>
+            <item.icon size={19} strokeWidth={1.8} aria-hidden className="shrink-0" />
             {!sidebarCollapsed || onAfterSelect ? (
               <span className="truncate">{item.label}</span>
             ) : null}
@@ -532,7 +542,7 @@ export function AppShell({
             </span>
           </button>
         </header>
-        {ROUTES[route].note ? (
+        {ROUTES[route].status === "PARTIAL" && ROUTES[route].note ? (
           <p role="note" className="border border-border rounded p-md bg-surface-subtle">
             {ROUTES[route].note}
           </p>

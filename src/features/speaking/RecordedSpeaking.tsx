@@ -435,7 +435,7 @@ export function RecordedSpeaking() {
               </label>
               <div className="flex flex-wrap gap-md">
                 <button
-                  className="ui-button"
+                  className="ui-button bg-primary"
                   onClick={() => void record()}
                   disabled={!consent || busy || recording || micStarting}
                 >

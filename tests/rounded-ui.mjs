@@ -151,6 +151,18 @@ export function fixture(request, url) {
     };
     return reply(attempt);
   }
+  if (path === "/practice/attempts" && url.searchParams.has("writingOnly"))
+    return reply(
+      tasks.map((task, index) => ({
+        id: id(51 + index),
+        contentType: task.type,
+        title: task.title,
+        track: task.track,
+        mode: "GUIDED",
+        state: index ? "SUBMITTED" : "DRAFT",
+        startedAt: "2026-12-09T09:10:00Z",
+      })),
+    );
   if (path === "/practice/attempts") return reply([]);
   if (path.startsWith("/practice/attempts/") && path.endsWith("/draft")) {
     const body = request.postDataJSON();
@@ -237,13 +249,13 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         await page
           .locator("h1")
           .first()
-          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Nunito")),
+          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Plus Jakarta Sans")),
         `Heading font on ${route}`,
       );
       assert.ok(
         await page
           .locator("body")
-          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Nunito")),
+          .evaluate((el) => getComputedStyle(el).fontFamily.includes("Plus Jakarta Sans")),
         `Body font on ${route}`,
       );
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
@@ -259,6 +271,23 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .map((e) => [e.tagName, e.className]),
       }));
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      if (route === "learning-hub") {
+        const draft = page.getByRole("link", { name: "Resume draft" });
+        assert.equal(await draft.getAttribute("href"), "#writing-task1?attempt=" + id(51));
+        assert.equal(
+          await page.getByRole("link", { name: "View saved feedback" }).getAttribute("href"),
+          "#assessment?attempt=" + id(52),
+        );
+        await page.getByRole("heading", { name: "Practice library" }).waitFor();
+      }
+      if (route === "diagnostic") {
+        await page.getByText("No diagnostic available yet").waitFor();
+        assert.equal(await page.getByLabel("Diagnostic history").count(), 0);
+      }
+      if (route === "exam-center") {
+        await page.getByText("No submitted writing assessments yet.").waitFor();
+        assert.equal(await page.getByText(/M10/).count(), 0);
+      }
       await checkPresentation(page);
       const clipped = await page.evaluate(() => {
         const frame = document.querySelector("#root").getBoundingClientRect();
@@ -289,25 +318,17 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         );
       for (const [kind, radius] of shapes)
         assert.ok(
-          radius >= (kind === "button" ? 999 : kind === "surface" ? 29 : 14),
+          kind === "surface" ? radius >= 16 && radius <= 20 : radius >= 10 && radius <= 12,
           `${route}: ${kind} radius ${radius}`,
         );
-      if (
-        [1680, 390].includes(width) &&
-        [
-          "today",
-          "ai-studio",
-          "speaking-studio",
-          "writing-studio",
-          "knowledge-hub",
-          "admin",
-        ].includes(route)
-      ) {
+      // settings-ui captures Settings after revealing every section on scroll.
+      if (route !== "settings" && [1680, 390].includes(width)) {
+        await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(700);
         await page.screenshot({ path: `${artifacts}/${route}-${width}.png`, fullPage: true });
       }
     }
-    console.log(`PASS Rounded presentation on all 18 routes at ${width}px`);
+    console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });

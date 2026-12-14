@@ -1,3 +1,4 @@
+import { ArrowRight, Clock3, FileText, ChartColumn, NotebookPen } from "lucide-react";
 import { displayLabel } from "../../components/common/StatusBadge";
 import { RecentWriting } from "./RecentWriting";
 import { sessionRecovery } from "../../services/recoveryStorage";
@@ -66,32 +67,31 @@ export function LearningHubView() {
     <AppShell
       coachContext="Learning Hub"
       coachInsightTitle="Published writing practice"
-      coachInsightBody="Choose reviewed Writing practice, then save, submit and inspect persisted feedback. Learning Journey provides your current server-backed learning plan."
+      coachInsightBody="Choose a writing task, save your draft and submit it for feedback. Find your study plan in Learning Journey."
       coachPlaceholder="Ask about a task"
     >
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Learning Hub</h1>
-        <p>
-          Published writing practice · {profile.examTrack}. Numeric IELTS estimates remain
-          unavailable until calibration.
-        </p>
         <RecentWriting />
-        <div className="flex flex-wrap gap-sm" role="group" aria-label="Task type filters">
-          {[
-            ["", "All writing"],
-            ["WRITING_TASK_1", "Writing Task 1"],
-            ["WRITING_TASK_2", "Writing Task 2"],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={type === value}
-              onClick={() => setType(value)}
-              className={`ui-button px-lg py-sm rounded border border-border ${type === value ? "bg-primary-container" : "bg-surface"}`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="ui-section-head mt-sm">
+          <h2>Practice library</h2>
+          <div className="ui-filters" role="group" aria-label="Task type filters">
+            {[
+              ["", "All writing"],
+              ["WRITING_TASK_1", "Writing Task 1"],
+              ["WRITING_TASK_2", "Writing Task 2"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={type === value}
+                onClick={() => setType(value)}
+                className="ui-button"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         {error ? (
           <div role="alert">
@@ -103,35 +103,53 @@ export function LearningHubView() {
         ) : null}
         {loading ? <p role="status">Loading published tasks…</p> : null}
         {!loading && !error && !items.length ? (
-          <p role="status">
-            No reviewed tasks are available for this track yet. Please check back after content
-            review.
-          </p>
+          <p role="status">No tasks match this selection yet. Try another task type.</p>
         ) : null}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
           {items.map((item) => (
-            <article
-              key={item.versionId}
-              className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md"
-            >
-              <p className="font-label text-label-sm text-primary">
-                {displayLabel(item.type)} · Revision {item.revision}
-              </p>
-              <h2 className="font-title text-title-lg">{item.title}</h2>
-              {item.approvalPolicy === "OWNER_APPROVAL" ? (
-                <p className="text-body-sm">Owner-confirmed practice</p>
-              ) : null}
+            <article key={item.versionId} className="ui-surface practice-card">
+              <div className="ui-actions">
+                {item.type === "WRITING_TASK_1" ? (
+                  <span className="ui-emblem task-1">
+                    <ChartColumn size={20} aria-hidden />
+                  </span>
+                ) : (
+                  <span className="ui-emblem">
+                    <NotebookPen size={20} aria-hidden />
+                  </span>
+                )}
+                <div>
+                  <small>
+                    {displayLabel(item.type)} · Revision {item.revision}
+                  </small>
+                  <h3>{item.title}</h3>
+                </div>
+              </div>
               <p>{item.objective}</p>
-              <p className="text-body-sm text-on-surface-secondary">
-                {item.minutes} minutes · {item.minWords} words · {item.source.label}
-              </p>
-              <button
-                type="button"
-                onClick={() => start(item)}
-                className="ui-button bg-primary text-on-primary rounded px-lg py-sm"
-              >
-                Start {item.title}
-              </button>
+              <small>
+                {item.approvalPolicy === "OWNER_APPROVAL" && "Owner-confirmed practice · "}
+                {item.source.label}
+              </small>
+              <div className="ui-section-head mt-auto">
+                <div className="ui-meta">
+                  <span>
+                    <Clock3 size={16} aria-hidden />
+                    {item.minutes} minutes
+                  </span>
+                  <span>
+                    <FileText size={16} aria-hidden />
+                    {item.minWords}+ words
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => start(item)}
+                  aria-label={`Start ${item.title}`}
+                  className="ui-button bg-primary"
+                >
+                  Start <ArrowRight size={16} aria-hidden />
+                </button>
+              </div>
             </article>
           ))}
         </div>

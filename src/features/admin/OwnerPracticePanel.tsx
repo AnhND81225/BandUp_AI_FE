@@ -1,3 +1,4 @@
+import { Download, Send, Import, ListChecks } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useRef, useState } from "react";
 import {
@@ -160,12 +161,14 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
       aria-labelledby="owner-practice-title"
       className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
     >
-      <h3 id="owner-practice-title" className="font-title text-title-lg">
-        Writing practice
-      </h3>
-      <a className="ui-button self-start" href="/practice/writing-starter-v1.json" download>
-        Download starter pack (10 prompts)
-      </a>
+      <div className="ui-section-head">
+        <h3 id="owner-practice-title" className="font-title text-title-lg">
+          Writing practice
+        </h3>
+        <a className="ui-button self-start" href="/practice/writing-starter-v1.json" download>
+          <Download size={16} aria-hidden /> Download starter pack (10 prompts)
+        </a>
+      </div>
       <p>
         Import a practice pack, preview each prompt and confirm publication yourself. No second
         account is required.
@@ -199,11 +202,11 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             </details>
           ))}
           <button
-            className="ui-button self-start"
+            className="ui-button bg-primary self-start"
             disabled={busy}
             onClick={() => void importDrafts()}
           >
-            Import practice drafts
+            <Import size={16} aria-hidden /> Import practice drafts
           </button>
         </section>
       ) : null}
@@ -224,7 +227,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         </ul>
       ) : null}
       {drafts.length ? (
-        <div className="flex flex-wrap items-center gap-md" aria-label="Practice selection">
+        <div className="ui-actions admin-selection" aria-label="Practice selection">
           <label className="owner-practice-confirmation">
             <input
               type="checkbox"
@@ -245,15 +248,15 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             Clear selection
           </button>
           <button
-            className="ui-button"
+            className="ui-button bg-primary"
             disabled={busy || !selectedRows.length}
             onClick={() => void inspect(selectedRows)}
           >
-            Review selected ({selectedRows.length})
+            <ListChecks size={16} aria-hidden /> Review selected ({selectedRows.length})
           </button>
         </div>
       ) : null}
-      <ul aria-label="Owner practice drafts" className="flex flex-col gap-sm">
+      <ul aria-label="Owner practice drafts" className="admin-drafts">
         {owned.map((row) => (
           <li
             key={row.id}
@@ -332,10 +335,11 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                   : "I confirm BandUp may display all of these prompts for practice."}
               </label>
               <button
-                className="ui-button self-start"
+                className="ui-button bg-primary self-start"
                 disabled={busy || !reviewed || !permitted}
                 onClick={() => void publish()}
               >
+                <Send size={16} aria-hidden />{" "}
                 {previews.length === 1
                   ? "Confirm and publish practice"
                   : `Confirm and publish ${previews.length} practices`}

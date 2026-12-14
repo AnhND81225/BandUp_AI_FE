@@ -1,4 +1,5 @@
-import { ArrowRight, Clock3, FileText, ChartColumn, NotebookPen } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { Clock3, FileText, ChartColumn, NotebookPen } from "lucide-react";
 import { displayLabel } from "../../components/common/StatusBadge";
 import { RecentWriting } from "./RecentWriting";
 import { sessionRecovery } from "../../services/recoveryStorage";
@@ -101,13 +102,21 @@ export function LearningHubView() {
             </button>
           </div>
         ) : null}
-        {loading ? <p role="status">Loading published tasks…</p> : null}
+        {loading ? (
+          <p role="status" className="brand-loading">
+            Loading published tasks…
+          </p>
+        ) : null}
         {!loading && !error && !items.length ? (
           <p role="status">No tasks match this selection yet. Try another task type.</p>
         ) : null}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
           {items.map((item) => (
-            <article key={item.versionId} className="ui-surface practice-card">
+            <article
+              key={item.versionId}
+              className="ui-surface practice-card"
+              data-task={item.type}
+            >
               <div className="ui-actions">
                 {item.type === "WRITING_TASK_1" ? (
                   <span className="ui-emblem task-1">
@@ -141,14 +150,13 @@ export function LearningHubView() {
                     {item.minWords}+ words
                   </span>
                 </div>
-                <button
+                <ActionPillButton
                   type="button"
                   onClick={() => start(item)}
                   aria-label={`Start ${item.title}`}
-                  className="ui-button bg-primary"
                 >
-                  Start <ArrowRight size={16} aria-hidden />
-                </button>
+                  Start
+                </ActionPillButton>
               </div>
             </article>
           ))}

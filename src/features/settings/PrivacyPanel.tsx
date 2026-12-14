@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
@@ -116,9 +117,9 @@ export function PrivacyPanel() {
             </p>
           ) : null}
           <div className="settings-actions">
-            <button
+            <ActionPillButton
               type="button"
-              className={`settings-button ${kind === "DELETE" ? "settings-button-danger" : "settings-button-primary"}`}
+              tone={kind === "DELETE" ? "danger" : "dark"}
               disabled={confirmation !== exact}
               onClick={() =>
                 run(async () => {
@@ -135,8 +136,8 @@ export function PrivacyPanel() {
                 })
               }
             >
-              Submit data request <SettingsArrow />
-            </button>
+              Submit data request
+            </ActionPillButton>
           </div>
         </fieldset>
       </div>

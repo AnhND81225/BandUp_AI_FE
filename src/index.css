@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/rounded.css";
+@import "./styles/brand.css";
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -9,7 +10,7 @@
 }
 
 @theme {
-  --color-primary: #6c5ce7;
+  --color-primary: var(--brand-accent);
   --color-on-primary: #ffffff;
   --color-primary-container: #eeebfa;
   --color-on-primary-container: #503c9a;
@@ -18,9 +19,9 @@
   --color-ai-container: #f5f3ff;
   --color-on-ai-container: #3c0091;
   --color-background: #f7f8fc;
-  --color-on-background: #202338;
+  --color-on-background: var(--brand-ink);
   --color-surface: #ffffff;
-  --color-on-surface: #202338;
+  --color-on-surface: var(--brand-ink);
   --color-surface-subtle: #f1f5f9;
   --color-on-surface-secondary: #61667a;
   --color-border: #e5e4ec;

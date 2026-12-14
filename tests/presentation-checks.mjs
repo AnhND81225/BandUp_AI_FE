@@ -12,7 +12,7 @@ export async function checkPresentation(page) {
       })),
     primary: [
       ...document.querySelectorAll(
-        ".ui-button.bg-primary:not(:disabled), .settings-button-primary:not(:disabled), .ui-nav-item[aria-current=page]",
+        ".action-pill-dark:not(:disabled), .admin-nav button[aria-current=page], .ui-nav-item[aria-current=page]",
       ),
     ]
       .filter((el) => el.getClientRects().length)

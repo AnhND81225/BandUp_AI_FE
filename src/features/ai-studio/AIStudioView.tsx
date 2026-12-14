@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { OwnedConversation } from "./OwnedConversation";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -76,7 +77,7 @@ export function AIStudioView() {
       </section>
 
       {/* 5 Studios Bento Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-xl items-stretch">
+      <section className="brand-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-xl items-stretch">
         {/* 1. Writing Coach */}
         <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
           <div className="flex flex-col gap-md">
@@ -116,19 +117,9 @@ export function AIStudioView() {
             <span className="font-label text-label-sm text-on-surface-secondary">
               Open your saved writing attempt
             </span>
-            <button
-              type="button"
-              onClick={() => launchStudio("Writing Coach")}
-              className="ui-button inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
-            >
+            <ActionPillButton type="button" onClick={() => launchStudio("Writing Coach")}>
               <span>Open Studio</span>
-              <span
-                className="ui-arrow-island material-symbols-outlined text-[18px]"
-                aria-hidden="true"
-              >
-                arrow_forward
-              </span>
-            </button>
+            </ActionPillButton>
           </footer>
         </article>
 
@@ -168,16 +159,9 @@ export function AIStudioView() {
             <span className="font-label text-label-sm text-on-surface-secondary">
               Text practice · no audio score
             </span>
-            <button
-              type="button"
-              onClick={() => launchStudio("Speaking Examiner")}
-              className="ui-button inline-flex items-center gap-sm px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
-            >
+            <ActionPillButton type="button" onClick={() => launchStudio("Speaking Examiner")}>
               <span>Start Interview</span>
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                mic
-              </span>
-            </button>
+            </ActionPillButton>
           </footer>
         </article>
 
@@ -309,14 +293,13 @@ export function AIStudioView() {
             </span>
           </div>
         </div>
-        <button
+        <ActionPillButton
           type="button"
           disabled={["AI Roleplay", "Shadowing Studio"].includes(selectedAIStudio)}
           onClick={() => launchStudio(selectedAIStudio)}
-          className="ui-button px-lg py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0 whitespace-nowrap"
         >
           Launch Workspace
-        </button>
+        </ActionPillButton>
       </section>
     </AppShell>
   );

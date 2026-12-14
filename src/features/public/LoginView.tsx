@@ -1,4 +1,5 @@
-import { ActionPillButton } from "./ActionPillButton";
+import { Brand } from "../../components/common/Brand";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { LoginIllustration } from "./LoginIllustration";
 
 export type SessionStatus = "loading" | "anonymous" | "error";
@@ -21,7 +22,7 @@ export function LoginView({
       <div className="public-login-card animate-login-rise">
         <aside className="public-login-art">
           <button type="button" className="public-brand" onClick={onBack}>
-            ↗ <span>BandUp AI</span>
+            <Brand />
           </button>
           <div>
             <h2>

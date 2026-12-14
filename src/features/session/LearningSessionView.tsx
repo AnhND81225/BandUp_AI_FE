@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -131,13 +132,9 @@ export function LearningSessionView() {
             </p>
             <div className="flex flex-wrap gap-lg">
               {task.state === "READY" ? (
-                <button
-                  disabled={busy}
-                  onClick={() => act("start")}
-                  className="ui-button bg-primary text-on-primary rounded px-lg py-md"
-                >
+                <ActionPillButton disabled={busy} onClick={() => act("start")}>
                   Start independent task
-                </button>
+                </ActionPillButton>
               ) : null}
               {task.state === "ACTIVE" ? (
                 <>

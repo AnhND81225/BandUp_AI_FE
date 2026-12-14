@@ -160,7 +160,7 @@ try {
       await page.locator("#admin-section-title").filter({ hasText: tab }).waitFor();
       assert.equal(
         await button.evaluate((node) => getComputedStyle(node).backgroundColor),
-        "rgb(108, 92, 231)",
+        "rgb(25, 25, 29)",
       );
       if (tab === "AI Jobs") {
         const filter = page.getByLabel("Job status");
@@ -171,10 +171,7 @@ try {
         await page.getByText("job-b", { exact: true }).waitFor();
       }
       await fits();
-      if (
-        ["Overview", "Permissions & RBAC", "Content"].includes(tab) &&
-        [390, 1440].includes(width)
-      ) {
+      if ([390, 1440].includes(width)) {
         await page.screenshot({
           path: resolve(artifacts, `${tab.split(" ")[0].toLowerCase()}-${width}.png`),
           fullPage: true,

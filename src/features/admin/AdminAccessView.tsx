@@ -1,3 +1,4 @@
+import { Brand } from "../../components/common/Brand";
 import {
   ArrowLeft,
   BookOpen,
@@ -95,12 +96,7 @@ export function AdminAccessView() {
       </a>
       <aside className="admin-sidebar">
         <a href="#today" className="ui-button admin-brand" aria-label="BandUp learning workspace">
-          <span className="admin-brand-mark" aria-hidden="true">
-            b.
-          </span>
-          <span>
-            BandUp<span className="admin-brand-caption">Administration</span>
-          </span>
+          <Brand />
         </a>
         <nav aria-label="Admin sections" className="admin-nav">
           {tabs.map(({ name, icon: Icon }) => (

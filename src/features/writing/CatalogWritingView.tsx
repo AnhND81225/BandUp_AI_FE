@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { appLocation, routeHash } from "../../services/routes";
 import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
 import { lastAttemptKey } from "../../services/ai";
@@ -424,7 +425,7 @@ function PracticeEditor({
       </main>
     );
   return (
-    <div className="min-h-screen bg-background text-on-surface">
+    <div className="min-h-screen text-on-surface">
       <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
         <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Back to Learning Hub
@@ -510,14 +511,13 @@ function PracticeEditor({
                 >
                   Save draft
                 </button>
-                <button
-                  className="ui-button bg-primary"
+                <ActionPillButton
                   type="button"
                   disabled={busy || conflict || !!problem || !text.trim()}
                   onClick={submit}
                 >
                   Submit response
-                </button>
+                </ActionPillButton>
               </>
             ) : (
               <button className="ui-button" type="button" disabled={busy} onClick={reattempt}>

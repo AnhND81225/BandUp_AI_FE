@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import {
@@ -78,7 +79,7 @@ export function KnowledgeHubView() {
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Knowledge Hub</h1>
         <form
-          className="flex flex-wrap gap-md"
+          className="knowledge-filters flex flex-wrap gap-md"
           onSubmit={(event) => {
             event.preventDefault();
             setCursor(undefined);
@@ -129,15 +130,14 @@ export function KnowledgeHubView() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <button
-            className="ui-button px-lg py-sm rounded bg-primary text-on-primary self-end"
-            disabled={busy}
-          >
+          <ActionPillButton type="submit" className="self-end" disabled={busy}>
             Search
-          </button>
+          </ActionPillButton>
         </form>
         {busy ? (
-          <p role="status">Loading reviewed knowledge…</p>
+          <p role="status" className="brand-loading">
+            Loading reviewed knowledge…
+          </p>
         ) : error ? (
           <p role="alert">
             {error}{" "}
@@ -150,12 +150,9 @@ export function KnowledgeHubView() {
             No reviewed knowledge matches these filters. Try another skill or search.
           </p>
         ) : (
-          <div className="grid md:grid-cols-2 gap-lg">
+          <div className="brand-grid grid md:grid-cols-2 gap-lg">
             {cards.map((card) => (
-              <article
-                key={card.id}
-                className="ui-panel border border-border rounded-md p-lg bg-surface flex flex-col gap-sm"
-              >
+              <article key={card.id} className="ui-surface p-lg bg-surface flex flex-col gap-sm">
                 <p className="text-label-sm text-on-surface-secondary">
                   {card.skillId} · {card.track}
                 </p>
@@ -195,7 +192,9 @@ export function KnowledgeHubView() {
               Close reference
             </button>
             {detailBusy ? (
-              <p role="status">Loading reference…</p>
+              <p role="status" className="brand-loading">
+                Loading reference…
+              </p>
             ) : detailError ? (
               <p role="alert">{detailError}</p>
             ) : detail ? (

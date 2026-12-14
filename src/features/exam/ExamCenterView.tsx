@@ -1,4 +1,5 @@
-import { ArrowRight, RefreshCw, FileCheck2, LockKeyhole } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { RefreshCw, FileCheck2, LockKeyhole } from "lucide-react";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -36,9 +37,9 @@ export function ExamCenterView() {
     >
       <header className="ui-section-head">
         <h1 className="font-headline text-headline-lg">Exam Center</h1>
-        <button className="ui-button bg-primary" onClick={() => navigate("learning-hub")}>
-          Choose writing practice <ArrowRight size={16} aria-hidden />
-        </button>
+        <ActionPillButton onClick={() => navigate("learning-hub")}>
+          Choose writing practice
+        </ActionPillButton>
       </header>
       <section className="ui-surface p-lg">
         <div className="ui-section-head">
@@ -56,7 +57,11 @@ export function ExamCenterView() {
             Refresh history
           </button>
         </div>
-        {!loaded && !error ? <p role="status">Loading history…</p> : null}
+        {!loaded && !error ? (
+          <p role="status" className="brand-loading">
+            Loading history…
+          </p>
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
         {loaded && !rows.length ? (
           <div className="ui-empty">

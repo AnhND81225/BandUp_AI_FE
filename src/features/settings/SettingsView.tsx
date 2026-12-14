@@ -1,3 +1,4 @@
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
 import "./settings.css";
@@ -214,13 +215,9 @@ export function SettingsView() {
                     Preferences are saved securely to your account.
                   </span>
                 )}
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="settings-button settings-button-primary"
-                >
-                  {saving ? "Saving…" : "Save Changes"} <SettingsArrow />
-                </button>
+                <ActionPillButton type="submit" loading={saving}>
+                  {saving ? "Saving…" : "Save Changes"}
+                </ActionPillButton>
               </div>
             </form>
           </SettingsSurface>

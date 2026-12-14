@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -140,13 +140,9 @@ export function KnowledgeUploadPanel() {
           TXT, Markdown or text PDF · up to 5 MB and 20 PDF pages. Uploaded knowledge is shared with
           learners across skills and tracks.
         </p>
-        <button
-          type="submit"
-          className="ui-button self-start bg-primary rounded px-lg py-sm"
-          disabled={!file || busy}
-        >
-          <Upload size={16} aria-hidden /> {busy ? "Saving…" : "Upload and index"}
-        </button>
+        <ActionPillButton type="submit" className="self-start" loading={busy} disabled={!file}>
+          {busy ? "Saving…" : "Upload and index"}
+        </ActionPillButton>
       </form>
       <button
         type="button"

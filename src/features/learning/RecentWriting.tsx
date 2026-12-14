@@ -1,4 +1,5 @@
-import { ArrowRight, RefreshCw, PenLine } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { RefreshCw, PenLine } from "lucide-react";
 import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { recentWriting, type AttemptSummary } from "../../services/practice";
@@ -41,7 +42,9 @@ export function RecentWriting() {
         </button>
       </div>
       {busy ? (
-        <p role="status">Loading saved writing…</p>
+        <p role="status" className="brand-loading">
+          Loading saved writing…
+        </p>
       ) : error ? (
         <p role="alert">{error}</p>
       ) : !rows.length ? (
@@ -68,16 +71,15 @@ export function RecentWriting() {
               </div>
             </div>
             <div className="ui-actions">
-              <a
-                className={row.state === "DRAFT" ? "ui-button bg-primary" : "ui-button"}
+              <ActionPillButton
+                tone={row.state === "DRAFT" ? "dark" : "secondary"}
                 href={routeHash(
                   row.contentType === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
                   { attempt: row.id },
                 )}
               >
                 {row.state === "DRAFT" ? "Resume draft" : "Open saved response"}
-                <ArrowRight size={16} aria-hidden />
-              </a>
+              </ActionPillButton>
               {row.state === "SUBMITTED" ? (
                 <a className="ui-button" href={routeHash("assessment", { attempt: row.id })}>
                   View saved feedback

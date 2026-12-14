@@ -1,8 +1,8 @@
+import { BookOpen, Headphones } from "lucide-react";
 import { AppShell } from "../../components/layout/AppShell";
-import { ROUTES } from "../../services/routes";
 import { useAppStore } from "../../store/useAppStore";
 export function UnavailableFeature({ feature }: { feature: "Reading" | "Listening" }) {
-  const { route, navigate } = useAppStore();
+  const { navigate } = useAppStore();
   return (
     <AppShell
       coachContext={`${feature} Studio`}
@@ -10,23 +10,32 @@ export function UnavailableFeature({ feature }: { feature: "Reading" | "Listenin
       coachInsightBody="Continue reviewed Writing practice or open the Knowledge Hub."
     >
       <h1 className="font-headline text-headline-lg">{feature} Studio</h1>
-      <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+      <section className="ui-surface ui-empty">
+        <span className="ui-emblem">
+          {feature === "Reading" ? (
+            <BookOpen size={20} aria-hidden />
+          ) : (
+            <Headphones size={20} aria-hidden />
+          )}
+        </span>
         <h2 className="font-title text-title-lg">{feature} practice is unavailable</h2>
-        <p>{ROUTES[route].note}</p>
-        <button
-          type="button"
-          className="ui-button self-start"
-          onClick={() => navigate("learning-hub")}
-        >
-          Choose reviewed writing practice
-        </button>
-        <button
-          type="button"
-          className="ui-button self-start"
-          onClick={() => navigate("knowledge-hub")}
-        >
-          Open reviewed knowledge
-        </button>
+        <p>Keep learning with writing tasks or explore the Knowledge Hub.</p>
+        <div className="ui-actions">
+          <button
+            type="button"
+            className="ui-button bg-primary"
+            onClick={() => navigate("learning-hub")}
+          >
+            Choose writing practice
+          </button>
+          <button
+            type="button"
+            className="ui-button self-start"
+            onClick={() => navigate("knowledge-hub")}
+          >
+            Open reviewed knowledge
+          </button>
+        </div>
       </section>
     </AppShell>
   );

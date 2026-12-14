@@ -213,7 +213,7 @@ export function AssessmentFeedbackView() {
             <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
               <h2 className="font-headline text-headline-md">
                 {feedback.scoreEstimate === null
-                  ? "Feedback available · score calibration pending"
+                  ? "Feedback available · Band estimates are not available yet"
                   : `Estimated practice band ${feedback.scoreEstimate} (non-official)`}
               </h2>
               {feedback.providerMode === "SIMULATED" ? (

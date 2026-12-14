@@ -1,3 +1,4 @@
+import { ClipboardList, RefreshCw, ArrowRight } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ import { commandKey } from "../../services/ai";
 export function DiagnosticView() {
   const subject = useSessionSubject();
   const { profile, navigate } = useAppStore();
+  const [bankLoaded, setBankLoaded] = useState(false);
   const [bank, setBank] = useState<BankContent[]>([]);
   const [history, setHistory] = useState<
     { id: string; title: string; state: string; startedAt: string; contentVersionId: string }[]
@@ -36,13 +38,14 @@ export function DiagnosticView() {
     () => sessionRecovery.getItem(bankAttemptKey(subject)) || "",
   );
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("Loading reviewed blueprints…");
+  const [message, setMessage] = useState("Loading available assessments…");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const c = new AbortController();
+    setBankLoaded(false);
     Promise.all([
       api<{ items: BankContent[] }>(
         `/content/items?type=DIAGNOSTIC&track=${encodeURIComponent(profile.examTrack)}`,
@@ -60,10 +63,11 @@ export function DiagnosticView() {
             ),
           );
           setHistory(h);
+          setBankLoaded(true);
           setMessage(
             b.items.length
-              ? "Select a reviewed blueprint or resume saved work."
-              : "No reviewed diagnostic is available yet. No score has been inferred.",
+              ? "Choose a diagnostic or resume saved work."
+              : "No new diagnostic is available yet.",
           );
         }
       })
@@ -221,203 +225,241 @@ export function DiagnosticView() {
       return;
     setRefresh((n) => n + 1);
   }
+  const noWork = !selected && !attempt && !history.length && !bank.length;
   const submitted = attempt?.state === "SUBMITTED";
   return (
     <AppShell coachContext="Diagnostic">
       <header className="flex flex-col gap-md">
-        <span className="text-primary font-label">BASELINE · INDEPENDENT PRACTICE</span>
         <h1 className="font-headline text-headline-lg">Diagnostic &amp; Transfer</h1>
         <p>
-          Review-backed questions measure only their stated sub-skills. Answers begin blank; no
-          hints are available during assessment.
+          Check specific skills with independently reviewed questions. Work without hints. This
+          assessment does not give an overall IELTS band.
         </p>
-        <p role="status">{message}</p>
+        {!noWork && <p role="status">{message}</p>}
         {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <div className="flex gap-lg">
-          <button className="ui-button" onClick={reload}>
-            Reload saved status
-          </button>
-          <button className="ui-button" onClick={() => navigate("today")}>
-            Back to Learning Journey
-          </button>
-        </div>
+        {!noWork && (
+          <div className="ui-actions">
+            <button className="ui-button" onClick={reload}>
+              <RefreshCw size={16} aria-hidden />
+              Reload saved status
+            </button>
+            <button className="ui-button ui-ghost" onClick={() => navigate("today")}>
+              Back to Learning Journey
+            </button>
+          </div>
+        )}
       </header>
-      <div className="mt-xl grid grid-cols-1 lg:grid-cols-12 gap-xl">
-        <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-          <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
-          {bank.map((b) => (
-            <div key={b.versionId}>
-              <h3>{b.title}</h3>
-              <p>
-                {b.minutes} min · version {b.revision}
-              </p>
-              <button disabled={busy} className="ui-button text-primary" onClick={() => start(b)}>
-                Start new diagnostic
-              </button>
-            </div>
-          ))}
-          {!bank.length ? <p>Awaiting independently reviewed content.</p> : null}
-          <label>
-            Saved attempts
-            <select
-              aria-label="Diagnostic history"
-              value={selected}
-              onChange={(e) => {
-                if (dirty && !window.confirm("Discard unsaved edits?")) return;
-                sessionRecovery.setItem(bankAttemptKey(subject), e.target.value);
-                setSelected(e.target.value);
-              }}
-              className="ui-control w-full bg-background border border-border rounded p-sm"
-            >
-              <option value="">Choose saved work</option>
-              {history.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.title} · {displayLabel(h.state)} · {new Date(h.startedAt).toLocaleString()}
-                </option>
-              ))}
-            </select>
-          </label>
-        </aside>
-        <section className="lg:col-span-8 flex flex-col gap-xl">
-          {content && attempt ? (
+      {noWork ? (
+        <section className="ui-surface ui-empty">
+          <span className="ui-emblem">
+            <ClipboardList size={20} aria-hidden />
+          </span>
+          {error ? (
+            <h2>Could not load assessments</h2>
+          ) : bankLoaded ? (
             <>
-              <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl">
-                <h2 className="font-headline text-headline-md">{content.title}</h2>
-                <p>{content.objective}</p>
-                {content.questions.map((q, index) => (
-                  <fieldset
-                    key={q.id}
-                    disabled={submitted || busy || conflict}
-                    className="flex flex-col gap-md"
-                  >
-                    <legend className="font-title text-title-md">
-                      {index + 1}. {q.prompt}
-                    </legend>
-                    {q.choices.map((choice, i) => (
-                      <label
-                        key={i}
-                        className={`border border-border rounded-md p-md flex gap-md ${answers[q.id] === i ? "bg-primary-container" : "bg-background"}`}
-                      >
-                        <input
-                          type="radio"
-                          name={`${attempt.id}:${q.id}`}
-                          checked={answers[q.id] === i}
-                          onChange={() => {
-                            setAnswers((a) => ({ ...a, [q.id]: i }));
-                            setDirty(true);
-                          }}
-                        />
-                        {choice}
-                      </label>
-                    ))}
-                  </fieldset>
-                ))}
-                {content.writingTask ? (
-                  <div className="flex flex-col gap-md">
-                    <h3 className="font-title text-title-lg">Writing sample</h3>
-                    <p>
-                      {writingTask?.prompt ||
-                        "Writing prompt unavailable. Reload to verify current content before submitting a sample."}
-                    </p>
-                    <label>
-                      Your writing
-                      <textarea
-                        aria-label="Diagnostic writing sample"
-                        rows={10}
-                        value={writing}
-                        disabled={submitted || busy || conflict || !writingTask}
-                        onChange={(e) => {
-                          setWriting(e.target.value);
-                          setDirty(true);
-                        }}
-                        className="ui-control w-full bg-background border border-border rounded p-md"
-                      />
-                    </label>
-                    <p>
-                      Blank or insufficient samples remain unassessed. Eligible samples are
-                      submitted for separate writing feedback.
-                    </p>
-                  </div>
-                ) : null}
-                <label className="flex gap-md">
-                  <input
-                    type="checkbox"
-                    checked={assisted}
-                    disabled={submitted || busy || conflict}
-                    onChange={(e) => {
-                      setAssisted(e.target.checked);
-                      setDirty(true);
-                    }}
-                  />
-                  I used outside help. Assisted results are excluded from independent
-                  baseline/mastery.
-                </label>
-                {!submitted ? (
-                  <div className="flex flex-wrap gap-lg">
-                    <button
-                      disabled={busy || !dirty || conflict}
-                      onClick={save}
-                      className="ui-button bg-primary text-on-primary rounded px-lg py-md"
-                    >
-                      Save answers
-                    </button>
-                    <button
-                      disabled={busy || dirty || conflict || attempt.revision === 0}
-                      onClick={submit}
-                      className="ui-button border border-border rounded px-lg py-md"
-                    >
-                      Submit saved answers
-                    </button>
-                  </div>
-                ) : (
-                  <p>Submitted answers are immutable. Start a new attempt for a retake.</p>
-                )}
-              </article>
-              {outcome?.feedback ? (
-                <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-                  <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
-                  <p>
-                    <StatusBadge state={outcome.feedback.status} /> · projection{" "}
-                    {outcome.projectionStatus}
-                  </p>
-                  {outcome.feedback.coverage.map((q) => (
-                    <div key={q.questionId} className="border-b border-border py-sm">
-                      <p>
-                        {q.skillId} ·{" "}
-                        {q.answered
-                          ? q.correct
-                            ? "Correct"
-                            : "Needs practice"
-                          : "Unanswered · insufficient evidence"}
-                      </p>
-                      <p>
-                        {
-                          outcome.feedback?.findings.find((f) => f.questionId === q.questionId)
-                            ?.explanation
-                        }
-                      </p>
-                    </div>
-                  ))}
-                  {assisted ? <p>Assisted learning evidence only.</p> : null}
-                  <p>
-                    Writing: {writingOutcome || "PENDING"}. Other uncovered skills remain
-                    unassessed. No overall band estimate.
-                  </p>
-                  <button
-                    className="ui-button text-primary text-left"
-                    onClick={() => navigate("my-progress")}
-                  >
-                    View evidence in Skill Tree
-                  </button>
-                </article>
-              ) : null}
+              <h2 role="status">No diagnostic available yet</h2>
+              <p>
+                Questions will appear here after independent review. You can practise writing in the
+                meantime. No score has been assigned.
+              </p>
             </>
           ) : (
-            <p>Select a reviewed diagnostic or resume saved work.</p>
+            <p role="status">Loading available assessments…</p>
           )}
+          <div className="ui-actions">
+            <button className="ui-button bg-primary" onClick={() => navigate("learning-hub")}>
+              Explore writing practice <ArrowRight size={16} aria-hidden />
+            </button>
+            <button className="ui-button" disabled={!bankLoaded && !error} onClick={reload}>
+              <RefreshCw size={16} aria-hidden />
+              Reload saved status
+            </button>
+            <button className="ui-button ui-ghost" onClick={() => navigate("today")}>
+              Back to Learning Journey
+            </button>
+          </div>
         </section>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+            <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
+            {bank.map((b) => (
+              <div key={b.versionId}>
+                <h3>{b.title}</h3>
+                <p>
+                  {b.minutes} min · version {b.revision}
+                </p>
+                <button disabled={busy} className="ui-button text-primary" onClick={() => start(b)}>
+                  Start new diagnostic
+                </button>
+              </div>
+            ))}
+            {!bank.length ? <p>Awaiting independently reviewed content.</p> : null}
+            {history.length > 0 && (
+              <label>
+                Saved attempts
+                <select
+                  aria-label="Diagnostic history"
+                  value={selected}
+                  onChange={(e) => {
+                    if (dirty && !window.confirm("Discard unsaved edits?")) return;
+                    sessionRecovery.setItem(bankAttemptKey(subject), e.target.value);
+                    setSelected(e.target.value);
+                  }}
+                  className="ui-control w-full bg-background border border-border rounded p-sm"
+                >
+                  <option value="">Choose saved work</option>
+                  {history.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.title} · {displayLabel(h.state)} · {new Date(h.startedAt).toLocaleString()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </aside>
+          <section className="lg:col-span-8 flex flex-col gap-xl">
+            {content && attempt ? (
+              <>
+                <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-xl">
+                  <h2 className="font-headline text-headline-md">{content.title}</h2>
+                  <p>{content.objective}</p>
+                  {content.questions.map((q, index) => (
+                    <fieldset
+                      key={q.id}
+                      disabled={submitted || busy || conflict}
+                      className="flex flex-col gap-md"
+                    >
+                      <legend className="font-title text-title-md">
+                        {index + 1}. {q.prompt}
+                      </legend>
+                      {q.choices.map((choice, i) => (
+                        <label
+                          key={i}
+                          className={`border border-border rounded-md p-md flex gap-md ${answers[q.id] === i ? "bg-primary-container" : "bg-background"}`}
+                        >
+                          <input
+                            type="radio"
+                            name={`${attempt.id}:${q.id}`}
+                            checked={answers[q.id] === i}
+                            onChange={() => {
+                              setAnswers((a) => ({ ...a, [q.id]: i }));
+                              setDirty(true);
+                            }}
+                          />
+                          {choice}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
+                  {content.writingTask ? (
+                    <div className="flex flex-col gap-md">
+                      <h3 className="font-title text-title-lg">Writing sample</h3>
+                      <p>
+                        {writingTask?.prompt ||
+                          "Writing prompt unavailable. Reload to verify current content before submitting a sample."}
+                      </p>
+                      <label>
+                        Your writing
+                        <textarea
+                          aria-label="Diagnostic writing sample"
+                          rows={10}
+                          value={writing}
+                          disabled={submitted || busy || conflict || !writingTask}
+                          onChange={(e) => {
+                            setWriting(e.target.value);
+                            setDirty(true);
+                          }}
+                          className="ui-control w-full bg-background border border-border rounded p-md"
+                        />
+                      </label>
+                      <p>
+                        Blank or insufficient samples remain unassessed. Eligible samples are
+                        submitted for separate writing feedback.
+                      </p>
+                    </div>
+                  ) : null}
+                  <label className="flex gap-md">
+                    <input
+                      type="checkbox"
+                      checked={assisted}
+                      disabled={submitted || busy || conflict}
+                      onChange={(e) => {
+                        setAssisted(e.target.checked);
+                        setDirty(true);
+                      }}
+                    />
+                    I used outside help. Assisted results are excluded from independent
+                    baseline/mastery.
+                  </label>
+                  {!submitted ? (
+                    <div className="flex flex-wrap gap-lg">
+                      <button
+                        disabled={busy || !dirty || conflict}
+                        onClick={save}
+                        className="ui-button bg-primary text-on-primary rounded px-lg py-md"
+                      >
+                        Save answers
+                      </button>
+                      <button
+                        disabled={busy || dirty || conflict || attempt.revision === 0}
+                        onClick={submit}
+                        className="ui-button border border-border rounded px-lg py-md"
+                      >
+                        Submit saved answers
+                      </button>
+                    </div>
+                  ) : (
+                    <p>Submitted answers are immutable. Start a new attempt for a retake.</p>
+                  )}
+                </article>
+                {outcome?.feedback ? (
+                  <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
+                    <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
+                    <p>
+                      <StatusBadge state={outcome.feedback.status} /> · projection{" "}
+                      {outcome.projectionStatus}
+                    </p>
+                    {outcome.feedback.coverage.map((q) => (
+                      <div key={q.questionId} className="border-b border-border py-sm">
+                        <p>
+                          {q.skillId} ·{" "}
+                          {q.answered
+                            ? q.correct
+                              ? "Correct"
+                              : "Needs practice"
+                            : "Unanswered · insufficient evidence"}
+                        </p>
+                        <p>
+                          {
+                            outcome.feedback?.findings.find((f) => f.questionId === q.questionId)
+                              ?.explanation
+                          }
+                        </p>
+                      </div>
+                    ))}
+                    {assisted ? <p>Assisted learning evidence only.</p> : null}
+                    <p>
+                      Writing: {displayLabel(writingOutcome || "PENDING")}. Other uncovered skills
+                      remain unassessed. No overall band estimate.
+                    </p>
+                    <button
+                      className="ui-button text-primary text-left"
+                      onClick={() => navigate("my-progress")}
+                    >
+                      View evidence in Skill Tree
+                    </button>
+                  </article>
+                ) : null}
+              </>
+            ) : (
+              <p>Choose an assessment to see the questions here.</p>
+            )}
+          </section>
+        </div>
+      )}
     </AppShell>
   );
 }

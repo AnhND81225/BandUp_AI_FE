@@ -14,11 +14,11 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
   },
   "AI Roleplay": {
     route: "speaking-studio",
-    subtitle: "Roleplay scenarios are unavailable until the approved M10 expansion.",
+    subtitle: "Roleplay scenarios are unavailable.",
   },
   "Shadowing Studio": {
     route: "listening-studio",
-    subtitle: "Audio and shadowing are unavailable until the approved M10 expansion.",
+    subtitle: "Audio and shadowing are unavailable.",
     mode: "shadowing",
   },
   "Brainstorm Assistant": {
@@ -154,8 +154,8 @@ export function AIStudioView() {
             <div className="flex flex-col gap-xs">
               <h2 className="font-headline text-headline-md text-on-surface">Speaking Examiner</h2>
               <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Saved typed conversations with grounded feedback. Audio interviews are planned for a
-                later milestone.
+                Saved typed conversations with grounded feedback. Live audio interviews are
+                unavailable.
               </p>
             </div>
 
@@ -290,7 +290,7 @@ export function AIStudioView() {
       </section>
 
       <p id="studio-availability" role="note">
-        Roleplay and audio shadowing are unavailable. They are planned for M10.
+        Roleplay and audio shadowing are unavailable.
       </p>
       {/* Selected Studio Quick-Launch Banner */}
       <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">

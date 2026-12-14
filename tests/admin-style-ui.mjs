@@ -101,6 +101,11 @@ await context.route("**/*", async (route) => {
           })),
     );
   }
+  if (url.pathname === "/api/v1/admin/ai/jobs")
+    return json([
+      { id: "job-a", state: "REVIEW_NEEDED", feature: "AI_TUTOR" },
+      { id: "job-b", state: "RUNNING", feature: "AI_TUTOR" },
+    ]);
   const reply = fixture(request, url);
   if (reply) return json(reply.body, reply.status || 200);
   if (url.pathname.startsWith("/api/")) {
@@ -155,8 +160,16 @@ try {
       await page.locator("#admin-section-title").filter({ hasText: tab }).waitFor();
       assert.equal(
         await button.evaluate((node) => getComputedStyle(node).backgroundColor),
-        "rgb(25, 25, 29)",
+        "rgb(108, 92, 231)",
       );
+      if (tab === "AI Jobs") {
+        const filter = page.getByLabel("Job status");
+        await filter.selectOption("REVIEW_NEEDED");
+        await page.getByText("job-a", { exact: true }).waitFor();
+        assert.equal(await page.getByText("job-b", { exact: true }).count(), 0);
+        await filter.selectOption("");
+        await page.getByText("job-b", { exact: true }).waitFor();
+      }
       await fits();
       if (
         ["Overview", "Permissions & RBAC", "Content"].includes(tab) &&

@@ -1,3 +1,39 @@
+# BandUp UI redesign · 14 December 2026
+
+The `ui-redesign` pass supersedes the earlier pill and Nunito specifications below.
+The FE base is the merged PR37 tree. This is a frontend release with no API or data migration.
+Revert the FE commit to restore the prior presentation.
+
+- Local Plus Jakarta Sans variable font from Google Fonts (ofl/plusjakartasans, license in public/fonts), existing Lucide navigation and actions, violet primary controls, soft neutral surfaces, 10px controls and 18px cards. Existing Material Symbols remain on other controls.
+- Learning Hub separates saved attempts from published practice. Diagnostic keeps existing attempts accessible when the bank is empty. Exam Center prioritizes history. Settings keeps native details, identity verification and exact confirmations.
+- Admin keeps all seven tabs. AI Jobs filters the loaded rows by canonical state, with human labels. Quotas and jobs use compact rows. Draft selection is highlighted, with the same 20-item bound, fresh previews, both confirmations and stop-on-uncertain behavior.
+- No live data, paid calls or owner stack used. Browser checks exercise synthetic APIs. The all-route suite stores full screenshots at 1680 and 390 in artifacts/settings. Settings is captured in the scroll-aware pass.
+
+Verification on the redesign branch
+
+```sh
+npm run format:check
+npm run lint
+npm run test:api
+npm run test:admin
+npm run test:legacy
+node --input-type=module -e 'import { build } from "vite"; await build({envDir:false});'
+node tests/settings-ui.mjs --all-routes
+node tests/admin-style-ui.mjs
+node tests/solo-practice-ui.mjs
+node tests/rag-upload-ui.mjs
+node tests/identity-ui.mjs
+node tests/journey-ui.mjs
+node tests/public-ui.mjs
+```
+
+Use BANDUP_PLAYWRIGHT_MODULE and BANDUP_TEST_CHROME for the existing browser harness.
+The 58 tests cover API, Admin and legacy protections. Browser checks cover all 18 routes at
+1680/1280/1024/768/390/320, drawer focus, native navigation, status and primary contrast,
+history links, empty states, AI job filtering, permission changes and publication recovery.
+
+---
+
 # Rounded presentation across the FE — 09/12/2026
 
 Owner approved the Settings visual direction and requested it across the project. Branch `ui-rounded-system` starts at merged Settings PR23/main `370ac154e59d9187ddc1b9975ce645f2f5607a83`. Scope is production FE presentation, not a new business milestone.

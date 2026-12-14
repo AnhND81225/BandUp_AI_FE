@@ -29,6 +29,8 @@ interface Policy {
 export function AiOperationsView({ tab, permissions }: { tab: string; permissions: string[] }) {
   const [summary, setSummary] = useState<UsageSummary | null>(null);
   const [usageDays, setUsageDays] = useState<UsageDay[]>([]);
+  const [jobState, setJobState] = useState("");
+  const [loading, setLoading] = useState(true);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [error, setError] = useState("");
@@ -44,6 +46,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
     const abort = new AbortController();
     setError("");
     setSummary(null);
+    setLoading(true);
     async function load() {
       if (tab === "Overview") {
         const to = new Date(),
@@ -60,13 +63,20 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             signal: abort.signal,
           }),
         ]);
+        if (abort.signal.aborted) return;
         setJobs([...ai, ...assessment.map((j) => ({ ...j, ownerService: "assessment" }))]);
-      } else if (tab === "Quotas")
-        setPolicies(await api("/admin/ai/quotas", { signal: abort.signal }));
+      } else if (tab === "Quotas") {
+        const items = await api<Policy[]>("/admin/ai/quotas", { signal: abort.signal });
+        if (!abort.signal.aborted) setPolicies(items);
+      }
     }
-    load().catch((reason) => {
-      if (!abort.signal.aborted) setError(reason.message);
-    });
+    load()
+      .catch((reason) => {
+        if (!abort.signal.aborted) setError(reason.message);
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setLoading(false);
+      });
     return () => abort.abort();
   }, [tab, refresh, days, read]);
   async function jobAction(job: Job, action: "retry" | "cancel") {
@@ -119,12 +129,39 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
       setBusy(false);
     }
   }
+  const states = [...new Set(jobs.map((job) => job.state))].sort();
+  const activeState = states.includes(jobState) ? jobState : "";
+  const visibleJobs = activeState ? jobs.filter((job) => job.state === activeState) : jobs;
   if (!read) return <p role="status">This account has no AI operation read permission.</p>;
   return (
     <section className="flex flex-col gap-md">
-      <button className="ui-button" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
-        Refresh operational data
-      </button>
+      <div className="ui-actions">
+        {tab === "AI Jobs" && states.length > 0 && (
+          <label>
+            Job status
+            <select
+              className="ui-control"
+              value={activeState}
+              onChange={(e) => setJobState(e.target.value)}
+            >
+              <option value="">All statuses</option>
+              {states.map((state) => (
+                <option key={state} value={state}>
+                  {displayLabel(state)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          className="ui-button"
+          disabled={busy || loading}
+          onClick={() => setRefresh((n) => n + 1)}
+        >
+          Refresh operational data
+        </button>
+      </div>
+      {loading && tab !== "Overview" && <p role="status">Loading records…</p>}
       {error ? <p role="alert">{error}</p> : null}
       {tab === "Overview" ? (
         <>
@@ -165,20 +202,22 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             Redacted metadata only. Assessment retries go to the owning service. Running
             cancellation may still incur provider usage.
           </p>
-          {!jobs.length && !error ? <p>No AI jobs recorded.</p> : null}
-          {jobs.map((job) => (
+          {!loading && !jobs.length && !error ? <p>No AI jobs recorded.</p> : null}
+          {visibleJobs.map((job) => (
             <article
               key={`${job.ownerService}:${job.id}`}
-              className="ui-panel border border-border rounded p-md"
+              className="ui-panel admin-record border border-border rounded p-md"
             >
-              <p>
-                {job.ownerService} · {job.feature || "Assessment"} ·{" "}
-                <StatusBadge state={job.state} />
-              </p>
-              <p className="break-all">{job.id}</p>
-              <p>{job.errorCode || job.error_code}</p>
+              <div>
+                <p>
+                  {displayLabel(job.ownerService || "AI")} ·{" "}
+                  {displayLabel(job.feature || "Assessment")} <StatusBadge state={job.state} />
+                </p>
+                <p className="break-all">{job.id}</p>
+                <p>{job.errorCode || job.error_code}</p>
+              </div>
               {operate ? (
-                <div className="flex gap-md">
+                <div className="ui-actions">
                   <button
                     className="ui-button"
                     disabled={
@@ -192,7 +231,7 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
                     Retry job
                   </button>
                   <button
-                    className="ui-button"
+                    className="ui-button ui-danger"
                     disabled={
                       busy ||
                       !reason.trim() ||
@@ -215,19 +254,25 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
             zero-budget policy does not grant paid usage. Policy creation and rate-card review use
             the documented API.
           </p>
+          {!loading && !error && !policies.length && <p>No quota policies found.</p>}
           {policies.map((policy) => (
-            <article key={policy.id} className="ui-panel border border-border rounded p-md">
-              <h4>
-                {displayLabel(policy.scope)} ·{" "}
-                {/^[A-Z][A-Z_0-9]*$/.test(policy.scope_key)
-                  ? displayLabel(policy.scope_key)
-                  : policy.scope_key}
-              </h4>
-              <p>
-                <StatusBadge state={policy.enabled ? "ENABLED" : "DISABLED"} /> ·{" "}
-                {policy.max_requests} requests / {policy.max_tokens} tokens per UTC day ·{" "}
-                {policy.max_concurrent} concurrent
-              </p>
+            <article
+              key={policy.id}
+              className="ui-panel admin-record border border-border rounded p-md"
+            >
+              <div>
+                <h4>
+                  {displayLabel(policy.scope)} ·{" "}
+                  {/^[A-Z][A-Z_0-9]*$/.test(policy.scope_key)
+                    ? displayLabel(policy.scope_key)
+                    : policy.scope_key}
+                </h4>
+                <p>
+                  <StatusBadge state={policy.enabled ? "ENABLED" : "DISABLED"} /> ·{" "}
+                  {policy.max_requests} requests / {policy.max_tokens} tokens per UTC day ·{" "}
+                  {policy.max_concurrent} concurrent
+                </p>
+              </div>
               {budget ? (
                 <button
                   className="ui-button"

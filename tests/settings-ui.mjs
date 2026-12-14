@@ -22,6 +22,7 @@ const server = createServer(async (request, response) => {
       ".js": "text/javascript",
       ".css": "text/css",
       ".jpg": "image/jpeg",
+      ".ttf": "font/ttf",
     };
     response.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream" });
     response.end(await readFile(file));
@@ -163,11 +164,11 @@ try {
   await settings();
   assert.ok(
     await page.evaluate(async () => {
-      const regular = await document.fonts.load("400 16px Nunito");
-      const bold = await document.fonts.load("700 16px Nunito");
+      const regular = await document.fonts.load("400 16px Plus Jakarta Sans");
+      const bold = await document.fonts.load("700 16px Plus Jakarta Sans");
       return regular.length > 0 && bold.length > 0;
     }),
-    "Nunito regular and bold must actually load",
+    "Plus Jakarta Sans regular and bold must actually load",
   );
   await button("AI Coach").click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);

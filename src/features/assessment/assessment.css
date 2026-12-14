@@ -249,3 +249,47 @@
     font-size: 17px;
   }
 }
+.review-next .action-pill-btn {
+  margin-top: 14px;
+}
+.review-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  color: #5139aa;
+  cursor: pointer;
+}
+.review-jump:hover {
+  text-decoration: underline;
+}
+.review-comment {
+  scroll-margin-top: 14px;
+}
+@media (max-width: 700px) {
+  .assessment-bar.ui-workflow-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px;
+  }
+  .assessment-bar h1 {
+    font-size: clamp(14px, 4vw, 18px);
+    text-align: center;
+  }
+  .assessment-bar .ui-button {
+    flex: none;
+    padding: 0;
+    width: 44px;
+  }
+  .assessment-bar .ui-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

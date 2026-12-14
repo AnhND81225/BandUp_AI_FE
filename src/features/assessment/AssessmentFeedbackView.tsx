@@ -1,5 +1,5 @@
 import "./assessment.css";
-import { ArrowLeft, ArrowRight, BookOpen, Lightbulb, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, RefreshCw, BookOpen, Lightbulb, Target } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { appLocation } from "../../services/routes";
@@ -156,7 +156,7 @@ export function AssessmentFeedbackView() {
       : null;
   return (
     <div className="min-h-screen text-on-surface">
-      <header className="ui-workflow-bar bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
+      <header className="assessment-bar ui-workflow-bar bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
         <button
           className="ui-button"
           onClick={() =>
@@ -166,11 +166,13 @@ export function AssessmentFeedbackView() {
             )
           }
         >
-          Back to Writing Studio
+          <ArrowLeft size={18} aria-hidden />
+          <span>Back to Writing Studio</span>
         </button>
         <h1 className="font-headline text-title-lg">Assessment &amp; Feedback</h1>
         <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
-          Refresh saved status
+          <RefreshCw size={17} aria-hidden />
+          <span>Refresh saved status</span>
         </button>
       </header>
       <main className="ui-workspace assessment-page mx-auto flex flex-col">
@@ -270,6 +272,8 @@ function criterionName(name: string) {
   return displayLabel(name);
 }
 
+type SavedCorrection = { id: string; findingId: string; assessmentId: string; revision: string };
+
 function WritingReview({
   feedback,
   attempt,
@@ -287,6 +291,36 @@ function WritingReview({
   const current = criteria[criterion];
   const findings = [...feedback.findings].sort((a, b) => a.start - b.start);
   const active = findings[selected];
+  const [steps, setSteps] = useState<SavedCorrection[]>([]);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    if (!feedback.findings.length) return;
+    const controller = new AbortController();
+    api<SavedCorrection[]>(`/practice/sessions/${attempt.sessionId}/steps`, {
+      signal: controller.signal,
+    })
+      .then((rows) => {
+        if (!controller.signal.aborted)
+          setSteps(rows.filter((row) => row.assessmentId === assessment.id));
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setLoadError(reason.message);
+      });
+    return () => controller.abort();
+  }, [assessment.id, attempt.sessionId, feedback.findings.length]);
+
+  function openComment(index: number) {
+    setSelected(index);
+    requestAnimationFrame(() => {
+      if (!panel.current) return;
+      panel.current.scrollTop = 0;
+      panel.current.focus({ preventScroll: true });
+      panel.current.scrollIntoView({ block: "start" });
+      if (getComputedStyle(panel.current).position === "sticky") {
+        highlighted.current?.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
   // When spans overlap, give the selected passage priority without duplicating essay text.
   const segments = evidenceSegments(
     attempt.text,
@@ -321,6 +355,11 @@ function WritingReview({
             Next step
           </h3>
           <p>{feedback.nextAction}</p>
+          {active && (
+            <ActionPillButton onClick={() => openComment(selected)}>
+              Review comments ({findings.length})
+            </ActionPillButton>
+          )}
         </div>
       </section>
       {current && (
@@ -345,6 +384,19 @@ function WritingReview({
                 Assessment
               </h3>
               <p>{current.why}</p>
+              {findings.map(
+                (finding, index) =>
+                  finding.criterion === current.criterion && (
+                    <button
+                      className="review-jump"
+                      key={finding.id}
+                      onClick={() => openComment(index)}
+                    >
+                      Comment {index + 1} · {displayLabel(finding.category)}{" "}
+                      <ArrowRight size={15} aria-hidden />
+                    </button>
+                  ),
+              )}
             </div>
             <div>
               <h3>
@@ -371,10 +423,7 @@ function WritingReview({
                   ref={index === selected ? highlighted : null}
                   aria-pressed={index === selected}
                   aria-controls="writing-comment"
-                  onClick={() => {
-                    setSelected(index);
-                    reveal(panel.current);
-                  }}
+                  onClick={() => openComment(index)}
                 >
                   {part.text}
                 </button>
@@ -416,9 +465,15 @@ function WritingReview({
                 Show in essay
               </button>
             )}
+            {loadError && <p role="alert">{loadError}</p>}
             {findings.map((finding, index) => (
               <div key={finding.id} hidden={selected !== index}>
-                <FindingCard finding={finding} assessment={assessment} attempt={attempt} />
+                <FindingCard
+                  saved={steps.find((row) => row.findingId === finding.id)}
+                  finding={finding}
+                  assessment={assessment}
+                  attempt={attempt}
+                />
               </div>
             ))}
           </aside>
@@ -453,46 +508,38 @@ function WritingReview({
   );
 }
 function FindingCard({
+  saved,
   finding,
   assessment,
   attempt,
 }: {
+  saved?: SavedCorrection;
   finding: Finding;
   assessment: Assessment;
   attempt: Attempt;
 }) {
   const subject = useSessionSubject();
-  const [revision, setRevision] = useState("");
+
   const [error, setError] = useState("");
   const [check, setCheck] = useState<{ id: string; state: string; job?: AiJob } | null>(null);
   const [busy, setBusy] = useState(false);
   const buffer = `bandup_correction_buffer:${encodeURIComponent(subject)}:${assessment.id}:${finding.id}`;
+  const [draft, setRevision] = useState(() => localRecovery.getItem(buffer));
+  const revision = draft ?? saved?.revision ?? "";
   useEffect(() => {
+    if (!saved) return;
     const abort = new AbortController();
-    const local = localRecovery.getItem(buffer);
-    if (local !== null) setRevision(local);
-    api<{ id: string; findingId: string; assessmentId: string; revision: string; state: string }[]>(
-      `/practice/sessions/${attempt.sessionId}/steps`,
-      { signal: abort.signal },
-    )
-      .then(async (rows) => {
-        const saved = rows.find(
-          (s) => s.findingId === finding.id && s.assessmentId === assessment.id,
-        );
-        if (saved && !abort.signal.aborted) {
-          if (local === null) setRevision(saved.revision);
-          const result = await api<{ id: string; state: string; job: AiJob }>(
-            `/practice/step-checks/${saved.id}`,
-            { signal: abort.signal },
-          );
-          if (!abort.signal.aborted) setCheck(result);
-        }
+    api<{ id: string; state: string; job: AiJob }>(`/practice/step-checks/${saved.id}`, {
+      signal: abort.signal,
+    })
+      .then((result) => {
+        if (!abort.signal.aborted) setCheck((previous) => previous ?? result);
       })
       .catch((reason) => {
         if (!abort.signal.aborted) setError(reason.message);
       });
     return () => abort.abort();
-  }, [assessment.id, finding.id]);
+  }, [saved?.id]);
   async function submit() {
     setBusy(true);
     setError("");

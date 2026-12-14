@@ -146,6 +146,7 @@ const completed = {
       id: id(101 + index),
       start: essay.indexOf(quote),
       end: essay.indexOf(quote) + quote.length,
+      criterion: index ? "LEXICAL_RESOURCE" : "GRAMMATICAL_RANGE_ACCURACY",
       category,
       quote,
       explanation,
@@ -165,6 +166,7 @@ const completed = {
 let retries = 0;
 let reviewActive = false;
 let completedActive = false;
+let stepReads = 0;
 export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
@@ -267,7 +269,10 @@ export function fixture(request, url) {
       content: tasks[1],
       text: essay,
     });
-  if (path === "/practice/sessions/" + id(96) + "/steps") return reply([]);
+  if (path === "/practice/sessions/" + id(96) + "/steps") {
+    stepReads++;
+    return reply([]);
+  }
   if (path === "/assessments/" + completed.id) return reply(completed);
   if (path === "/assessments" && completedActive) return reply([completed]);
   if (path.startsWith("/practice/attempts/")) return reply(attempt);
@@ -348,6 +353,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1050 });
     for (const [route] of screens) {
+      stepReads = 0;
       completedActive = route === "assessment";
       const query =
         route === "assessment"
@@ -397,6 +403,10 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         );
         await page.getByRole("button", { name: "Lexical resource" }).click();
         await page.getByText("Use a specific amount or cost.").waitFor();
+        await page.getByRole("button", { name: "Comment 2 · Word choice" }).click();
+        await page.getByText("Comment 2 of 2").waitFor();
+        await page.getByRole("button", { name: "Previous comment" }).click();
+        assert.equal(stepReads, 1);
         await page.getByRole("button", { name: "Task response" }).click();
         if (width === 390) {
           const correction = page.locator(".review-finding:visible textarea");

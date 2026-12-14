@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -101,7 +102,7 @@ export function MistakeDNAView() {
                   {m.patternKey.replaceAll("_", " ")}
                 </span>
                 <span>
-                  {m.skillId} · {m.state}
+                  {m.skillId} · <StatusBadge state={m.state} />
                 </span>
                 <span>
                   {m.attemptCount} distinct attempt(s) · {m.independentAttemptCount} independent
@@ -127,7 +128,7 @@ export function MistakeDNAView() {
           ) : (
             <>
               <h3>
-                {detail.patternKey} · {detail.state}
+                {detail.patternKey} · <StatusBadge state={detail.state} />
               </h3>
               {detail.evidence.map((e) => (
                 <article

@@ -223,9 +223,9 @@ try {
   await submit.click();
   await page.getByRole("status").filter({ hasText: "Saved request" }).waitFor();
   await button("Check request details").click();
-  await page.getByRole("status").filter({ hasText: "Saved state: REQUESTED" }).waitFor();
+  await page.getByRole("status").filter({ hasText: "Saved state: Requested" }).waitFor();
   await button("Cancel request before processing").click();
-  await page.getByText("CANCELLED", { exact: true }).waitFor();
+  await page.getByText("Cancelled", { exact: true }).waitFor();
   assert.equal(requests.filter((r) => r.path === "/api/v1/profile/privacy/requests").length, 1);
   console.log(
     "PASS Request kind reset, exact confirmation, single submission, details and cancellation",

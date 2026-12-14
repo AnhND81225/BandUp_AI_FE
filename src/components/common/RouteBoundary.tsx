@@ -17,7 +17,9 @@ export class RouteBoundary extends Component<{ children: ReactNode }, { failed: 
           <button className="ui-button" type="button" onClick={() => window.location.reload()}>
             Reload page
           </button>
-          <a href="#today">Return to workspace</a>
+          <a className="ui-button" href="#today">
+            Return to workspace
+          </a>
         </main>
       );
     return this.props.children;

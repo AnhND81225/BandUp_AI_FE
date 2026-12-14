@@ -1,3 +1,4 @@
+import { checkPresentation } from "./presentation-checks.mjs";
 // Built application, synthetic API fixtures only. Does not run server.ts or load env files.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -84,6 +85,16 @@ try {
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 }); await open();
     await panel.getByText("No owner practice drafts saved yet.").waitFor();
+    await checkPresentation(page);
+    if (width === 390) {
+      const saved = page.waitForEvent("download");
+      await panel.getByRole("link", { name: "Download starter pack (10 prompts)", exact: true }).click();
+      const download = await saved;
+      assert.equal(download.suggestedFilename(), "writing-starter-v1.json");
+      const downloaded = JSON.parse(await readFile(await download.path(), "utf8"));
+      assert.equal(downloaded.prompts.length, 10, "The button retains the real starter download");
+    }
+
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await panel.getByLabel("Writing practice pack", { exact: true }).setInputFiles({ name: "starter.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
     await panel.getByRole("region", { name: "Practice pack preview" }).waitFor();
@@ -94,6 +105,9 @@ try {
   await panel.getByText("Practice drafts saved.", { exact: false }).waitFor();
   await panel.getByRole("button", { name: "Preview Community libraries", exact: true }).click();
   await preview.getByText(pack.prompts[0].draft.prompt, { exact: true }).waitFor();
+  assert.equal(await preview.getByText("Writing Task 2", { exact: false }).count(), 1);
+  assert.equal(await panel.locator('.ui-status[data-state="DRAFT"]').first().textContent(), "Draft");
+  await checkPresentation(page);
   const publish = preview.getByRole("button", { name: "Confirm and publish practice", exact: true });
   assert.ok(await publish.isDisabled());
   await preview.getByLabel("I have reviewed this prompt and its task requirements.", { exact: true }).check();
@@ -149,6 +163,7 @@ try {
     await preview.getByText(pack.prompts[1].draft.prompt, { exact: true }).waitFor();
     assert.equal(writes.length, before, "Selecting/reviewing never publishes");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await checkPresentation(page);
     await page.screenshot({ path: resolve(artifacts, `bulk-practice-${width}.png`), fullPage: true });
     if (width !== 1440) await preview.getByRole("button", { name: "Close practice preview", exact: true }).click();
     else {
@@ -177,6 +192,7 @@ try {
   await outcomes.getByText(`${triple.prompts[2].draft.title} · Not attempted`, { exact: true }).waitFor();
   assert.equal(writes.length, before + 2, "Stop after the ambiguous response; do not send the third publication");
   assert.equal(await preview.count(), 0, "Reopen current state before another attempt");
+  await checkPresentation(page);
   await page.screenshot({ path: resolve(artifacts, "bulk-partial-publication.png"), fullPage: true });
   await panel.getByRole("button", { name: "Preview Bus journeys", exact: true }).click();
   await preview.getByText("Available in Learning Hub.", { exact: true }).waitFor();
@@ -212,6 +228,20 @@ try {
   await panel.getByText("A selected practice has changed.", { exact: false }).waitFor();
   assert.equal(await preview.count(), 0, "A changed saved state never produces a batch approval form");
   assert.equal(writes.length, before, "Preview validation never publishes an item");
+
+  rows.push(
+    { ...rows[0], id: uuid(400), item_id: uuid(500), title: "Retired display fixture", state: "RETIRED" },
+    { ...rows[0], id: uuid(401), item_id: uuid(501), title: "Unknown display fixture", state: "FUTURE_STATUS" },
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Content", exact: true }).click();
+  await panel.locator('.ui-status[data-state="RETIRED"]').waitFor();
+  assert.equal(await panel.locator('.ui-status[data-state="RETIRED"]').textContent(), "Retired");
+  const unknownBadge = panel.locator('.ui-status[data-state="FUTURE_STATUS"]');
+  assert.equal(await unknownBadge.textContent(), "Future status");
+  assert.equal(await unknownBadge.getAttribute("data-tone"), "neutral", "Unknown states cannot look successful");
+  assert.ok(await panel.getByLabel("Select Unknown display fixture", { exact: true }).isDisabled());
+  await checkPresentation(page);
   owner = false;
   await page.reload();
   await page.getByText("Limited administrative access", { exact: true }).waitFor();

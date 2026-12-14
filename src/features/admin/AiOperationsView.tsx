@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { UsageCharts } from "./UsageCharts";
 import { loadAdminUsage, type UsageSummary, type UsageDay } from "../../services/admin";
 import { RagMetricsView } from "./RagMetricsView";
@@ -171,7 +172,8 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
               className="ui-panel border border-border rounded p-md"
             >
               <p>
-                {job.ownerService} · {job.feature || "Assessment"} · {job.state}
+                {job.ownerService} · {job.feature || "Assessment"} ·{" "}
+                <StatusBadge state={job.state} />
               </p>
               <p className="break-all">{job.id}</p>
               <p>{job.errorCode || job.error_code}</p>
@@ -216,11 +218,15 @@ export function AiOperationsView({ tab, permissions }: { tab: string; permission
           {policies.map((policy) => (
             <article key={policy.id} className="ui-panel border border-border rounded p-md">
               <h4>
-                {policy.scope} · {policy.scope_key}
+                {displayLabel(policy.scope)} ·{" "}
+                {/^[A-Z][A-Z_0-9]*$/.test(policy.scope_key)
+                  ? displayLabel(policy.scope_key)
+                  : policy.scope_key}
               </h4>
               <p>
-                {policy.enabled ? "Enabled" : "Disabled"} · {policy.max_requests} requests /{" "}
-                {policy.max_tokens} tokens per UTC day · {policy.max_concurrent} concurrent
+                <StatusBadge state={policy.enabled ? "ENABLED" : "DISABLED"} /> ·{" "}
+                {policy.max_requests} requests / {policy.max_tokens} tokens per UTC day ·{" "}
+                {policy.max_concurrent} concurrent
               </p>
               {budget ? (
                 <button

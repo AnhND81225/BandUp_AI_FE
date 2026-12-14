@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { appLocation } from "../../services/routes";
 import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
@@ -165,7 +166,8 @@ export function AssessmentFeedbackView() {
             <option value="">Choose submitted work</option>
             {rows.map((row) => (
               <option key={row.id} value={`${row.attemptId}:${row.id}`}>
-                {new Date(row.createdAt).toLocaleString()} · {row.status} · revision {row.revision}
+                {new Date(row.createdAt).toLocaleString()} · <StatusBadge state={row.status} /> ·
+                revision {row.revision}
               </option>
             ))}
           </select>
@@ -225,7 +227,7 @@ export function AssessmentFeedbackView() {
                     key={c.criterion}
                     className="ui-panel border border-border rounded-md p-md"
                   >
-                    <h3>{c.criterion.replaceAll("_", " ")}</h3>
+                    <h3>{displayLabel(c.criterion)}</h3>
                     <p>{c.score === null ? "No calibrated score" : c.score}</p>
                     <p>{c.why}</p>
                     <p>{c.how}</p>
@@ -274,7 +276,7 @@ export function AssessmentFeedbackView() {
                         href={c.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-primary underline"
+                        className="ui-button text-primary"
                       >
                         {c.label}
                       </a>
@@ -373,7 +375,7 @@ function FindingCard({
   }
   return (
     <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
-      <h3>{finding.category}</h3>
+      <h3>{displayLabel(finding.category)}</h3>
       <blockquote>{finding.quote}</blockquote>
       <p>{finding.explanation}</p>
       <details>
@@ -406,7 +408,9 @@ function FindingCard({
       </button>
       {check ? (
         <>
-          <p role="status">Correction {check.state.toLowerCase()} · assisted practice</p>
+          <p role="status">
+            Correction <StatusBadge state={check.state} /> · assisted practice
+          </p>
           <button className="ui-button" onClick={refresh}>
             Check correction status
           </button>

@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -272,7 +273,7 @@ export function DiagnosticView() {
               <option value="">Choose saved work</option>
               {history.map((h) => (
                 <option key={h.id} value={h.id}>
-                  {h.title} · {h.state} · {new Date(h.startedAt).toLocaleString()}
+                  {h.title} · {displayLabel(h.state)} · {new Date(h.startedAt).toLocaleString()}
                 </option>
               ))}
             </select>
@@ -377,7 +378,8 @@ export function DiagnosticView() {
                 <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
                   <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
                   <p>
-                    {outcome.feedback.status} · projection {outcome.projectionStatus}
+                    <StatusBadge state={outcome.feedback.status} /> · projection{" "}
+                    {outcome.projectionStatus}
                   </p>
                   {outcome.feedback.coverage.map((q) => (
                     <div key={q.questionId} className="border-b border-border py-sm">

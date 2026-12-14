@@ -146,7 +146,7 @@ export function KnowledgeHubView() {
         ) : error ? (
           <p role="alert">
             {error}{" "}
-            <button className="ui-button underline" onClick={() => setRetry((n) => n + 1)}>
+            <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
               Retry
             </button>
           </p>
@@ -165,10 +165,7 @@ export function KnowledgeHubView() {
                   {card.skillId} · {card.track}
                 </p>
                 <h2 className="font-title text-title-lg">
-                  <button
-                    className="ui-button text-left underline"
-                    onClick={() => setSelected(card.id)}
-                  >
+                  <button className="ui-button text-left" onClick={() => setSelected(card.id)}>
                     {card.title}
                   </button>
                 </h2>
@@ -179,12 +176,12 @@ export function KnowledgeHubView() {
           </div>
         )}
         {next && !busy ? (
-          <button className="ui-button underline self-start" onClick={() => setCursor(next)}>
+          <button className="ui-button self-start" onClick={() => setCursor(next)}>
             Next page
           </button>
         ) : null}
         {cursor ? (
-          <button className="ui-button underline self-start" onClick={() => setCursor(undefined)}>
+          <button className="ui-button self-start" onClick={() => setCursor(undefined)}>
             First page
           </button>
         ) : null}
@@ -194,7 +191,7 @@ export function KnowledgeHubView() {
             className="border-t border-border pt-lg flex flex-col gap-md"
           >
             <button
-              className="ui-button underline self-start"
+              className="ui-button self-start"
               onClick={() => {
                 setSelected(null);
                 setDetail(null);
@@ -226,7 +223,7 @@ export function KnowledgeHubView() {
                         href={detail.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="underline"
+                        className="ui-button"
                       >
                         Source
                       </a>

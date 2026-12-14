@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useRef, useState } from "react";
 import {
   importOwnerPractice,
@@ -162,11 +163,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
       <h3 id="owner-practice-title" className="font-title text-title-lg">
         Writing practice
       </h3>
-      <a
-        className="ui-button underline self-start"
-        href="/practice/writing-starter-v1.json"
-        download
-      >
+      <a className="ui-button self-start" href="/practice/writing-starter-v1.json" download>
         Download starter pack (10 prompts)
       </a>
       <p>
@@ -193,7 +190,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
           {pack.tasks.map((task, index) => (
             <details key={index} className="border border-border rounded p-md">
               <summary>
-                {task.title} · {task.type.replaceAll("_", " ")}
+                {task.title} · {displayLabel(task.type)}
               </summary>
               <p>
                 {task.minutes} minutes · at least {task.minWords} words · {task.track}
@@ -220,7 +217,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         <ul aria-label="Publication results" className="flex flex-col gap-sm">
           {results.map((result) => (
             <li key={result.id}>
-              {result.title} · {result.status}
+              {result.title} · <StatusBadge state={result.status} />
               {result.detail ? ` · ${result.detail}` : ""}
             </li>
           ))}
@@ -282,7 +279,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                 }
               />
               <span>
-                {row.title} · {row.state}
+                {row.title} · <StatusBadge state={row.state} />
               </span>
             </label>
             <button className="ui-button" disabled={busy} onClick={() => void inspect([row])}>
@@ -301,7 +298,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             <article key={draft.id} className="flex flex-col gap-sm">
               <h4 className="font-title">{draft.title}</h4>
               <p>
-                {draft.type.replaceAll("_", " ")} · {draft.body.minutes} minutes · at least{" "}
+                {displayLabel(draft.type)} · {draft.body.minutes} minutes · at least{" "}
                 {draft.body.minWords} words
               </p>
               <p className="whitespace-pre-wrap break-words">{draft.body.prompt}</p>

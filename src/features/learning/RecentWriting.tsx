@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { recentWriting, type AttemptSummary } from "../../services/practice";
 import { routeHash } from "../../services/routes";
@@ -45,12 +46,12 @@ export function RecentWriting() {
           <article key={row.id} className="border-t border-border py-md flex flex-col gap-sm">
             <h3>{row.title}</h3>
             <p>
-              {row.state} · {row.track} · {row.mode.toLowerCase()} ·{" "}
+              <StatusBadge state={row.state} /> · {row.track} · {row.mode.toLowerCase()} ·{" "}
               {new Date(row.startedAt).toLocaleString()}
             </p>
             <div className="flex flex-wrap gap-lg">
               <a
-                className="underline"
+                className="ui-button"
                 href={routeHash(
                   row.contentType === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
                   { attempt: row.id },
@@ -59,7 +60,7 @@ export function RecentWriting() {
                 {row.state === "DRAFT" ? "Resume draft" : "Open saved response"}
               </a>
               {row.state === "SUBMITTED" ? (
-                <a className="underline" href={routeHash("assessment", { attempt: row.id })}>
+                <a className="ui-button" href={routeHash("assessment", { attempt: row.id })}>
                   View saved feedback
                 </a>
               ) : null}
@@ -70,7 +71,7 @@ export function RecentWriting() {
       <button
         type="button"
         disabled={busy}
-        className="ui-button underline self-start"
+        className="ui-button self-start"
         onClick={() => setRefresh((n) => n + 1)}
       >
         Refresh saved writing

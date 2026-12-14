@@ -787,3 +787,59 @@ body {
     font-size: 24px;
   }
 }
+
+/* Shared status labels stay readable without relying on colour alone. */
+.ui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid #d7d9e0;
+  border-radius: 999px;
+  background: #eff0f4;
+  color: #545762;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.ui-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ui-status[data-tone="draft"] {
+  background: #eaf1ff;
+  color: #244f96;
+  border-color: #c6d7f6;
+}
+.ui-status[data-tone="warning"] {
+  background: #fff3d9;
+  color: #815207;
+  border-color: #ead7a0;
+}
+.ui-status[data-tone="progress"] {
+  background: #f0eaff;
+  color: #5d3a91;
+  border-color: #d4c2f5;
+}
+.ui-status[data-tone="success"] {
+  background: #e6f6eb;
+  color: #205b38;
+  border-color: #b8dec5;
+}
+.ui-status[data-tone="danger"] {
+  background: #fdebec;
+  color: #9a2934;
+  border-color: #f0c4c8;
+}
+
+a.ui-button {
+  border-radius: 999px;
+  text-decoration: none;
+}

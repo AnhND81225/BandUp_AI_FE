@@ -1,3 +1,4 @@
+import { displayLabel } from "../../components/common/StatusBadge";
 import { useState, type FormEvent } from "react";
 import { findIdentityUser, changeIdentityRole, type IdentityUser } from "../../services/identity";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -185,7 +186,10 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
                 assigned access.
               </p>
               <p className="text-body-sm break-all">
-                {user.roles.filter((role) => role !== "ADMIN").join(", ")}
+                {user.roles
+                  .filter((role) => role !== "ADMIN")
+                  .map(displayLabel)
+                  .join(", ")}
               </p>
             </details>
           ) : null}

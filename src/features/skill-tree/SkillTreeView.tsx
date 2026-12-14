@@ -1,3 +1,4 @@
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -65,7 +66,9 @@ export function SkillTreeView() {
               <p>Part of {rows.find((p) => p.id === s.parentId)?.label || s.parentId}</p>
             ) : null}
             <p>{s.objective}</p>
-            <p className="font-label">{s.state.replaceAll("_", " ")}</p>
+            <p className="font-label">
+              <StatusBadge state={s.state} />
+            </p>
             {!s.measurements.length ? (
               <p>Unassessed · no score available.</p>
             ) : (
@@ -76,7 +79,7 @@ export function SkillTreeView() {
                 >
                   <p>{m.comparisonKey}</p>
                   <p>
-                    {m.state} · {m.evidenceCount} distinct independent task(s)
+                    <StatusBadge state={m.state} /> · {m.evidenceCount} distinct independent task(s)
                   </p>
                   <p>
                     {m.accuracy === null

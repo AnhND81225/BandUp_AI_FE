@@ -15,14 +15,14 @@ export function UnavailableFeature({ feature }: { feature: "Reading" | "Listenin
         <p>{ROUTES[route].note}</p>
         <button
           type="button"
-          className="ui-button self-start underline"
+          className="ui-button self-start"
           onClick={() => navigate("learning-hub")}
         >
           Choose reviewed writing practice
         </button>
         <button
           type="button"
-          className="ui-button self-start underline"
+          className="ui-button self-start"
           onClick={() => navigate("knowledge-hub")}
         >
           Open reviewed knowledge

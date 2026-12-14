@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
 import { commandKey } from "../../services/ai";
@@ -133,7 +134,7 @@ export function PrivacyPanel() {
                     ),
                   );
                   setConfirmation("");
-                  setNotice(`Saved request ${result.id}: ${result.state}.`);
+                  setNotice(`Saved request ${result.id}: ${displayLabel(result.state)}.`);
                 })
               }
             >
@@ -176,7 +177,9 @@ export function PrivacyPanel() {
           <article key={row.id} className="settings-request">
             <p className="settings-request-title">
               {row.kind === "EXPORT" ? "Learning data export" : "Account deletion"}
-              <span className="settings-status">{row.state}</span>
+              <span className="settings-status">
+                <StatusBadge state={row.state} />
+              </span>
             </p>
             <p className="settings-request-id">Reference: {row.id}</p>
             {row.errorCode ? <p>{row.errorCode}</p> : null}
@@ -190,8 +193,9 @@ export function PrivacyPanel() {
                     const detail = await privacyRequest(row.id);
                     setRows((current) => current.map((r) => (r.id === row.id ? detail : r)));
                     setNotice(
-                      detail.steps?.map((s) => `${s.service}: ${s.state}`).join(" · ") ||
-                        `Saved state: ${detail.state}`,
+                      detail.steps
+                        ?.map((s) => `${s.service}: ${displayLabel(s.state)}`)
+                        .join(" · ") || `Saved state: ${displayLabel(detail.state)}`,
                     );
                   })
                 }

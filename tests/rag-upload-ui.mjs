@@ -1,3 +1,4 @@
+import { checkPresentation } from "./presentation-checks.mjs";
 // Built application, synthetic API fixtures only. Does not run server.ts or load env files.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -76,10 +77,12 @@ try {
   }
   await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
   await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
+  await checkPresentation(page);
   assert.equal(await panel.getByText("Available to AI",{exact:false}).count(),0);
   rows=[{...document,state:"AVAILABLE",jobState:"COMPLETED",indexedChunks:2}];
   await panel.getByText("Available to AI · 2/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.length,1);
+  await checkPresentation(page);
   await page.setViewportSize({width:390,height:1000});
   await page.screenshot({path:resolve(artifacts,"available-mobile.png"),fullPage:true});
   await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
@@ -88,12 +91,14 @@ try {
   await panel.getByRole("button",{name:"Confirm removal",exact:true}).click();
   await panel.getByText("Removed from RAG · 2/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.length,2);
+  await checkPresentation(page);
   failUpload=true; await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
   await panel.getByRole("alert").getByText("Refresh documents before submitting again.",{exact:false}).waitFor();
   assert.equal(mutations.length,3,"Failed writes are not retried automatically");
   failUpload=false;
   rows=[{...document,state:"FAILED",jobState:"FAILED",jobVersion:2,errorCode:"RAG_INGESTION_FAILED"}];
   await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+  await checkPresentation(page);
   await panel.getByRole("button",{name:"Retry indexing",exact:true}).click();
   await panel.getByText("Indexing · 0/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.at(-1).body.expectedVersion,2);

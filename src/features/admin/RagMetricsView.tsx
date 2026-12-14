@@ -1,3 +1,4 @@
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { knowledgeCommand } from "../../services/knowledge";
@@ -81,11 +82,7 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
     <section className="border-t border-border pt-lg flex flex-col gap-md">
       <div className="flex justify-between">
         <h3 className="font-title text-title-lg">RAG quality metrics</h3>
-        <button
-          disabled={busy}
-          className="ui-button underline"
-          onClick={() => setAttempt((n) => n + 1)}
-        >
+        <button disabled={busy} className="ui-button" onClick={() => setAttempt((n) => n + 1)}>
           Refresh RAG metrics
         </button>
       </div>
@@ -108,7 +105,8 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
           {metrics.reports.map((report) => (
             <details key={report.id}>
               <summary>
-                {report.id} · {report.state} · {report.providerMode || "Pending"}
+                {report.id} · <StatusBadge state={report.state} /> ·{" "}
+                {displayLabel(report.providerMode || "Pending")}
               </summary>
               <pre className="text-body-sm max-h-80 overflow-auto">
                 {JSON.stringify(report.metrics, null, 2)}
@@ -131,13 +129,9 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
           </label>
           {jobs.map((job) => (
             <p key={job.id} className="break-words">
-              {job.id} · {job.state} · {job.error_code}
+              {job.id} · <StatusBadge state={job.state} /> · {job.error_code}
               {["FAILED", "CANCELLED"].includes(job.state) && job.attempts < 3 ? (
-                <button
-                  disabled={busy}
-                  className="ui-button ml-md underline"
-                  onClick={() => retry(job)}
-                >
+                <button disabled={busy} className="ui-button ml-md" onClick={() => retry(job)}>
                   Retry ingestion
                 </button>
               ) : null}

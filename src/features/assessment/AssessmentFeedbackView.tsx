@@ -1,7 +1,10 @@
+import "./assessment.css";
+import { ArrowLeft, ArrowRight, BookOpen, Lightbulb, Target } from "lucide-react";
+import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { appLocation } from "../../services/routes";
 import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import { ApiError, api } from "../../services/api";
@@ -13,6 +16,7 @@ import {
   retryAssessment,
   type Assessment,
   type Finding,
+  type Feedback,
 } from "../../services/assessment";
 import { getAttempt, type Attempt } from "../../services/practice";
 import { commandKey, lastAttemptKey, type AiJob } from "../../services/ai";
@@ -145,12 +149,14 @@ export function AssessmentFeedbackView() {
     }
   }
   const feedback =
-    value?.status === "COMPLETED" && value.rubricVersion !== "exact-choice-v1"
+    value?.status === "COMPLETED" &&
+    value.rubricVersion !== "exact-choice-v1" &&
+    (!value.feedbackAvailability || value.feedbackAvailability === "AVAILABLE")
       ? value.feedback
       : null;
   return (
     <div className="min-h-screen text-on-surface">
-      <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
+      <header className="ui-workflow-bar bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
         <button
           className="ui-button"
           onClick={() =>
@@ -167,49 +173,50 @@ export function AssessmentFeedbackView() {
           Refresh saved status
         </button>
       </header>
-      <main className="ui-workspace max-w-6xl mx-auto p-lg md:p-2xl flex flex-col gap-xl">
-        <label>
-          Assessment history
-          <select
-            aria-label="Assessment history"
-            value={selected}
-            onChange={(e) => {
-              setSelected(e.target.value);
-              sessionRecovery.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
-              const [attempt, evaluation] = e.target.value.split(":");
-              if (attempt)
-                navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
-            }}
-            className="ui-control border border-border bg-surface p-sm rounded w-full"
-          >
-            <option value="">Choose submitted work</option>
-            {rows.map((row) => (
-              <option key={row.id} value={`${row.attemptId}:${row.id}`}>
-                {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)} · revision{" "}
-                {row.revision}
-              </option>
-            ))}
-          </select>
-        </label>
-        {message ? (
-          <p role="status">{message}</p>
-        ) : value && !needsAttention ? (
-          <p role="status">
-            <StatusBadge state={value.status} />
-          </p>
-        ) : null}
+      <main className="ui-workspace assessment-page mx-auto flex flex-col">
+        <div className="assessment-history">
+          <label>
+            Assessment history
+            <select
+              aria-label="Assessment history"
+              value={selected}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                sessionRecovery.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
+                const [attempt, evaluation] = e.target.value.split(":");
+                if (attempt)
+                  navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
+              }}
+              className="ui-control border border-border bg-surface p-sm rounded w-full"
+            >
+              <option value="">Choose submitted work</option>
+              {rows.map((row) => (
+                <option key={row.id} value={`${row.attemptId}:${row.id}`}>
+                  {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)} · revision{" "}
+                  {row.revision}
+                </option>
+              ))}
+            </select>
+          </label>
+          {value?.status === "COMPLETED" ? (
+            <div className="ui-actions" role="status">
+              <StatusBadge state="COMPLETED" label="Feedback saved" />
+              <span>Learning profile · {displayLabel(value.projectionStatus || "PENDING")}</span>
+            </div>
+          ) : message ? (
+            <p role="status">{message}</p>
+          ) : value && !needsAttention ? (
+            <p role="status">
+              <StatusBadge state={value.status} />
+            </p>
+          ) : null}
+        </div>
         {value?.rubricVersion === "exact-choice-v1" ? (
           <p>
             Objective results are available in Diagnostic &amp; Transfer.{" "}
             <button className="ui-button" onClick={() => navigate("diagnostic")}>
               Open diagnostic
             </button>
-          </p>
-        ) : null}
-        {value?.status === "COMPLETED" ? (
-          <p role="status">
-            Learning profile: {displayLabel(value.projectionStatus || "PENDING")}. Assisted
-            correction does not establish mastery.
           </p>
         ) : null}
         {error ? <p role="alert">{error}</p> : null}
@@ -249,91 +256,200 @@ export function AssessmentFeedbackView() {
             )}
           </section>
         ) : null}
-        {feedback && attempt && value ? (
-          <>
-            <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-              <h2 className="font-headline text-headline-md">
-                {feedback.scoreEstimate === null
-                  ? "Feedback available · Band estimates are not available yet"
-                  : `Estimated practice band ${feedback.scoreEstimate} (non-official)`}
-              </h2>
-              {feedback.providerMode === "SIMULATED" ? (
-                <p role="note">Deterministic test feedback · no real AI evaluation.</p>
-              ) : null}
-              <p>{feedback.summary}</p>
-              <p>{feedback.uncertainty}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-                {feedback.criteria.map((c) => (
-                  <article
-                    key={c.criterion}
-                    className="ui-panel border border-border rounded-md p-md"
-                  >
-                    <h3>{displayLabel(c.criterion)}</h3>
-                    <p>{c.score === null ? "No calibrated score" : c.score}</p>
-                    <p>{c.why}</p>
-                    <p>{c.how}</p>
-                  </article>
-                ))}
-              </div>
-            </section>
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
-              <article className="ui-surface lg:col-span-7 bg-surface border border-border rounded-lg p-xl">
-                <h2 className="font-title text-title-lg">Submitted evidence</h2>
-                <p className="whitespace-pre-wrap leading-relaxed">
-                  {evidenceSegments(attempt.text, feedback.findings).map((part, i) =>
-                    part.findingId ? (
-                      <mark
-                        key={i}
-                        className="bg-warning-container text-on-surface"
-                        title="Verified submitted-text span"
-                      >
-                        {part.text}
-                      </mark>
-                    ) : (
-                      <span key={i}>{part.text}</span>
-                    ),
-                  )}
-                </p>
-              </article>
-              <aside className="lg:col-span-5 flex flex-col gap-lg">
-                {feedback.findings.map((f) => (
-                  <FindingCard
-                    key={`${value.id}:${f.id}`}
-                    finding={f}
-                    assessment={value}
-                    attempt={attempt}
-                  />
-                ))}
-                <p>{feedback.nextAction}</p>
-              </aside>
-            </section>
-            <section className="ui-surface bg-surface border border-border rounded-lg p-xl">
-              <h2>Sources</h2>
-              {feedback.citations.map((c) => (
-                <article key={c.chunkId} className="py-md">
-                  <h3>
-                    {c.url ? (
-                      <a
-                        href={c.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ui-button text-primary"
-                      >
-                        {c.label}
-                      </a>
-                    ) : (
-                      c.label
-                    )}
-                  </h3>
-                  <blockquote>{c.quote}</blockquote>
-                  <p>{c.attribution}</p>
-                </article>
-              ))}
-            </section>
-          </>
-        ) : null}
+        {feedback && attempt && value && (
+          <WritingReview key={value.id} feedback={feedback} attempt={attempt} assessment={value} />
+        )}
       </main>
     </div>
+  );
+}
+
+function criterionName(name: string) {
+  if (name === "COHERENCE_COHESION") return "Coherence and cohesion";
+  if (name === "GRAMMATICAL_RANGE_ACCURACY") return "Grammatical range and accuracy";
+  return displayLabel(name);
+}
+
+function WritingReview({
+  feedback,
+  attempt,
+  assessment,
+}: {
+  feedback: Feedback;
+  attempt: Attempt;
+  assessment: Assessment;
+}) {
+  const [criterion, setCriterion] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+  const highlighted = useRef<HTMLButtonElement>(null);
+  const criteria = feedback.criteria;
+  const current = criteria[criterion];
+  const findings = [...feedback.findings].sort((a, b) => a.start - b.start);
+  const active = findings[selected];
+  // When spans overlap, give the selected passage priority without duplicating essay text.
+  const segments = evidenceSegments(
+    attempt.text,
+    findings.filter((f) => f === active || f.end <= active.start || f.start >= active.end),
+  );
+  const hasMark = active && segments.some((part) => part.findingId === active.id);
+  function reveal(target: HTMLElement | null) {
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest" });
+  }
+  return (
+    <>
+      <section className="ui-surface review-overview">
+        <div>
+          <h2>Writing feedback</h2>
+          {feedback.providerMode === "SIMULATED" && (
+            <p role="note">Deterministic test feedback · no real AI evaluation.</p>
+          )}
+          <p>{feedback.summary}</p>
+          <details className="review-disclosure">
+            <summary>
+              {feedback.scoreEstimate === null
+                ? "Band estimate unavailable"
+                : `Estimated practice band ${feedback.scoreEstimate} (non-official)`}
+            </summary>
+            <p>{feedback.uncertainty}</p>
+          </details>
+        </div>
+        <div className="review-next">
+          <h3>
+            <Target size={19} aria-hidden />
+            Next step
+          </h3>
+          <p>{feedback.nextAction}</p>
+        </div>
+      </section>
+      {current && (
+        <section className="ui-surface review-criteria">
+          <div role="group" aria-label="Writing criteria" className="criterion-options">
+            {criteria.map((c, index) => (
+              <button
+                key={c.criterion}
+                type="button"
+                aria-pressed={criterion === index}
+                onClick={() => setCriterion(index)}
+              >
+                {criterionName(c.criterion)}
+                {c.score !== null && <strong> · {c.score}</strong>}
+              </button>
+            ))}
+          </div>
+          <div className="criterion-feedback" aria-live="polite">
+            <div>
+              <h3>
+                <BookOpen size={17} aria-hidden />
+                Assessment
+              </h3>
+              <p>{current.why}</p>
+            </div>
+            <div>
+              <h3>
+                <Lightbulb size={17} aria-hidden />
+                How to improve
+              </h3>
+              <p>{current.how}</p>
+            </div>
+          </div>
+        </section>
+      )}
+      <section className={active ? "review-workbench" : "review-workbench essay-only"}>
+        <article className="ui-surface review-essay">
+          <h2>Your essay</h2>
+          <p>
+            {segments.map((part, i) => {
+              const index = findings.findIndex((f) => f.id === part.findingId);
+              return index < 0 ? (
+                <span key={i}>{part.text}</span>
+              ) : (
+                <button
+                  key={i}
+                  className="essay-highlight"
+                  ref={index === selected ? highlighted : null}
+                  aria-pressed={index === selected}
+                  aria-controls="writing-comment"
+                  onClick={() => {
+                    setSelected(index);
+                    reveal(panel.current);
+                  }}
+                >
+                  {part.text}
+                </button>
+              );
+            })}
+          </p>
+        </article>
+        {active && (
+          <aside
+            ref={panel}
+            id="writing-comment"
+            tabIndex={-1}
+            className="ui-surface review-comment"
+            aria-label="Passage feedback"
+          >
+            <div className="review-switch">
+              <h2 aria-live="polite">
+                Comment {selected + 1} of {findings.length}
+              </h2>
+              <div>
+                <button
+                  aria-label="Previous comment"
+                  disabled={selected === 0}
+                  onClick={() => setSelected(selected - 1)}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <button
+                  aria-label="Next comment"
+                  disabled={selected === findings.length - 1}
+                  onClick={() => setSelected(selected + 1)}
+                >
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+            {hasMark && (
+              <button className="ui-button ui-ghost" onClick={() => reveal(highlighted.current)}>
+                Show in essay
+              </button>
+            )}
+            {findings.map((finding, index) => (
+              <div key={finding.id} hidden={selected !== index}>
+                <FindingCard finding={finding} assessment={assessment} attempt={attempt} />
+              </div>
+            ))}
+          </aside>
+        )}
+      </section>
+      {feedback.citations.length > 0 && (
+        <details className="ui-surface review-sources review-disclosure">
+          <summary>Sources ({feedback.citations.length})</summary>
+          {feedback.citations.map((c, i) => (
+            <article key={i}>
+              <h3>
+                {c.url ? (
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ui-button text-primary"
+                  >
+                    {c.label}
+                  </a>
+                ) : (
+                  c.label
+                )}
+              </h3>
+              <blockquote>{c.quote}</blockquote>
+              {c.attribution && c.attribution !== c.label && <p>{c.attribution}</p>}
+            </article>
+          ))}
+        </details>
+      )}
+    </>
   );
 }
 function FindingCard({
@@ -415,15 +531,15 @@ function FindingCard({
     }
   }
   return (
-    <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+    <section className="review-finding">
       <h3>{displayLabel(finding.category)}</h3>
       <blockquote>{finding.quote}</blockquote>
       <p>{finding.explanation}</p>
-      <details>
+      <details className="review-disclosure">
         <summary>Hint 1</summary>
         {finding.hint1}
       </details>
-      <details>
+      <details className="review-disclosure">
         <summary>Hint 2</summary>
         {finding.hint2}
       </details>
@@ -444,9 +560,10 @@ function FindingCard({
         }}
         className="ui-control border border-border rounded bg-background p-md"
       />
-      <button className="ui-button" disabled={busy || !revision.trim()} onClick={submit}>
+      <ActionPillButton loading={busy} disabled={!revision.trim()} onClick={submit}>
         Check my correction
-      </button>
+      </ActionPillButton>
+      <small>Assisted corrections don’t count toward mastery.</small>
       {check ? (
         <>
           <p role="status">

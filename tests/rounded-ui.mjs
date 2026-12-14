@@ -93,8 +93,78 @@ const review = {
   createdAt: "2026-12-14T10:00:00Z",
 };
 const queued = { ...review, id: id(92), revision: 2, status: "QUEUED", errorCode: null };
+const essay = `Many neighbourhoods has empty lots. Some residents want these spaces to become gardens. I agree that gardens can bring people together, although funding each project will require careful planning.
+
+First, shared gardens give neighbours a reason to meet. A resident who has grown tomatoes for decades can show a beginner how to protect young plants. These small exchanges build trust between people who would otherwise pass each other in the street.
+
+However, land and tools can be expensive. Some projects cost a lot. A council could start with a single plot and lend tools through the local library before committing to a larger programme.
+
+In conclusion, I support community gardens where residents and councils can agree on a practical budget.`;
+const completed = {
+  ...review,
+  id: id(94),
+  attemptId: id(54),
+  status: "COMPLETED",
+  errorCode: null,
+  feedbackAvailability: "AVAILABLE",
+  feedback: {
+    summary:
+      "Your position is clear and your example of neighbours sharing gardening skills supports it well. The cost argument needs more detail.",
+    nextAction: "Add one concrete cost to the third paragraph and check subject–verb agreement.",
+    uncertainty: "A calibrated band estimate is unavailable.",
+    scoreEstimate: null,
+    criteria: [
+      [
+        "TASK_RESPONSE",
+        "You explain both the social benefits and the cost of a garden. The second argument is less developed.",
+        "Give a specific example of a cost and explain how a shared tool library would reduce it.",
+      ],
+      [
+        "COHERENCE_COHESION",
+        "The paragraphs have a clear purpose.",
+        "Connect the opening of paragraph three to the previous example.",
+      ],
+      ["LEXICAL_RESOURCE", "The phrase ‘a lot’ is vague.", "Use a specific amount or cost."],
+      [
+        "GRAMMATICAL_RANGE_ACCURACY",
+        "The opening subject is plural.",
+        "Match the verb to the plural subject.",
+      ],
+    ].map(([criterion, why, how]) => ({ criterion, why, how, score: null })),
+    findings: [
+      [
+        "Many neighbourhoods has",
+        "Subject–verb agreement",
+        "The plural subject needs a plural verb.",
+      ],
+      [
+        "Some projects cost a lot.",
+        "Word choice",
+        "A specific cost will make your argument more persuasive.",
+      ],
+    ].map(([quote, category, explanation], index) => ({
+      id: id(101 + index),
+      start: essay.indexOf(quote),
+      end: essay.indexOf(quote) + quote.length,
+      category,
+      quote,
+      explanation,
+      hint1: "Read the sentence in context.",
+      hint2: "Try rewriting it in your own words.",
+    })),
+    citations: [
+      {
+        chunkId: id(98),
+        label: "Writing criteria",
+        quote: "Support each point with relevant details.",
+        attribution: "Writing criteria",
+      },
+    ],
+  },
+};
 let retries = 0;
 let reviewActive = false;
+let completedActive = false;
 export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
@@ -188,6 +258,18 @@ export function fixture(request, url) {
   }
   if (path === "/practice/attempts/" + id(52) && reviewActive)
     return reply({ id: id(52), state: "SUBMITTED", revision: 1, content: tasks[1] });
+  if (path === "/practice/attempts/" + completed.attemptId)
+    return reply({
+      id: completed.attemptId,
+      sessionId: id(96),
+      state: "SUBMITTED",
+      revision: 1,
+      content: tasks[1],
+      text: essay,
+    });
+  if (path === "/practice/sessions/" + id(96) + "/steps") return reply([]);
+  if (path === "/assessments/" + completed.id) return reply(completed);
+  if (path === "/assessments" && completedActive) return reply([completed]);
   if (path.startsWith("/practice/attempts/")) return reply(attempt);
   if (path === "/assessments" && reviewActive) return reply(retries ? [queued, review] : [review]);
   if (path === "/assessments/" + review.id) return reply(review);
@@ -266,9 +348,13 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1050 });
     for (const [route] of screens) {
-      const query = route.startsWith("writing-")
-        ? `?content=${tasks[route === "writing-task1" ? 0 : 1].id}&version=${tasks[route === "writing-task1" ? 0 : 1].versionId}`
-        : "";
+      completedActive = route === "assessment";
+      const query =
+        route === "assessment"
+          ? "?attempt=" + completed.attemptId + "&evaluation=" + completed.id
+          : route.startsWith("writing-")
+            ? `?content=${tasks[route === "writing-task1" ? 0 : 1].id}&version=${tasks[route === "writing-task1" ? 0 : 1].versionId}`
+            : "";
       await page.goto(`${origin}/#${route}${query}`);
       await page.locator("h1").first().waitFor();
       assert.ok(
@@ -297,6 +383,42 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           .map((e) => [e.tagName, e.className]),
       }));
       assert.ok(overflow.scroll <= width + 1, `${route} ${width}px: ${JSON.stringify(overflow)}`);
+      if (route === "assessment") {
+        await page.locator(".review-essay").waitFor();
+        assert.equal(await page.locator(".review-essay p").textContent(), essay);
+        assert.equal(await page.locator(".review-finding:visible").count(), 1);
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        );
+        assert.ok(
+          await page
+            .locator(".review-essay")
+            .evaluate((e) => e.clientHeight - e.querySelector("p").offsetHeight < 130),
+        );
+        await page.getByRole("button", { name: "Lexical resource" }).click();
+        await page.getByText("Use a specific amount or cost.").waitFor();
+        await page.getByRole("button", { name: "Task response" }).click();
+        if (width === 390) {
+          const correction = page.locator(".review-finding:visible textarea");
+          await correction.fill("Many neighbourhoods have");
+          await page.locator(".essay-highlight").last().press("Enter");
+          await page.getByText("Comment 2 of 2").waitFor();
+          assert.equal(await correction.inputValue(), "");
+          await page.getByRole("button", { name: "Show in essay" }).click();
+          assert.ok(
+            await page
+              .locator(".essay-highlight")
+              .last()
+              .evaluate((e) => e === document.activeElement),
+          );
+          await page.getByRole("button", { name: "Previous comment" }).click();
+          assert.equal(await correction.inputValue(), "Many neighbourhoods have");
+          await page.locator(".review-sources summary").click();
+          await page.getByText("Support each point with relevant details.").waitFor();
+          await page.locator(".review-sources summary").click();
+        }
+        await page.evaluate(() => scrollTo(0, 0));
+      }
       if (route === "learning-hub") {
         const draft = page.getByRole("link", { name: "Resume draft" });
         for (const [task, color] of [
@@ -398,6 +520,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
     console.log(`PASS Redesigned presentation on all 18 routes at ${width}px`);
   }
 
+  completedActive = false;
   reviewActive = true;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin + "/#assessment?attempt=" + review.attemptId + "&evaluation=" + review.id);

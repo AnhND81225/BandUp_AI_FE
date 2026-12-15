@@ -69,7 +69,6 @@ export function LearningHubView() {
       coachContext="Learning Hub"
       coachInsightTitle="Published writing practice"
       coachInsightBody="Choose a writing task, save your draft and submit it for feedback. Find your study plan in Learning Journey."
-      coachPlaceholder="Ask about a task"
     >
       <section className="flex flex-col gap-lg">
         <h1 className="font-headline text-headline-lg">Learning Hub</h1>

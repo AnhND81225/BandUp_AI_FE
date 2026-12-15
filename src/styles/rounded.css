@@ -191,9 +191,64 @@ label:has(> .ui-control) {
   background: var(--brand-ink);
   box-shadow: none;
 }
-.ui-coach-panel > :first-child {
-  min-height: 0;
+.coach-fullscreen {
+  width: 100%;
+  height: 100dvh;
+  background: linear-gradient(130deg, #f4f2fc, #e9edfc);
 }
+.coach-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 24px);
+  margin: auto;
+  height: 100%;
+  max-width: 800px;
+  padding: clamp(14px, 4vw, 36px);
+  background: white;
+  box-shadow: var(--ui-shadow);
+}
+.coach-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  color: var(--color-on-surface-secondary);
+}
+.coach-tool:hover {
+  background: #f2eefb;
+}
+.coach-message {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: #f4f5fa;
+  max-width: 94%;
+  align-self: flex-start;
+}
+.coach-user {
+  align-self: flex-end;
+  background: #ede9ff;
+  color: #35226e;
+  border-radius: 16px 16px 4px;
+}
+.coach-error {
+  background: #fff0ed;
+  color: #922f22;
+}
+.coach-workspace .coach-message {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.coach-message strong {
+  display: block;
+  margin-bottom: 4px;
+}
+#coach-question {
+  min-height: 0;
+  max-height: 24dvh;
+}
+
 .ui-mobile-bar {
   margin: 10px 12px 0;
   top: 10px;
@@ -523,7 +578,7 @@ body {
 .ui-sidebar .ui-profile-button {
   border-top-color: #eeedf3;
 }
-.ui-coach-panel > div > div:nth-child(2) {
+.coach-tip {
   background: #f2eefb;
   border-color: transparent;
 }

@@ -7,6 +7,7 @@ import {
   ownCoach,
   sendMessage,
   waitForJob,
+  type AiJob,
   type Thread,
 } from "../services/ai";
 import { recoveryGet } from "../services/recoveryStorage";
@@ -16,6 +17,7 @@ import type { CoachMessage } from "../types/bandup";
 export function useSavedCoach(subject: string, locationKey: string) {
   const [coachMessages, setMessages] = useState<Record<string, CoachMessage[]>>({});
   const [coachLoading, setLoading] = useState(false);
+  const [revision, refresh] = useState(0);
   const scope = useRef(new AbortController());
   const sending = useRef(false);
   const attemptId =
@@ -33,33 +35,63 @@ export function useSavedCoach(subject: string, locationKey: string) {
       ...rows,
       saved: [...(rows.saved ?? []), { id: crypto.randomUUID(), role: "error", text: message }],
     }));
+  async function syncThread(id: string, signal: AbortSignal, submitted?: AiJob) {
+    const thread = await getThread(id, signal);
+    signal.throwIfAborted();
+    show(thread);
+    let job = submitted ?? thread.jobs[0];
+    if (!job) return;
+    if (["QUEUED", "RUNNING", "CANCEL_REQUESTED"].includes(job.state)) {
+      job = await waitForJob(job.id, signal);
+      const updated = await getThread(id, signal);
+      signal.throwIfAborted();
+      show(updated);
+    }
+    if (job.state !== "COMPLETED") {
+      showError(
+        "Your question was saved. " +
+          (job.state === "REVIEW_NEEDED"
+            ? "The reply needs review."
+            : job.state === "CANCELLED"
+              ? "The reply was cancelled."
+              : "The coach could not respond.") +
+          (job.errorCode ? " (" + job.errorCode + ")" : ""),
+      );
+    }
+  }
+  useEffect(() => {
+    setMessages({});
+  }, [subject, attemptId]);
   useEffect(() => {
     const controller = new AbortController();
+    const { signal } = controller;
     scope.current = controller;
-    setMessages({});
-    setLoading(false);
-    sending.current = false;
+    sending.current = !!attemptId;
+    setLoading(!!attemptId);
     if (attemptId)
-      listThreads(attemptId, controller.signal)
+      listThreads(attemptId, signal)
         .then((rows) => {
+          signal.throwIfAborted();
           const thread = rows.find((row) => row.kind === "COACH");
-          return thread ? getThread(thread.id, controller.signal) : null;
-        })
-        .then((thread) => {
-          if (thread && !controller.signal.aborted) show(thread);
+          if (thread) return syncThread(thread.id, signal);
+          setMessages({});
         })
         .catch((error) => {
-          if (!controller.signal.aborted)
+          if (!signal.aborted)
             showError(
-              error instanceof Error
-                ? error.message
-                : "Saved coaching history could not be loaded. Reopen the owned task and retry the read.",
+              error instanceof Error ? error.message : "Could not load the saved conversation.",
             );
+        })
+        .finally(() => {
+          if (!signal.aborted) {
+            sending.current = false;
+            setLoading(false);
+          }
         });
     return () => controller.abort();
-  }, [subject, attemptId]);
-  async function sendCoachQuestion(_context: string, question: string) {
-    if (sending.current || !question.trim()) return false;
+  }, [subject, attemptId, revision]);
+  async function sendCoachQuestion(_context: string, question: string, onSaved?: () => void) {
+    if (sending.current || question.trim().length < 2 || question.length > 2500) return false;
     if (!attemptId) {
       showError(
         "Open a published writing task first. Coach needs your owned guided practice context.",
@@ -78,16 +110,10 @@ export function useSavedCoach(subject: string, locationKey: string) {
         commandKey(`bandup_shell_coach:${encodeURIComponent(subject)}:${thread}`, question.trim()),
         signal,
       );
+      signal.throwIfAborted();
       accepted = true;
-      const saved = await getThread(thread, signal);
-      if (!signal.aborted) show(saved);
-      const result = await waitForJob(job.id, signal);
-      if (signal.aborted) return accepted;
-      show(await getThread(thread, signal));
-      if (result.state !== "COMPLETED")
-        showError(
-          `${result.errorCode ?? result.state}. Your message is saved; check quota, reviewed evidence or provider availability before retrying.`,
-        );
+      onSaved?.();
+      await syncThread(thread, signal, job);
     } catch (error) {
       if (!signal.aborted)
         showError(
@@ -101,5 +127,11 @@ export function useSavedCoach(subject: string, locationKey: string) {
     }
     return accepted;
   }
-  return { coachMessages, coachLoading, sendCoachQuestion };
+  return {
+    coachAttemptId: attemptId,
+    refreshCoach: () => refresh((n) => n + 1),
+    coachMessages,
+    coachLoading,
+    sendCoachQuestion,
+  };
 }

@@ -102,7 +102,6 @@ function ExamCenter({ subject }: { subject: string }) {
       coachContext="Exam Center"
       coachInsightTitle="Assessment history"
       coachInsightBody="Open a saved writing task to review feedback and practise corrections."
-      coachPlaceholder="Ask about a saved task"
     >
       <h1 className="font-headline text-headline-lg">Exam Center</h1>
       <div className="@container grid gap-lg min-w-0">

@@ -2,17 +2,8 @@ import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
 import { api } from "../../services/api";
-import {
-  commandKey,
-  getThread,
-  lastAttemptKey,
-  listThreads,
-  ownCoach,
-  sendMessage,
-  type AiJob,
-  type Thread,
-} from "../../services/ai";
-export function OwnedConversation({ speaking = false }: { speaking?: boolean }) {
+import { commandKey, getThread, lastAttemptKey, type AiJob, type Thread } from "../../services/ai";
+export function TextSpeaking() {
   const subject = useSessionSubject();
   const [thread, setThread] = useState<Thread | null>(null);
   const [session, setSession] = useState<string | null>(null);
@@ -29,28 +20,18 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
     const abort = new AbortController();
     async function restore() {
       if (!attemptId) return;
-      if (speaking) {
-        const sessions = await api<{ id: string; threadId: string; contextAttemptId: string }[]>(
-          "/practice/speaking/sessions",
-          { signal: abort.signal },
-        );
-        const saved = sessions.find((s) => s.contextAttemptId === attemptId);
-        if (saved) {
-          const value = await getThread(saved.threadId, abort.signal);
-          if (!abort.signal.aborted) {
-            setSession(saved.id);
-            setThread(value);
-            setJob(value.jobs[0] || null);
-          }
-        }
-      } else {
-        const saved = (await listThreads(attemptId, abort.signal)).find((t) => t.kind === "COACH");
-        if (saved) {
-          const value = await getThread(saved.id, abort.signal);
-          if (!abort.signal.aborted) {
-            setThread(value);
-            setJob(value.jobs[0] || null);
-          }
+
+      const sessions = await api<{ id: string; threadId: string; contextAttemptId: string }[]>(
+        "/practice/speaking/sessions",
+        { signal: abort.signal },
+      );
+      const saved = sessions.find((s) => s.contextAttemptId === attemptId);
+      if (saved) {
+        const value = await getThread(saved.threadId, abort.signal);
+        if (!abort.signal.aborted) {
+          setSession(saved.id);
+          setThread(value);
+          setJob(value.jobs[0] || null);
         }
       }
     }
@@ -58,7 +39,7 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
       if (!abort.signal.aborted) setError(reason.message);
     });
     return () => abort.abort();
-  }, [subject, attemptId, speaking]);
+  }, [subject, attemptId]);
   async function refresh() {
     if (!thread) return;
     try {
@@ -78,34 +59,31 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
       let current = thread,
         id = session;
       if (!current) {
-        if (speaking) {
-          const saved = await api<{ id: string; threadId: string }>("/practice/speaking/sessions", {
-            method: "POST",
-            headers: {
-              "Idempotency-Key": commandKey(
-                `bandup_speaking_start:${encodeURIComponent(subject)}:${attemptId}`,
-                attemptId,
-              ),
-            },
-            body: JSON.stringify({ contextAttemptId: attemptId }),
-          });
-          id = saved.id;
-          setSession(id);
-          current = await getThread(saved.threadId);
-        } else current = await getThread(await ownCoach(subject, attemptId));
+        const saved = await api<{ id: string; threadId: string }>("/practice/speaking/sessions", {
+          method: "POST",
+          headers: {
+            "Idempotency-Key": commandKey(
+              `bandup_speaking_start:${encodeURIComponent(subject)}:${attemptId}`,
+              attemptId,
+            ),
+          },
+          body: JSON.stringify({ contextAttemptId: attemptId }),
+        });
+        id = saved.id;
+        setSession(id);
+        current = await getThread(saved.threadId);
+
         setThread(current);
       }
       const key = commandKey(
         `bandup_conversation_send:${encodeURIComponent(subject)}:${current.id}`,
         text,
       );
-      const pending = speaking
-        ? await api<AiJob>(`/practice/speaking/sessions/${id}/turns`, {
-            method: "POST",
-            headers: { "Idempotency-Key": key },
-            body: JSON.stringify({ text }),
-          })
-        : await sendMessage(current.id, text, key);
+      const pending = await api<AiJob>(`/practice/speaking/sessions/${id}/turns`, {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        body: JSON.stringify({ text }),
+      });
       setJob(pending);
       setThread(await getThread(current.id));
       setText("");
@@ -121,13 +99,10 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
   }
   return (
     <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-      <h2 className="font-headline text-title-lg">
-        {speaking ? "Speaking practice · text only" : "Saved AI Coach"}
-      </h2>
+      <h2 className="font-headline text-title-lg">Speaking practice · text only</h2>
       <p>
-        {speaking
-          ? "This is the text-only alternative around your selected task. It produces no recording, acoustic metrics or pronunciation score."
-          : "Ask for a concept or targeted hint tied to your owned guided attempt. Replies use eligible reviewed knowledge."}
+        This is the text-only alternative around your selected task. It produces no recording,
+        acoustic metrics or pronunciation score.
       </p>
       {!attemptId ? (
         <p role="status">
@@ -151,11 +126,9 @@ export function OwnedConversation({ speaking = false }: { speaking?: boolean }) 
         </p>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <label htmlFor={speaking ? "speaking-turn" : "coach-message"}>
-        {speaking ? "Your typed turn" : "Your question"}
-      </label>
+      <label htmlFor="speaking-turn">Your typed turn</label>
       <textarea
-        id={speaking ? "speaking-turn" : "coach-message"}
+        id="speaking-turn"
         value={text}
         onChange={(e) => setText(e.target.value)}
         maxLength={2500}

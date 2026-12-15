@@ -75,8 +75,6 @@ export function SettingsView() {
       coachContext="Settings"
       coachInsightTitle="Study cadence"
       coachInsightBody="Keeping your target band and daily commitment realistic ensures Learning Journey surfaces micro-drills you can finish in one sitting."
-      coachPlaceholder="e.g., Should I pick Academic or General?"
-      coachInputLabel="Ask about your study plan"
     >
       <div className="settings-page">
         <header className="settings-heading">

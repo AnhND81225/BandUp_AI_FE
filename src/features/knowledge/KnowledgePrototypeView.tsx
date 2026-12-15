@@ -130,8 +130,6 @@ export function KnowledgeHubView() {
       coachContext="Knowledge Hub"
       coachInsightTitle="Memory tip"
       coachInsightBody='Pair "mitigate" with a noun like "risks" or "congestion" when reviewing—collocations stick 2x faster in Writing Task 2 than isolated words.'
-      coachPlaceholder="e.g., Difference: mitigate vs alleviate?"
-      coachInputLabel="Ask about a word"
       coachQuickActions={[
         {
           label: "Practice saved words in Writing Studio",

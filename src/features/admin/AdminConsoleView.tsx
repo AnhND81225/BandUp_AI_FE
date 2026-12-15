@@ -37,8 +37,6 @@ export function AdminConsoleView() {
       coachContext="Admin Console"
       coachInsightTitle="Token & cost optimization"
       coachInsightBody="This console uses sample operations data. Review request volume, prompt size and output length before choosing quotas or routing. AI Ops provides general advice, not a live billing analysis."
-      coachPlaceholder="e.g., How to reduce gpt-4o output tokens?"
-      coachInputLabel="Ask AI Ops Advisor"
       coachQuickActions={[
         {
           label: "Suggest optimal TPM & daily quotas",

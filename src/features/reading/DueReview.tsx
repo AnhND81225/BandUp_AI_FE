@@ -1,3 +1,4 @@
+import { WordCard } from "./WordCard";
 import { StudyStudio } from "../knowledge/StudyStudio";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -75,28 +76,20 @@ export function DueReview() {
             setShown(false);
           }}
         >
-          <span className="study-topic">{queue.length} remaining · Scheduled review</span>
-          <h2>{card.lemma}</h2>
-          <blockquote>{card.context}</blockquote>
+          <WordCard scheduled card={card} index={index} count={queue.length} shown={shown} />
           {shown ? (
-            <>
-              <div className="study-rule">
-                <p className="study-topic">Meaning</p>
-                <strong>{card.sense}</strong>
-              </div>
-              <div className="study-ratings">
-                {["Again", "Good", "Easy"].map((label) => (
-                  <button
-                    className="ui-button"
-                    key={label}
-                    disabled={busy}
-                    onClick={() => rate(label.toUpperCase())}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </>
+            <div className="study-ratings">
+              {["Again", "Good", "Easy"].map((label) => (
+                <button
+                  className="ui-button"
+                  key={label}
+                  disabled={busy}
+                  onClick={() => rate(label.toUpperCase())}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           ) : (
             <ActionPillButton onClick={() => setShown(true)}>Show meaning</ActionPillButton>
           )}

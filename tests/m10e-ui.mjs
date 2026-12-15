@@ -174,6 +174,16 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("button", { name: /01 shelter/ }).click();
   await click("Reveal meaning");
   await page.locator(".study-studio").screenshot({ path: artifacts + "/vocabulary-1680.png" });
+  await click("Hide meaning");
+  assert.equal(await page.getByText(word.sense, { exact: true }).count(), 0);
+  await click("Reveal meaning");
+  await click("Next word");
+  await click("Previous word");
+  await page.getByRole("heading", { name: word.lemma }).waitFor();
+  await page.locator(".word-cover mark").waitFor();
+  await page.setViewportSize({ width: 320, height: 900 });
+  await click("Reveal meaning");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole("combobox", { name: "Words" }).selectOption("5");
   await page.getByRole("heading", { name: "valley" }).waitFor();
@@ -192,7 +202,19 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("button", { name: /02 Past continuous/ }).click();
   await page.getByRole("heading", { name: "Past continuous" }).waitFor();
   await page.getByRole("button", { name: /01 Past simple/ }).click();
-  await page.getByLabel("Your rewrite").fill("He went yesterday.");
+  const rewrite = page.getByLabel("Your rewrite");
+  await rewrite.fill("Yesterday he went.");
+  await click("Compare with example");
+  await page.getByText("Suggested rewrite").waitFor();
+  await click("Try again");
+  assert.ok(await rewrite.evaluate((el) => el === document.activeElement));
+  await rewrite.fill(lesson.correction);
+  await click("Compare with example");
+  await page.getByText("Matches the example").waitFor();
+  assert.equal(await page.locator(".study-diff ins").textContent(), "went");
+  await rewrite.fill("");
+  assert.equal(await page.getByText(lesson.explanation).count(), 0);
+  await rewrite.fill(lesson.correction);
   await click("Compare with example");
   await page.getByText(lesson.explanation).waitFor();
   for (const width of [320, 390, 768, 1024, 1280, 1680]) {

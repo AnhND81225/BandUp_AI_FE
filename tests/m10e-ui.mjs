@@ -136,8 +136,55 @@ export function fixture(request, url) {
   if (path === "/profile/dashboard") {
     const payload = common(request, url);
     const skill = payload.body.skills.items[0];
-    skill.id = row.skillId;
-    skill.label = "Tense";
+    payload.body.skills.items = [
+      {
+        ...skill,
+        id: "grammar",
+        label: "Grammar",
+        objective: "Choose forms that express the intended meaning accurately",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: "grammar.agreement",
+        label: "Agreement",
+        objective: "Match subjects and finite verbs",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: "grammar.articles",
+        label: "Articles",
+        objective: "Signal general and identifiable references",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: row.skillId,
+        label: "Tense",
+        objective: "Keep time references coherent",
+      },
+      {
+        ...skill,
+        id: "writing",
+        label: "Writing",
+        objective: "Communicate a clear response to the task",
+      },
+      {
+        ...skill,
+        parentId: "writing.task1",
+        id: "writing.task1.overview",
+        label: "Overview",
+        objective: "Summarise key features",
+      },
+      {
+        ...skill,
+        parentId: "writing",
+        id: "writing.task1",
+        label: "Task 1 reporting",
+        objective: "Describe the key trends",
+      },
+    ];
     payload.body.mistakes = [
       {
         id: id(12),
@@ -237,6 +284,27 @@ export async function check(page, origin, artifacts) {
   await page.waitForURL("**/#my-progress");
   for (const destination of ["my-progress", "today"]) {
     await page.goto(origin + "/#" + destination);
+    if (destination === "my-progress") {
+      const groups = page.locator(".skill-groups");
+      const grammar = groups.locator('[data-skill="grammar"] > summary');
+      await grammar.waitFor();
+      assert.equal(await groups.locator('[data-skill="grammar"] a').count(), 3);
+      assert.equal(
+        await groups.locator('[data-skill="writing"] [data-skill="writing.task1"] article').count(),
+        1,
+      );
+      for (const width of [320, 390, 768, 1024, 1280, 1680]) {
+        await page.setViewportSize({ width, height: 1400 });
+        await groups.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        assert.ok(await groups.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+        if ([390, 1680].includes(width))
+          await groups.screenshot({ path: artifacts + "/skills-" + width + ".png" });
+      }
+      await grammar.press("Enter");
+      assert.ok(await groups.getByRole("link", { name: "Practise verb tenses" }).isHidden());
+      await grammar.press("Space");
+      assert.ok(await groups.getByRole("link", { name: "Practise verb tenses" }).isVisible());
+    }
     await page.getByRole("link", { name: "Practise verb tenses" }).first().click();
     await page.getByLabel("Your rewrite").waitFor();
   }

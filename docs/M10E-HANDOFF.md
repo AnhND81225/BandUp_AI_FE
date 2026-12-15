@@ -13,3 +13,7 @@ Free practice shows position within the loaded page. Previous word and Hide mean
 ## Checks
 
 TypeScript and Prettier passed. The isolated Vite build used envDir disabled. The API, Admin and legacy suites passed 47, 7 and 4 tests. Run node tests/settings-ui.mjs separately with --m10e, --reading, --reading-admin, --exam and --all-routes after configuring BANDUP_PLAYWRIGHT_MODULE and BANDUP_TEST_CHROME. The M10e fixture covers Admin authoring, choosing words and lessons, scheduled review, reload, guided correction, independent answers and progress links. Screenshots are in artifacts/settings. All browser data is synthetic. Live rights, review and projection still need verification.
+
+## My Progress
+
+Skill Tree groups skills by parent ID, including nested Writing skills. Expand or collapse a group with Enter or Space. Skills without a returned parent remain visible. Grammar links keep the skill name in their accessible labels and use the existing Knowledge Hub filters. Measurement contexts and historical milestones stay separate. The M10e browser suite uses synthetic nested skills at six widths and writes skills-390.png and skills-1680.png.

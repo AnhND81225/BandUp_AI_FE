@@ -24,11 +24,12 @@ interface Lesson {
     explanation: string;
   };
 }
-export function GrammarLink({ skill }: { skill: string }) {
+export function GrammarLink({ skill, compact = false }: { skill: string; compact?: boolean }) {
   if (!["grammar.tense", "grammar.agreement", "grammar.articles"].includes(skill)) return null;
+  const label = "Practise " + (skill === "grammar.tense" ? "verb tenses" : skill.split(".")[1]);
   return (
-    <a className="ui-button" href={"#knowledge-hub?grammar=" + skill}>
-      Practise {skill === "grammar.tense" ? "verb tenses" : skill.split(".")[1]}
+    <a className="ui-button" aria-label={label} href={"#knowledge-hub?grammar=" + skill}>
+      {compact ? "Practise" : label}
     </a>
   );
 }

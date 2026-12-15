@@ -2,11 +2,13 @@ import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
 import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
+import { ReadingBank } from "./ReadingBank";
 import { OwnerPracticePanel } from "./OwnerPracticePanel";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
-interface Revision {
+export interface Revision {
+  type?: string;
   id: string;
   item_id?: string;
   document_id?: string;
@@ -20,7 +22,9 @@ interface Revision {
   markdown?: string;
   approval_policy?: string;
 }
-interface Source {
+export interface Source {
+  expires_at?: string | null;
+  checked_at?: string | null;
   id: string;
   title: string;
   rights_status: string;
@@ -241,6 +245,14 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   return (
     <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
+      <ReadingBank
+        sources={sources}
+        rows={items.filter((row) => row.type === "READING")}
+        permissions={permissions}
+        loading={busy}
+        loadError={message}
+        refresh={() => setAttempt((n) => n + 1)}
+      />
       {canPublish ? <KnowledgeUploadPanel /> : null}
       {permissions.includes("content:owner-publish") ? (
         <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
@@ -485,7 +497,9 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           <h3>Assigned writing revisions</h3>
           {cards(
             items.filter(
-              (row) => row.approval_policy !== "OWNER_APPROVAL" || row.state === "PUBLISHED",
+              (row) =>
+                row.type !== "READING" &&
+                (row.approval_policy !== "OWNER_APPROVAL" || row.state === "PUBLISHED"),
             ),
             "content",
           )}

@@ -161,7 +161,13 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
-  if (process.argv.includes("--reading")) {
+  if (process.argv.includes("--reading-admin")) {
+    const bank = await import("./reading-admin-ui.mjs");
+    adminPermissions = ["admin:access", "content:author", "content:review", "content:publish"];
+    extraFixture = bank.fixture;
+    await bank.checkBank(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--reading")) {
     const reading = await import("./reading-ui.mjs");
     extraFixture = reading.fixture;
     await reading.checkReading(page, origin, artifacts);

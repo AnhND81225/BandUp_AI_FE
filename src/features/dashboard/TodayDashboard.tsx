@@ -1,3 +1,4 @@
+import { GrammarLink } from "../knowledge/Grammar";
 import { attempts, patternLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
@@ -164,6 +165,9 @@ export function TodayDashboard() {
                   <StatusBadge state={m.state} /> · {attempts(m.attemptCount)}
                   {m.provisionalOccurrences ? " · classification needs review" : ""}
                 </p>
+                {m.independentAttemptCount >= 2 && m.state !== "RESOLVED" && (
+                  <GrammarLink skill={m.skillId} />
+                )}
               </div>
             ))}
             {!data?.mistakes.length ? (

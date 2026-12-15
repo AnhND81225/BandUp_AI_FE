@@ -6,15 +6,13 @@
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
-.reading-stack :is(h2, h3),
-.reading-deck summary {
+.reading-stack :is(h2, h3) {
   font-weight: 600;
   font-size: 1.15rem;
   line-height: 1.4;
   letter-spacing: -0.02em;
 }
 .reading-stack .ui-surface,
-.reading-deck.ui-surface,
 .reading-banner,
 .reading-word {
   border-radius: 26px;
@@ -99,19 +97,11 @@
   display: grid;
   gap: 10px;
 }
-.reading-word,
-.reading-deck.ui-surface {
+.reading-word {
   background: #faedcf;
 }
-.reading-deck summary {
-  cursor: pointer;
-}
-.reading-deck[open] summary {
-  margin-bottom: 18px;
-}
 .reading-stack button,
-.reading-stack .action-pill-btn,
-.reading-deck .action-pill-btn {
+.reading-stack .action-pill-btn {
   max-width: 100%;
   height: auto;
   white-space: normal;

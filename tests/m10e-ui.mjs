@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { fixture as common } from "./rounded-ui.mjs";
+const id = (n) => "10000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const word = {
+  id: id(1),
+  revision: 0,
+  lemma: "shelter",
+  context: "We found shelter.",
+  sense: "protection",
+};
+const lesson = {
+  topic: "past-simple",
+  rule: "Use the past for completed actions.",
+  example: "She ran home.",
+  sentence: "He go yesterday.",
+  correction: "He went yesterday.",
+  explanation: "Went is the past of go.",
+};
+const row = {
+  id: id(2),
+  versionId: id(3),
+  title: "Past simple",
+  track: "Academic",
+  skillId: "grammar.tense",
+};
+const q = {
+  id: "context",
+  prompt: "Last night we ___ late.",
+  choices: ["arrived", "arrive"],
+  answer: 0,
+  explanation: "Last night is over.",
+};
+const attempt = {
+  id: id(4),
+  revision: 0,
+  state: "DRAFT",
+  text: "",
+  content: {
+    ...row,
+    type: "TRANSFER",
+    questions: [{ id: q.id, prompt: q.prompt, choices: q.choices }],
+  },
+};
+let saved = false,
+  draft = false;
+export function fixture(request, url) {
+  const path = url.pathname.slice(7),
+    method = request.method(),
+    reply = (body) => ({ body });
+  if (method !== "GET") assert.equal(request.headers()["x-csrf-token"], "synthetic-csrf");
+  if (path === "/admin/content/knowledge/sources")
+    return reply([
+      {
+        id: id(8),
+        title: "Synthetic source",
+        rights_status: "VERIFIED",
+        allowed_uses: ["DISPLAY"],
+      },
+    ]);
+  if (path === "/admin/content/grammar/templates")
+    return reply([{ title: row.title, skillId: row.skillId, grammar: lesson, questions: [q] }]);
+  if (path === "/admin/content/bank") {
+    const data = request.postDataJSON();
+    assert.equal(data.grammar.topic, lesson.topic);
+    assert.equal(data.type, "TRANSFER");
+    draft = true;
+    return reply({ state: "DRAFT" });
+  }
+  if (path === "/profile/vocabulary")
+    return reply({
+      items: [
+        word,
+        ...["orchard", "harvest", "gather", "meadow", "valley"].map((lemma, i) => ({
+          id: id(30 + i),
+          lemma,
+          sense: "Test meaning",
+          context: "A walk through the valley.",
+        })),
+      ],
+      nextCursor: null,
+    });
+  if (path === "/profile/vocabulary/due") return reply({ items: saved ? [] : [word] });
+  if (path === "/profile/vocabulary/" + word.id + "/review") {
+    assert.ok(request.headers()["idempotency-key"]);
+    assert.equal(saved, false);
+    assert.deepEqual(request.postDataJSON(), { expectedRevision: 0, rating: "GOOD" });
+    saved = true;
+    return reply({ id: word.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
+  }
+  if (path === "/content/grammar")
+    return reply([
+      { ...row, lesson, attribution: "Test only" },
+      ...[
+        "Past continuous",
+        "Past perfect",
+        "Present simple",
+        "Future continuous",
+        "Articles",
+        "Subject–verb agreement",
+      ].map((title, i) => ({ ...row, title, versionId: id(40 + i), lesson })),
+    ]);
+  if (path === "/practice/sessions" && method === "POST") {
+    assert.equal(request.postDataJSON().mode, "INDEPENDENT");
+    return reply({ id: id(6) });
+  }
+  if (path === "/practice/attempts" && method === "POST") {
+    assert.equal(request.postDataJSON().contentVersionId, row.versionId);
+    return reply(attempt);
+  }
+  if (path === "/practice/attempts/" + attempt.id) return reply(attempt);
+  if (path === "/practice/attempts/" + attempt.id + "/answers") {
+    const data = request.postDataJSON();
+    assert.equal(data.assisted, false);
+    assert.equal(data.answers.context, 0);
+    attempt.text = JSON.stringify(data);
+    attempt.revision++;
+    return reply(attempt);
+  }
+  if (path === "/practice/attempts/" + attempt.id + "/submit") {
+    attempt.state = "SUBMITTED";
+    return reply(attempt);
+  }
+  if (path === "/assessments/by-attempt/" + attempt.id) {
+    assert.equal(attempt.state, "SUBMITTED");
+    return reply({
+      id: id(7),
+      status: "COMPLETED",
+      projectionStatus: "APPLIED",
+      feedback: {
+        status: "COMPLETED",
+        coverage: [{ questionId: q.id, skillId: row.skillId, answered: true, correct: true }],
+        findings: [],
+      },
+    });
+  }
+  if (path === "/profile/dashboard") {
+    const payload = common(request, url);
+    const skill = payload.body.skills.items[0];
+    skill.id = row.skillId;
+    skill.label = "Tense";
+    payload.body.mistakes = [
+      {
+        id: id(12),
+        skillId: row.skillId,
+        patternKey: "tense",
+        state: "RECURRING",
+        attemptCount: 2,
+        independentAttemptCount: 2,
+      },
+    ];
+    return payload;
+  }
+  return common(request, url);
+}
+export async function check(page, origin, artifacts) {
+  const click = (name) => page.getByRole("button", { name, exact: true }).click();
+  const open = (name) => page.getByText(name, { exact: true }).click();
+  await page.goto(origin + "/#admin");
+  await click("Content");
+  await open("Create grammar lesson");
+  const form = page.locator("form").filter({ hasText: "Grammar template" });
+  await form.getByLabel("Verified source").selectOption(id(8));
+  await form.getByLabel("Independent reviewer ID").fill("reviewer");
+  await form.getByLabel("Difficulty").fill("B1");
+  await form.getByLabel("Review window in days").fill("21");
+  await form.getByLabel("Coverage review reference").fill("test");
+  await click("Save grammar draft");
+  await page.getByText(/Draft saved. Open Advanced/).waitFor();
+  assert.ok(draft);
+  await page.goto(origin + "/#knowledge-hub");
+  await open("My vocabulary");
+  await page.getByRole("button", { name: /02 orchard/ }).click();
+  await page.getByRole("heading", { name: "orchard" }).waitFor();
+  await page.getByRole("button", { name: /01 shelter/ }).click();
+  await click("Reveal meaning");
+  await page.locator(".study-studio").screenshot({ path: artifacts + "/vocabulary-1680.png" });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.getByRole("combobox", { name: "Words" }).selectOption("5");
+  await page.getByRole("heading", { name: "valley" }).waitFor();
+  await page.locator(".study-studio").screenshot({ path: artifacts + "/vocabulary-390.png" });
+  await page.setViewportSize({ width: 1680, height: 1050 });
+  await open("Due for review");
+  await click("Show meaning");
+  await page.locator(".study-studio").screenshot({ path: artifacts + "/due-review.png" });
+  await click("Good");
+  await page.getByText("Review complete.").waitFor();
+  await page.reload();
+  await open("Due for review");
+  await page.getByText(/No cards due/).waitFor();
+  await open("Due for review");
+  await open("Grammar practice");
+  await page.getByRole("button", { name: /02 Past continuous/ }).click();
+  await page.getByRole("heading", { name: "Past continuous" }).waitFor();
+  await page.getByRole("button", { name: /01 Past simple/ }).click();
+  await page.getByLabel("Your rewrite").fill("He went yesterday.");
+  await click("Compare with example");
+  await page.getByText(lesson.explanation).waitFor();
+  for (const width of [320, 390, 768, 1024, 1280, 1680]) {
+    await page.setViewportSize({ width, height: 1050 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      "overflow " + width,
+    );
+    if ([390, 1680].includes(width))
+      await page
+        .locator(".study-studio")
+        .screenshot({ path: artifacts + "/grammar-" + width + ".png" });
+  }
+  await click("Start independent check");
+  await page.getByLabel("arrived", { exact: true }).check();
+  await click("Save answers");
+  await click("Submit saved answers");
+  await page.getByText(/· Correct/).waitFor();
+  await click("View evidence in Skill Tree");
+  await page.waitForURL("**/#my-progress");
+  for (const destination of ["my-progress", "today"]) {
+    await page.goto(origin + "/#" + destination);
+    await page.getByRole("link", { name: "Practise verb tenses" }).first().click();
+    await page.getByLabel("Your rewrite").waitFor();
+  }
+  console.log(
+    "PASS Admin grammar draft, due review, reload, guided correction, six widths, independent check and progress navigation",
+  );
+}

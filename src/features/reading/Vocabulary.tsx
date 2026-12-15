@@ -1,7 +1,8 @@
+import { StudyStudio } from "../knowledge/StudyStudio";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { useSessionSubject } from "../auth/AuthGate";
+
 import "./reading.css";
 
 export interface Word {
@@ -15,20 +16,6 @@ interface Page {
 }
 
 export function Vocabulary() {
-  const subject = useSessionSubject();
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      className="ui-surface reading-deck"
-      key={subject}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>My vocabulary</summary>
-      {open && <Deck />}
-    </details>
-  );
-}
-function Deck() {
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState("");
@@ -86,9 +73,19 @@ function Deck() {
       </div>
     );
   return (
-    <div className="reading-stack" aria-live="polite">
-      <h3>{card.lemma}</h3>
-      <p>{card.context}</p>
+    <StudyStudio
+      items={page.items.map((item) => item.lemma)}
+      index={index}
+      choose={(i) => {
+        setIndex(i);
+        setShow(false);
+      }}
+    >
+      <span className="study-topic">
+        Free practice · {index + 1} / {page.items.length}
+      </span>
+      <h2>{card.lemma}</h2>
+      <blockquote>{card.context}</blockquote>
       {show ? (
         <>
           <strong>{card.sense}</strong>
@@ -105,7 +102,7 @@ function Deck() {
       ) : (
         <ActionPillButton onClick={() => setShow(true)}>Reveal meaning</ActionPillButton>
       )}
-    </div>
+    </StudyStudio>
   );
 }
 export function SaveWord({
@@ -144,7 +141,7 @@ export function SaveWord({
       <p>{word.sense}</p>
       <blockquote>{word.context}</blockquote>
       {saved ? (
-        <ActionPillButton tone="secondary" href="#knowledge-hub">
+        <ActionPillButton tone="secondary" href="#knowledge-hub?study=words">
           Open Knowledge Hub
         </ActionPillButton>
       ) : (

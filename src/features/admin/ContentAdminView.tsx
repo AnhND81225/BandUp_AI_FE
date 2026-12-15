@@ -1,3 +1,4 @@
+import { GrammarDraft } from "./GrammarDraft";
 import { ExamBank } from "./ExamBank";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
@@ -129,7 +130,11 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           : `/admin/content/knowledge/documents/${row.document_id}`,
       );
       const value = "versions" in data ? data.versions.find((v) => v.id === row.id) : data;
-      setPreview(value?.body?.prompt || value?.markdown || "Preview unavailable.");
+      setPreview(
+        value?.type === "TRANSFER"
+          ? JSON.stringify(value.body, null, 2)
+          : value?.body?.prompt || value?.markdown || "Preview unavailable.",
+      );
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : "Unable to load preview.");
     }
@@ -267,6 +272,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
       {(canReview || canPublish) && (
         <ExamBank items={items} review={canReview} publish={canPublish} />
       )}
+      {canAuthor && <GrammarDraft sources={sources} refresh={() => setAttempt((n) => n + 1)} />}
       {canPublish ? <KnowledgeUploadPanel /> : null}
       {permissions.includes("content:owner-publish") ? (
         <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
@@ -303,7 +309,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           </button>
           {preview ? (
             <section
-              className="p-lg bg-background whitespace-pre-wrap"
+              className="p-lg bg-background whitespace-pre-wrap break-words"
               aria-label="Revision preview"
             >
               {preview}
@@ -508,7 +514,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               </form>
             </>
           ) : null}
-          <h3>Assigned writing revisions</h3>
+          <h3>Assigned content revisions</h3>
           {cards(
             items.filter(
               (row) =>

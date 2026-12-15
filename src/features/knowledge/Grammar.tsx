@@ -1,5 +1,6 @@
+import { BookOpenText, PencilLine, CircleCheck, Columns2 } from "lucide-react";
 import { StudyStudio } from "./StudyStudio";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { api } from "../../services/api";
 import { independentAttempt, bankAttemptKey } from "../../services/adaptive";
@@ -85,6 +86,9 @@ function Exercise({ row }: { row: Lesson }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lesson = row.lesson;
+  const input = useRef<HTMLTextAreaElement>(null);
+  const matches =
+    answer.trim().replace(/\s+/g, " ") === lesson.correction.trim().replace(/\s+/g, " ");
   async function start() {
     setBusy(true);
     setError("");
@@ -102,37 +106,98 @@ function Exercise({ row }: { row: Lesson }) {
   }
   return (
     <>
-      <span className="study-topic">{row.track} · Grammar</span>
-      <h2>{row.title}</h2>
-      <p>{lesson.rule}</p>
-      <blockquote>{lesson.example}</blockquote>
-      <strong className="study-rule">Guided correction</strong>
-      <p>{lesson.sentence}</p>
+      <div className="study-cover">
+        <div className="study-topic">
+          <BookOpenText size={17} aria-hidden />
+          {row.track} · Grammar
+        </div>
+        <h2>{row.title}</h2>
+        <p>{lesson.rule}</p>
+        <div className="study-example">
+          <span className="study-topic">Example</span>
+          {lesson.example}
+        </div>
+      </div>
+      <div className="study-prompt">
+        <h3>
+          <PencilLine size={18} aria-hidden />
+          Guided correction
+        </h3>
+        <p>{lesson.sentence}</p>
+      </div>
       <label>
         Your rewrite
         <textarea
+          ref={input}
           className="ui-control w-full"
           maxLength={500}
+          rows={2}
           value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
+          placeholder="Rewrite the sentence here"
+          onChange={(e) => {
+            setAnswer(e.target.value);
+            setShown(false);
+          }}
         />
       </label>
       {!shown ? (
-        <button className="ui-button" disabled={!answer.trim()} onClick={() => setShown(true)}>
+        <ActionPillButton disabled={!answer.trim()} onClick={() => setShown(true)}>
           Compare with example
-        </button>
+        </ActionPillButton>
       ) : (
-        <div className="rounded-xl bg-[#FAEDCF] p-md">
-          <strong>{lesson.correction}</strong>
+        <div className="study-result" data-match={matches}>
+          <h3>
+            {matches ? (
+              <>
+                <CircleCheck size={18} aria-hidden />
+                Matches the example
+              </>
+            ) : (
+              <>
+                <Columns2 size={18} aria-hidden />
+                Suggested rewrite
+              </>
+            )}
+          </h3>
+          <Correction original={lesson.sentence} model={lesson.correction} />
           <p>{lesson.explanation}</p>
+          <ActionPillButton
+            tone="secondary"
+            onClick={() => {
+              setShown(false);
+              input.current?.select();
+            }}
+          >
+            Try again
+          </ActionPillButton>
         </div>
       )}
-      <p className="study-note">Only the independent check contributes to My Progress.</p>
-      <ActionPillButton disabled={busy} onClick={start}>
-        Start independent check
-      </ActionPillButton>
+      <div className="study-actions study-check">
+        <p className="study-note">Only the independent check counts toward My Progress.</p>
+        <ActionPillButton tone={shown ? "dark" : "secondary"} disabled={busy} onClick={start}>
+          Start independent check
+        </ActionPillButton>
+      </div>
       {error && <p role="alert">{error}</p>}
-      <small>{row.attribution}</small>
+      {row.attribution && <small>{row.attribution}</small>}
     </>
+  );
+}
+
+function Correction({ original, model }: { original: string; model: string }) {
+  const before = original.trim().split(/\s+/);
+  const after = model.trim().split(/\s+/);
+  let start = 0,
+    end = 0;
+  const limit = Math.min(before.length, after.length);
+  while (start < limit && before[start] === after[start]) start++;
+  while (end < limit - start && before.at(-1 - end) === after.at(-1 - end)) end++;
+  const change = (words: string[]) => words.slice(start, words.length - end).join(" ");
+  return (
+    <p className="study-diff">
+      {after.slice(0, start).join(" ")}{" "}
+      {change(before) && <del aria-hidden="true">{change(before)}</del>}{" "}
+      {change(after) && <ins>{change(after)}</ins>} {after.slice(after.length - end).join(" ")}
+    </p>
   );
 }

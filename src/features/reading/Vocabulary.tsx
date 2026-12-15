@@ -1,3 +1,4 @@
+import { WordCard } from "./WordCard";
 import { StudyStudio } from "../knowledge/StudyStudio";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -81,27 +82,40 @@ export function Vocabulary() {
         setShow(false);
       }}
     >
-      <span className="study-topic">
-        Free practice · {index + 1} / {page.items.length}
-      </span>
-      <h2>{card.lemma}</h2>
-      <blockquote>{card.context}</blockquote>
-      {show ? (
-        <>
-          <strong>{card.sense}</strong>
+      <WordCard card={card} index={index} count={page.items.length} shown={show} />
+      <div className="study-actions">
+        {index > 0 && (
           <ActionPillButton
+            tone="secondary"
             onClick={() => {
               setShow(false);
-              if (index + 1 === page.items.length && page.nextCursor) setCursor(page.nextCursor);
-              else setIndex(index + 1);
+              setIndex(index - 1);
             }}
           >
-            {index + 1 === page.items.length && !page.nextCursor ? "Finish practice" : "Next word"}
+            Previous word
           </ActionPillButton>
-        </>
-      ) : (
-        <ActionPillButton onClick={() => setShow(true)}>Reveal meaning</ActionPillButton>
-      )}
+        )}
+        {show ? (
+          <>
+            <ActionPillButton tone="secondary" onClick={() => setShow(false)}>
+              Hide meaning
+            </ActionPillButton>
+            <ActionPillButton
+              onClick={() => {
+                setShow(false);
+                if (index + 1 === page.items.length && page.nextCursor) setCursor(page.nextCursor);
+                else setIndex(index + 1);
+              }}
+            >
+              {index + 1 === page.items.length && !page.nextCursor
+                ? "Finish practice"
+                : "Next word"}
+            </ActionPillButton>
+          </>
+        ) : (
+          <ActionPillButton onClick={() => setShow(true)}>Reveal meaning</ActionPillButton>
+        )}
+      </div>
     </StudyStudio>
   );
 }

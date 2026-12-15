@@ -1,0 +1,69 @@
+.reading-bank {
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.reading-bank .bank-stack,
+.reading-bank.bank-stack,
+.reading-bank .bank-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.reading-bank .bank-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.reading-bank .bank-wide {
+  grid-column: 1/-1;
+}
+.reading-bank .bank-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.reading-bank .bank-row :first-child {
+  margin-right: auto;
+}
+.reading-bank .bank-entry {
+  padding: 16px;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  min-width: 0;
+}
+.reading-bank legend {
+  background: #e9e5f4;
+  padding: 5px 12px;
+  border-radius: 16px;
+  font-weight: 600;
+}
+.reading-bank :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: white;
+  padding: 10px 12px;
+}
+.reading-bank .ui-button {
+  justify-self: start;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.reading-bank .ui-button[type="submit"],
+.reading-bank .ui-button[aria-expanded="false"] {
+  color: white;
+  background: #19191d;
+}
+.reading-bank [role="alert"] {
+  color: #962434;
+}
+.reading-bank blockquote {
+  background: #faedcf;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+}

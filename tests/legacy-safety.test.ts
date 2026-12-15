@@ -92,5 +92,5 @@ test("M8 production has no shared prototype learner, essay or Reading/Listening 
       ),
     ),
   );
-  assert.ok(bundle.includes("practice is unavailable"));
+  assert.ok(bundle.includes("Replay evidence") && bundle.includes("Show evidence"));
 });

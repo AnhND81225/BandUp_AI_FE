@@ -5,7 +5,7 @@ const id = "11111111-2222-4333-8444-555555555555";
 test("all 18 routes have an honest availability declaration and known resource deep links", () => {
   assert.equal(Object.keys(ROUTES).length, 18);
   assert.equal(ROUTES["reading-studio"].status, "PARTIAL");
-  assert.equal(ROUTES["listening-studio"].status, "UNAVAILABLE");
+  assert.equal(ROUTES["listening-studio"].status, "PARTIAL");
   const url = routeHash("assessment", {
     attempt: id,
     evaluation: id,

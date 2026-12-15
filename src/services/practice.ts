@@ -27,7 +27,8 @@ export interface AttemptSummary {
   title: string;
   contentId: string;
   contentVersionId: string;
-  contentType: "WRITING_TASK_1" | "WRITING_TASK_2" | "DIAGNOSTIC" | "TRANSFER" | "READING";
+  contentType:
+    "WRITING_TASK_1" | "WRITING_TASK_2" | "DIAGNOSTIC" | "TRANSFER" | "READING" | "LISTENING";
   mode: "GUIDED" | "INDEPENDENT";
   track: string;
 }

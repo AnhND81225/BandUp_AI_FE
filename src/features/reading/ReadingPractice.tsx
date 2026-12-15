@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Clock3 } from "lucide-react";
+import {
+  ListeningPlayer,
+  validTranscript,
+  type Replay,
+  type Cue,
+} from "../listening/ListeningPlayer";
+import { Headphones, BookOpen, Clock3 } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -19,7 +25,9 @@ import { SaveWord, type Word } from "./Vocabulary";
 type Passage = {
   id: string;
   versionId: string;
-  type: "READING";
+  type: "READING" | "LISTENING";
+  durationMs?: number;
+  audioHash?: string;
   track: string;
   title: string;
   prompt: string;
@@ -31,6 +39,7 @@ type Review = {
   questionId: string;
   answer: number;
   quote: string;
+  cue: number;
   kind: "PARAPHRASE" | "DISTRACTOR";
   explanation: string;
   answered: boolean;
@@ -40,12 +49,18 @@ type Outcome = {
   id: string;
   attemptId: string;
   status: string;
-  feedback: { readingReview: Review[]; vocabulary: Word[] } | null;
+  feedback: {
+    readingReview?: Review[];
+    vocabulary?: Word[];
+    listeningReview?: Review[];
+    transcript?: Cue[];
+  } | null;
 };
-function passage(value: unknown): Passage {
+function passage(value: unknown, listening: boolean): Passage {
   const p = value as Passage;
   if (
-    p?.type !== "READING" ||
+    p?.type !== (listening ? "LISTENING" : "READING") ||
+    (listening && (!p.durationMs || !p.audioHash || "transcript" in p || "wave" in p)) ||
     !p.prompt?.trim() ||
     !p.questions?.length ||
     p.questions.some(
@@ -58,31 +73,50 @@ function passage(value: unknown): Passage {
         "explanation" in q,
     )
   )
-    throw new Error("This Reading passage is unavailable.");
+    throw new Error("This exercise is unavailable.");
   return p;
 }
-export function ReadingPractice() {
+export function ListeningPractice() {
+  return <ReadingPractice listening />;
+}
+export function ReadingPractice({ listening = false }: { listening?: boolean }) {
+  const title = listening ? "Listening Studio" : "Reading Studio";
   const { locationKey, profile } = useAppStore();
   const location = appLocation(locationKey);
   const subject = useSessionSubject();
   return (
     <AppShell
-      coachContext="Reading Studio"
+      coachContext={title}
       coachInsightTitle="Find the evidence"
-      coachInsightBody="Choose an answer independently. After submission, compare it with the passage and save useful words."
+      coachInsightBody={
+        listening
+          ? "Listen for the details. Replay individual lines after submission."
+          : "Choose an answer independently. After submission, compare it with the passage and save useful words."
+      }
     >
-      <h1 className="font-headline text-headline-lg">Reading Studio</h1>
+      <h1 className="font-headline text-headline-lg">{title}</h1>
       {location.invalidResource ? (
-        <p role="alert">Invalid Reading link.</p>
+        <p role="alert">Invalid practice link.</p>
       ) : location.attemptId ? (
-        <Reader key={subject + location.attemptId} id={location.attemptId} />
+        <Reader
+          listening={listening}
+          key={title + subject + location.attemptId}
+          id={location.attemptId}
+        />
       ) : (
-        <Library key={subject + profile.examTrack} track={profile.examTrack} />
+        <Library
+          listening={listening}
+          key={title + subject + profile.examTrack}
+          track={profile.examTrack}
+        />
       )}
     </AppShell>
   );
 }
-function Library({ track }: { track: string }) {
+function Library({ track, listening }: { track: string; listening: boolean }) {
+  const type = listening ? "LISTENING" : "READING";
+  const noun = listening ? "recordings" : "passages";
+  const Icon = listening ? Headphones : BookOpen;
   const { navigate } = useAppStore();
   const [items, setItems] = useState<Passage[]>([]),
     [history, setHistory] = useState<AttemptSummary[]>([]);
@@ -100,17 +134,16 @@ function Library({ track }: { track: string }) {
     setNext(null);
     Promise.allSettled([
       api<{ items: Passage[]; nextCursor: string | null }>(
-        "/content/items?" +
-          new URLSearchParams({ type: "READING", track, ...(cursor ? { cursor } : {}) }),
+        "/content/items?" + new URLSearchParams({ type, track, ...(cursor ? { cursor } : {}) }),
         { signal: c.signal },
       ).then((p) => {
         if (!c.signal.aborted) {
-          setItems(p.items.map(passage));
+          setItems(p.items.map((item) => passage(item, listening)));
           setNext(p.nextCursor);
         }
       }),
       recentAttempts(c.signal).then((rows) => {
-        if (!c.signal.aborted) setHistory(rows.filter((r) => r.contentType === "READING"));
+        if (!c.signal.aborted) setHistory(rows.filter((r) => r.contentType === type));
       }),
     ]).then((results) => {
       if (c.signal.aborted) return;
@@ -118,7 +151,7 @@ function Library({ track }: { track: string }) {
       for (const r of results) if (r.status === "rejected") setError(r.reason.message);
     });
     return () => c.abort();
-  }, [track, cursor, retry]);
+  }, [track, cursor, retry, type, listening]);
   async function start(p: Passage) {
     setBusy(true);
     setError("");
@@ -130,7 +163,7 @@ function Library({ track }: { track: string }) {
       };
     try {
       const a = await independentAttempt(p.track, p.id, p.versionId, intent.current);
-      navigate("reading-studio", { attempt: a.id });
+      navigate(listening ? "listening-studio" : "reading-studio", { attempt: a.id });
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -139,10 +172,15 @@ function Library({ track }: { track: string }) {
   return (
     <section className="reading-stack">
       <div className="reading-banner">
-        <BookOpen size={28} aria-hidden="true" />
+        <Icon size={28} aria-hidden="true" />
         <div>
-          <h2>Passage practice</h2>
-          <p>{track} · Review evidence and vocabulary after submission.</p>
+          <h2>{listening ? "Listening practice" : "Passage practice"}</h2>
+          <p>
+            {track} ·{" "}
+            {listening
+              ? "Replay each answer with the transcript after submission."
+              : "Review evidence and vocabulary after submission."}
+          </p>
         </div>
       </div>
       {error && (
@@ -153,11 +191,11 @@ function Library({ track }: { track: string }) {
           </button>
         </p>
       )}
-      {busy && <p role="status">Loading Reading practice…</p>}
+      {busy && <p role="status">Loading practice…</p>}
       {!busy && !error && !items.length && (
         <div className="ui-surface reading-stack">
-          <h2>No reviewed passages yet</h2>
-          <p>Published passages for your track will appear here.</p>
+          <h2>No reviewed {noun} yet</h2>
+          <p>Published {noun} for your track will appear here.</p>
           <ActionPillButton href="#learning-hub">Back to Learning Hub</ActionPillButton>
         </div>
       )}
@@ -171,7 +209,7 @@ function Library({ track }: { track: string }) {
             </p>
           </div>
           <ActionPillButton disabled={busy} onClick={() => start(p)}>
-            Start passage
+            {listening ? "Start listening" : "Start passage"}
           </ActionPillButton>
         </article>
       ))}
@@ -183,7 +221,7 @@ function Library({ track }: { track: string }) {
         )}
         {next && (
           <button className="ui-button" onClick={() => setCursor(next)}>
-            More passages
+            More {noun}
           </button>
         )}
       </div>
@@ -197,7 +235,9 @@ function Library({ track }: { track: string }) {
           <button
             className="ui-button"
             disabled={busy}
-            onClick={() => navigate("reading-studio", { attempt: a.id })}
+            onClick={() =>
+              navigate(listening ? "listening-studio" : "reading-studio", { attempt: a.id })
+            }
           >
             {a.state === "DRAFT" ? "Resume" : "Review"}
           </button>
@@ -206,7 +246,8 @@ function Library({ track }: { track: string }) {
     </section>
   );
 }
-function Reader({ id }: { id: string }) {
+function Reader({ id, listening }: { id: string; listening: boolean }) {
+  const player = useRef<Replay>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null),
     [answers, setAnswers] = useState<Record<string, number>>({});
   const [outcome, setOutcome] = useState<Outcome | null>(null),
@@ -234,26 +275,30 @@ function Reader({ id }: { id: string }) {
         if (c.signal.aborted) return;
         if (value.attemptId !== id) throw new Error("Assessment mismatch.");
         if (value.status === "COMPLETED") {
-          const rows = value.feedback?.readingReview;
+          const rows = listening ? value.feedback?.listeningReview : value.feedback?.readingReview;
+          const cues = value.feedback?.transcript;
           if (
             !rows ||
             rows.length !== p.questions.length ||
-            !Array.isArray(value.feedback?.vocabulary) ||
-            value.feedback.vocabulary.some(
-              (w) => !w.lemma || !w.sense || !w.context || !p.prompt.includes(w.context),
-            ) ||
+            (listening
+              ? !validTranscript(cues, p.durationMs!)
+              : !Array.isArray(value.feedback?.vocabulary) ||
+                value.feedback.vocabulary.some(
+                  (w) => !w.lemma || !w.sense || !w.context || !p.prompt.includes(w.context),
+                )) ||
             p.questions.some((q) => {
               const row = rows.find((r) => r.questionId === q.id);
               return (
                 !row ||
-                !row.quote ||
-                !p.prompt.includes(row.quote) ||
+                (listening
+                  ? !Number.isInteger(row.cue) || !cues?.[row.cue]
+                  : !row.quote || !p.prompt.includes(row.quote)) ||
                 !Number.isInteger(row.answer) ||
                 q.choices[row.answer] === undefined
               );
             })
           )
-            throw new Error("Reading feedback is unavailable. Check the saved result later.");
+            throw new Error("Practice feedback is unavailable. Check the saved result later.");
           setOutcome(value);
           return;
         }
@@ -273,7 +318,7 @@ function Reader({ id }: { id: string }) {
       .then((a) => {
         if (c.signal.aborted) return;
         if (a.id !== id) throw new Error("Attempt mismatch.");
-        const p = passage(a.content);
+        const p = passage(a.content, listening);
         const saved = decodeAnswers(a.text);
         setAnswers(saved.answers);
         setAssisted(saved.assisted);
@@ -288,7 +333,7 @@ function Reader({ id }: { id: string }) {
       c.abort();
       clearTimeout(timer);
     };
-  }, [id, retry]);
+  }, [id, retry, listening]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -321,10 +366,10 @@ function Reader({ id }: { id: string }) {
       setBusy(false);
     }
   }
-  const p = attempt && passage(attempt.content),
+  const p = attempt && passage(attempt.content, listening),
     submitted = attempt?.state === "SUBMITTED";
   const start = p && highlight ? p.prompt.indexOf(highlight) : -1;
-  const rows = outcome?.feedback?.readingReview;
+  const rows = listening ? outcome?.feedback?.listeningReview : outcome?.feedback?.readingReview;
   return (
     <section className="reading-stack">
       <div className="reading-nav">
@@ -332,11 +377,11 @@ function Reader({ id }: { id: string }) {
           disabled={busy}
           onClick={() => {
             if (!dirty || window.confirm("Leave without saving your latest answers?"))
-              navigate("reading-studio");
+              navigate(listening ? "listening-studio" : "reading-studio");
           }}
           tone="secondary"
         >
-          All passages
+          {listening ? "All recordings" : "All passages"}
         </ActionPillButton>
         {p && (
           <strong role="status">
@@ -362,12 +407,20 @@ function Reader({ id }: { id: string }) {
           </button>
         </p>
       )}
-      {!error && !attempt && <p role="status">Opening passage…</p>}
+      {!error && !attempt && <p role="status">Opening exercise…</p>}
       {submitted && !rows && !error && <p role="status">Checking answers…</p>}
       {attempt && p && (
         <div className="reading-grid">
           <article className="ui-surface reading-stack reading-passage">
             <h2>{p.title}</h2>
+            {listening && (
+              <ListeningPlayer
+                player={player}
+                id={p.id}
+                versionId={p.versionId}
+                cues={outcome?.feedback?.transcript}
+              />
+            )}
             <p>
               {start < 0 ? (
                 p.prompt
@@ -384,7 +437,7 @@ function Reader({ id }: { id: string }) {
             <small>
               {p.source?.label} {p.source?.attribution}
             </small>
-            {outcome?.feedback && (
+            {!listening && outcome?.feedback?.vocabulary && (
               <div className="flex flex-wrap gap-sm" aria-label="Passage vocabulary">
                 {outcome.feedback.vocabulary.map((word, index) => (
                   <button
@@ -432,22 +485,33 @@ function Reader({ id }: { id: string }) {
                         {q.choices[review.answer]}
                       </strong>
                       <p>{review.explanation}</p>
-                      <button
-                        className="ui-button"
-                        onClick={() => {
-                          setHighlight(review.quote);
-                          requestAnimationFrame(() => {
-                            mark.current?.focus();
-                            mark.current?.scrollIntoView({ block: "center" });
-                          });
-                        }}
-                      >
-                        Show evidence
-                      </button>
-                      <p>
-                        {review.kind === "PARAPHRASE" ? "Paraphrase" : "Distractor"} · “
-                        {review.quote}”
-                      </p>
+                      {listening ? (
+                        <button
+                          className="ui-button"
+                          onClick={() => player.current?.play(review.cue)}
+                        >
+                          Replay evidence
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            className="ui-button"
+                            onClick={() => {
+                              setHighlight(review.quote);
+                              requestAnimationFrame(() => {
+                                mark.current?.focus();
+                                mark.current?.scrollIntoView({ block: "center" });
+                              });
+                            }}
+                          >
+                            Show evidence
+                          </button>
+                          <p>
+                            {review.kind === "PARAPHRASE" ? "Paraphrase" : "Distractor"} · “
+                            {review.quote}”
+                          </p>
+                        </>
+                      )}
                     </div>
                   )}
                 </article>
@@ -465,7 +529,7 @@ function Reader({ id }: { id: string }) {
                       setDirty(true);
                     }}
                   />{" "}
-                  I used help on this passage
+                  I used help on this {listening ? "recording" : "passage"}
                 </label>
                 <p role="status">
                   {dirty
@@ -491,7 +555,7 @@ function Reader({ id }: { id: string }) {
                 </div>
               </div>
             )}
-            {outcome?.feedback && (
+            {!listening && outcome?.feedback?.vocabulary && (
               <>
                 <h2>Vocabulary</h2>
                 {outcome.feedback.vocabulary.map((word, index) => (

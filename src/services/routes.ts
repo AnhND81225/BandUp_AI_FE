@@ -23,8 +23,7 @@ export const ROUTES: Record<
     status: "PARTIAL",
   },
   "listening-studio": {
-    status: "UNAVAILABLE",
-    note: "Listening practice is not available yet.",
+    status: "PARTIAL",
   },
   "mistake-dna": { status: "LIVE" },
   "my-progress": { status: "LIVE" },

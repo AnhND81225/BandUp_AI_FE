@@ -85,6 +85,18 @@ export function LearningHubView() {
             Open Reading
           </ActionPillButton>
         </div>
+        <div
+          className="ui-surface p-xl flex flex-wrap gap-md items-center justify-between"
+          style={{ background: "#E9E5F4" }}
+        >
+          <div>
+            <h2 className="text-title-lg font-semibold">Listening Studio</h2>
+            <p>Listen, answer questions and practise speaking along.</p>
+          </div>
+          <ActionPillButton onClick={() => navigate("listening-studio")}>
+            Open Listening
+          </ActionPillButton>
+        </div>
         <RecentWriting />
         <div className="ui-section-head mt-sm">
           <h2>Practice library</h2>

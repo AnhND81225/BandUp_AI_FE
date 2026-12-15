@@ -102,7 +102,7 @@ try {
     await page.locator("#features").scrollIntoViewIfNeeded();
     await page.getByText("More about learning and account controls").click();
     await page
-      .getByText("Listening, full mock exams, and spaced repetition are planned.", {
+      .getByText("Full mock exams and spaced repetition are planned.", {
         exact: false,
       })
       .waitFor();

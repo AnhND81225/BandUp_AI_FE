@@ -164,7 +164,16 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
-  if (process.argv.includes("--reading-admin") || process.argv.includes("--listening-admin")) {
+  if (process.argv.includes("--exam")) {
+    const exams = await import("./exam-ui.mjs");
+    adminPermissions = ["admin:access", "content:review", "content:publish"];
+    extraFixture = exams.fixture;
+    await exams.check(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else if (
+    process.argv.includes("--reading-admin") ||
+    process.argv.includes("--listening-admin")
+  ) {
     const bank = await import("./reading-admin-ui.mjs");
     adminPermissions = ["admin:access", "content:author", "content:review", "content:publish"];
     extraFixture = bank.fixture;

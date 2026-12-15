@@ -1,3 +1,4 @@
+import { ExamBank } from "./ExamBank";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
 import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
@@ -8,6 +9,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
 export interface Revision {
+  track?: string;
   type?: string;
   id: string;
   item_id?: string;
@@ -262,6 +264,9 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         loadError={message}
         refresh={() => setAttempt((n) => n + 1)}
       />
+      {(canReview || canPublish) && (
+        <ExamBank items={items} review={canReview} publish={canPublish} />
+      )}
       {canPublish ? <KnowledgeUploadPanel /> : null}
       {permissions.includes("content:owner-publish") ? (
         <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />

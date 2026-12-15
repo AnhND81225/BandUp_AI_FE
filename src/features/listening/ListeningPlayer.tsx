@@ -139,11 +139,13 @@ export function ListeningPlayer({
   id,
   versionId,
   cues,
+  exam = false,
   player,
 }: {
   id: string;
   versionId: string;
   cues?: Cue[];
+  exam?: boolean;
   player: Ref<Replay>;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -249,7 +251,7 @@ export function ListeningPlayer({
           <Shadowing />
         </>
       ) : (
-        <small>Submit your answers to unlock the transcript and shadowing.</small>
+        !exam && <small>Submit your answers to unlock the transcript and shadowing.</small>
       )}
     </>
   );

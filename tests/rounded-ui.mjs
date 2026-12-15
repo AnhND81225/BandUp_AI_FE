@@ -189,6 +189,7 @@ export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
   const reply = (body) => ({ body });
+  if (["/content/exams", "/practice/exams", "/admin/content/exams"].includes(path)) return reply([]);
   if (path === "/profile/dashboard" && dashboardFailure)
     return { body: { detail: "Synthetic dashboard unavailable" }, status: 503 };
   if (path === "/profile/dashboard" && progressFixture) {

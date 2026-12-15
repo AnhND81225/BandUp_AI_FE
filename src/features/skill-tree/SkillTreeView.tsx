@@ -1,3 +1,4 @@
+import { GrammarLink } from "../knowledge/Grammar";
 import { useEffect, useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
@@ -245,6 +246,7 @@ function SkillRow({ skill, parent }: { skill: Skill; parent?: string }) {
         </div>
         {skill.measurements.length === 0 && <StatusBadge state={skill.state} />}
       </div>
+      <GrammarLink skill={skill.id} />
       {skill.measurements.map((m) => (
         <div key={m.comparisonKey} className="ui-panel bg-background p-md grid gap-sm">
           <div className="flex flex-wrap items-center justify-between gap-sm">

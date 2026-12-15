@@ -1,0 +1,11 @@
+# M10e · Knowledge Hub studios
+
+Use with the paired backend m10e-vocabulary-grammar changes. The Library remains the default. My vocabulary, Due for review and Grammar practice are direct hash destinations under #knowledge-hub with study=words, study=due and study=grammar. Desktop uses a left-hand index with the exercise on the right. Narrow containers use a labelled select above the exercise.
+
+- Save a word after Reading assessment. Browse saved cards without changing due dates. A scheduled review requires revealing the meaning and rating the word. The server supplies the next date. If confirmation fails, reload the queue before continuing.
+- Admin → Content → Create grammar lesson offers author templates. Select a verified source covering the material and provide review details. Use Advanced content workflows to inspect the revision, submit, review independently and publish. Learners see only approved active versions for their track.
+- A guided rewrite is local to the selected lesson and disappears when switching lessons. Compare it with the example. The separate transfer question uses the existing independent diagnostic workflow and server grading. Learning Journey and My Progress link to the relevant skill group. No changes to AI Coach.
+
+## Checks
+
+TypeScript and Prettier passed. The isolated Vite build used envDir disabled. The API, Admin and legacy suites passed 47, 7 and 4 tests. Run node tests/settings-ui.mjs separately with --m10e, --reading, --reading-admin, --exam and --all-routes after configuring BANDUP_PLAYWRIGHT_MODULE and BANDUP_TEST_CHROME. The M10e fixture covers Admin authoring, choosing words and lessons, scheduled review, reload, guided correction, independent answers and progress links. Screenshots are in artifacts/settings. All browser data is synthetic. Live rights, review and projection still need verification.

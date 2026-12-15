@@ -1,3 +1,4 @@
+import { skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
@@ -424,7 +425,7 @@ export function DiagnosticView() {
                     {outcome.feedback.coverage.map((q) => (
                       <div key={q.questionId} className="border-b border-border py-sm">
                         <p>
-                          {q.skillId} ·{" "}
+                          {skillLabel(q.skillId)} ·{" "}
                           {q.answered
                             ? q.correct
                               ? "Correct"
@@ -440,10 +441,9 @@ export function DiagnosticView() {
                       </div>
                     ))}
                     {assisted ? <p>Assisted learning evidence only.</p> : null}
-                    <p>
-                      Writing: {displayLabel(writingOutcome || "PENDING")}. Other uncovered skills
-                      remain unassessed. No overall band estimate.
-                    </p>
+                    {content.writingTask && (
+                      <p>Writing: {displayLabel(writingOutcome || "PENDING")}.</p>
+                    )}
                     <button
                       className="ui-button text-primary text-left"
                       onClick={() => navigate("my-progress")}

@@ -39,8 +39,8 @@ const ListeningStudioView = lazy(() =>
     ? import("./features/listening/ListeningStudioView").then((module) => ({
         default: module.ListeningStudioView,
       }))
-    : import("./features/learning/UnavailableFeature").then((module) => ({
-        default: () => <module.UnavailableFeature feature="Listening" />,
+    : import("./features/reading/ReadingPractice").then((module) => ({
+        default: module.ListeningPractice,
       })),
 );
 const MistakeDNAView = lazy(() =>

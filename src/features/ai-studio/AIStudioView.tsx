@@ -19,7 +19,7 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
   },
   "Shadowing Studio": {
     route: "listening-studio",
-    subtitle: "Audio and shadowing are unavailable.",
+    subtitle: "Practise with a submitted Listening exercise.",
     mode: "shadowing",
   },
   "Brainstorm Assistant": {
@@ -39,7 +39,7 @@ export function AIStudioView() {
   } = useAppStore();
 
   const launchStudio = (studioName: string) => {
-    if (["AI Roleplay", "Shadowing Studio"].includes(studioName)) return;
+    if (studioName === "AI Roleplay") return;
     setSelectedAIStudio(studioName);
     const cfg = STUDIO_ROUTES[studioName];
     if (cfg?.mode === "shadowing") {
@@ -212,13 +212,14 @@ export function AIStudioView() {
                 </span>
               </span>
               <span className="font-label text-label-sm text-on-warning-container bg-warning-container px-sm py-xs rounded-full">
-                Vowel Fix
+                Listening
               </span>
             </div>
             <div className="flex flex-col gap-xs">
               <h2 className="font-title text-title-lg text-on-surface">Shadowing Studio</h2>
               <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Listen to model sentences and practise rhythm, stress, and vowel contrasts aloud.
+                Submit a Listening exercise, then replay each line and record your voice for
+                comparison.
               </p>
             </div>
           </div>
@@ -228,15 +229,15 @@ export function AIStudioView() {
               id="shadowing-availability"
               className="font-label text-label-sm text-on-surface-secondary"
             >
-              Unavailable
+              After submission
             </span>
             <button
               type="button"
-              disabled
+              onClick={() => launchStudio("Shadowing Studio")}
               aria-describedby="shadowing-availability"
               className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
-              Start Drill
+              Open Listening
             </button>
           </footer>
         </article>
@@ -295,7 +296,7 @@ export function AIStudioView() {
         </div>
         <ActionPillButton
           type="button"
-          disabled={["AI Roleplay", "Shadowing Studio"].includes(selectedAIStudio)}
+          disabled={selectedAIStudio === "AI Roleplay"}
           onClick={() => launchStudio(selectedAIStudio)}
         >
           Launch Workspace

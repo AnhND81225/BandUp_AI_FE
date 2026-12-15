@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { fixture as common } from "./rounded-ui.mjs";
+import { wave } from "./clip.mjs";
+const listening = process.argv.includes("--listening-admin");
+const skill = listening ? "Listening" : "Reading";
 const root = "/api/v1/admin/content/";
 const source = {
   id: "11111111-2222-4333-8444-555555555555",
@@ -30,10 +33,15 @@ export function fixture(req, url) {
   assert.match(req.headers()["idempotency-key"], /^[a-f0-9-]{36}$/);
   changes.push(path.split("/").at(-1));
   if (path === "bank") {
-    assert.equal(input.type, "READING");
+    assert.equal(input.type, skill.toUpperCase());
     assert.equal(input.questions[0].answer, 1);
-    assert.equal(input.reading.evidence.q1.quote, "The library opened.");
-    assert.equal(input.reading.vocabulary[0].lemma, "library");
+    if (listening) {
+      assert.equal(input.listening.wave, wave.toString("base64"));
+      assert.equal(input.listening.evidence.q1, 0);
+    } else {
+      assert.equal(input.reading.evidence.q1.quote, "The library opened.");
+      assert.equal(input.reading.vocabulary[0].lemma, "library");
+    }
     row = {
       ...input,
       id: "version",
@@ -44,7 +52,14 @@ export function fixture(req, url) {
       author_id: "settings-fixture",
       reviewer_id: input.reviewerId,
       source_id: input.sourceId,
-      body: { ...input, ...input.reading, prompt: input.reading.passage },
+      body: listening
+        ? {
+            ...input,
+            ...input.listening,
+            cueByQuestion: input.listening.evidence,
+            prompt: input.objective,
+          }
+        : { ...input, ...input.reading, prompt: input.reading.passage },
     };
   } else {
     assert.equal(input.expectedVersion, row.version);
@@ -64,15 +79,21 @@ export async function checkBank(page, origin, artifacts) {
   const click = async (name) => button(name).click();
   await page.goto(origin + "/#admin");
   await click("Content");
-  await click("New passage");
-  const form = page.locator(".reading-bank");
+  await click(listening ? "New recording" : "New passage");
+  const form = page.getByRole("region", { name: skill + " bank" });
   const input = (name) => form.locator('[name="' + name + '"]');
   await input("source").selectOption(source.id);
   assert.equal(await input("source").locator("option").count(), 2);
   await click("Add question");
   await click("Remove question 1");
-  await click("Add word");
-  await click("Remove word 1");
+  if (listening) {
+    await input("audio").setInputFiles({ name: "clip.wav", mimeType: "audio/wav", buffer: wave });
+    await input("lines").fill("0 2000 The library opened.");
+    await input("q1cue").fill("2");
+  } else {
+    await click("Add word");
+    await click("Remove word 1");
+  }
   for (const [name, value] of Object.entries({
     title: "Town library",
     reviewer: "settings-fixture",
@@ -89,21 +110,22 @@ export async function checkBank(page, origin, artifacts) {
     w0sense: "A place to borrow books",
     w0context: "The library opened.",
   }))
-    await input(name).fill(value);
-  await click("Save Reading draft");
+    if (!listening || !/^(w0|q1quote|passage)/.test(name)) await input(name).fill(value);
+  await click("Save " + skill + " draft");
   await form.getByText(/different reviewer/).waitFor();
   await input("reviewer").fill("reviewer");
-  await click("Save Reading draft");
-  await form.getByText(/exactly once/).waitFor();
+  await click("Save " + skill + " draft");
+  await form.getByText(listening ? /Select a transcript line/ : /exactly once/).waitFor();
   assert.equal(changes.length, 0);
-  await input("q1quote").fill("The library opened.");
+  if (listening) await input("q1cue").fill("1");
+  else await input("q1quote").fill("The library opened.");
   for (const width of [320, 390, 768, 1024, 1280, 1680]) {
     await page.setViewportSize({ width, height: 950 });
     assert.ok(await form.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "Overflow " + width);
     if (width === 390 || width === 1680)
-      await form.screenshot({ path: artifacts + "/reading-bank-" + width + ".png" });
+      await form.screenshot({ path: artifacts + "/" + skill + "-bank-" + width + ".png" });
   }
-  await click("Save Reading draft");
+  await click("Save " + skill + " draft");
   const open = () => click("Preview Town library");
   stale = true;
   await open();
@@ -113,22 +135,24 @@ export async function checkBank(page, origin, artifacts) {
     await open();
     await form.getByText("Library · Correct").waitFor();
     assert.ok(await button(label).isDisabled());
-    await form.getByLabel("Reading decision evidence or reason").fill("Fixture decision");
+    await form.getByLabel(skill + " decision evidence or reason").fill("Fixture decision");
     await click(label);
     await form.getByRole("article").waitFor({ state: "detached" });
   }
   await change("Submit for review");
   await open();
   await form.getByRole("article").waitFor();
-  assert.equal(await button("Approve Reading").count(), 0);
+  assert.equal(await button("Approve " + skill).count(), 0);
   row.author_id = "other";
   row.reviewer_id = "settings-fixture";
-  await click("Refresh passages");
-  await change("Approve Reading");
-  await change("Publish Reading");
-  await change("Retire Reading");
+  await click(listening ? "Refresh recordings" : "Refresh passages");
+  await change("Approve " + skill);
+  await change("Publish " + skill);
+  await change("Retire " + skill);
   assert.deepEqual(changes, ["bank", "submit", "review", "publish", "retire"]);
   console.log(
-    "PASS Reading bank author, independent review, stale revision, publish, retirement and six widths",
+    "PASS " +
+      skill +
+      " bank author, independent review, stale revision, publish, retirement and six widths",
   );
 }

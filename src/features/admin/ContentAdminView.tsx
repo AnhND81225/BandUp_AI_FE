@@ -253,6 +253,15 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         loadError={message}
         refresh={() => setAttempt((n) => n + 1)}
       />
+      <ReadingBank
+        listening
+        sources={sources}
+        rows={items.filter((row) => row.type === "LISTENING")}
+        permissions={permissions}
+        loading={busy}
+        loadError={message}
+        refresh={() => setAttempt((n) => n + 1)}
+      />
       {canPublish ? <KnowledgeUploadPanel /> : null}
       {permissions.includes("content:owner-publish") ? (
         <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
@@ -499,6 +508,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             items.filter(
               (row) =>
                 row.type !== "READING" &&
+                row.type !== "LISTENING" &&
                 (row.approval_policy !== "OWNER_APPROVAL" || row.state === "PUBLISHED"),
             ),
             "content",

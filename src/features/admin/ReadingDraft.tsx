@@ -3,7 +3,33 @@ import { api } from "../../services/api";
 import { useSessionSubject } from "../auth/AuthGate";
 import type { Source } from "./ContentAdminView";
 
+import { type Cue, validTranscript } from "../listening/ListeningPlayer";
+async function loadClip(data: FormData) {
+  const file = data.get("audio");
+  if (!(file instanceof File) || file.size < 32044 || file.size > 640044)
+    throw new Error("Select a 1–20 second WAV recording.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const transcript = String(data.get("lines"))
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => {
+      const [start, end, ...words] = line.trim().split(/\s+/);
+      return { startMs: Number(start), endMs: Number(end), text: words.join(" ") };
+    });
+  if (!validTranscript(transcript, Math.floor((bytes.length - 44) / 32)))
+    throw new Error(
+      "Check transcript times and text. Segments must be ordered, within the recording and never overlap.",
+    );
+  let raw = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return { wave: btoa(raw), transcript };
+}
 export interface ReadingBody {
+  wave: string;
+  transcript: Cue[];
+  cueByQuestion: Record<string, number>;
+  durationMs: number;
   prompt: string;
   minutes: number;
   coverageReviewRef: string;
@@ -21,7 +47,11 @@ export interface ReadingBody {
   vocabulary: { lemma: string; sense: string; context: string }[];
 }
 
-export function readingInput(data: FormData, subject: string) {
+export function readingInput(
+  data: FormData,
+  subject: string,
+  clip?: Awaited<ReturnType<typeof loadClip>>,
+) {
   const field = (name: string) => {
     const value = String(data.get(name) ?? "").trim();
     if (!value) throw new Error("Complete all fields with non-blank text.");
@@ -29,12 +59,13 @@ export function readingInput(data: FormData, subject: string) {
   };
   const reviewerId = field("reviewer");
   if (reviewerId === subject) throw new Error("Assign a different reviewer.");
-  const passage = field("passage");
+  const passage = clip ? "" : field("passage");
+  const cues: Record<string, number> = {};
   const evidence: ReadingBody["evidence"] = {};
   const questions = data.getAll("question").map((_, i) => {
     const id = "q" + (i + 1),
-      kind = field(id + "kind"),
-      quote = field(id + "quote");
+      kind = clip ? "detail" : field(id + "kind"),
+      quote = clip ? "" : field(id + "quote");
     const choices = field(id + "choices")
       .split(/\r?\n/)
       .map((c) => c.trim());
@@ -50,14 +81,19 @@ export function readingInput(data: FormData, subject: string) {
       );
     if (!Number.isInteger(answer) || answer < 0 || answer >= choices.length)
       throw new Error("Choose an existing answer number for question " + (i + 1) + ".");
-    if (!passage.includes(quote) || passage.indexOf(quote) !== passage.lastIndexOf(quote))
+    if (clip) {
+      const index = Number(field(id + "cue")) - 1;
+      if (!clip.transcript[index])
+        throw new Error("Select a transcript line for question " + (i + 1) + ".");
+      cues[id] = index;
+    } else if (!passage.includes(quote) || passage.indexOf(quote) !== passage.lastIndexOf(quote))
       throw new Error(
         "Evidence for question " + (i + 1) + " must appear exactly once in the passage.",
       );
     evidence[id] = { kind, quote };
     return {
       id,
-      skillId: "reading",
+      skillId: clip ? "listening" : "reading",
       patternKey: kind.toLowerCase(),
       prompt: field(id + "prompt"),
       choices,
@@ -78,8 +114,8 @@ export function readingInput(data: FormData, subject: string) {
     return { lemma, sense, context };
   });
   return {
-    type: "READING",
-    skillId: "reading",
+    type: clip ? "LISTENING" : "READING",
+    skillId: clip ? "listening" : "reading",
     sourceId: field("source"),
     reviewerId,
     title: field("title"),
@@ -91,11 +127,13 @@ export function readingInput(data: FormData, subject: string) {
     coverageReviewRef: field("ref"),
     prerequisites: [],
     questions,
-    reading: { passage, evidence, vocabulary },
+    ...(clip
+      ? { listening: { ...clip, evidence: cues } }
+      : { reading: { passage, evidence, vocabulary } }),
   };
 }
 
-function Entries({ words = false }: { words?: boolean }) {
+function Entries({ words = false, listening = false }: { words?: boolean; listening?: boolean }) {
   const [ids, setIds] = useState(["first"]);
   const noun = words ? "word" : "question";
   return (
@@ -145,17 +183,26 @@ function Entries({ words = false }: { words?: boolean }) {
                   Correct choice number (starts at 1)
                   <input required type="number" min={1} max={6} name={id + "answer"} />
                 </label>
-                <label>
-                  Evidence type
-                  <select name={id + "kind"}>
-                    <option value="PARAPHRASE">Paraphrase</option>
-                    <option value="DISTRACTOR">Distractor</option>
-                  </select>
-                </label>
-                <label>
-                  Exact quote from passage
-                  <textarea required maxLength={500} name={id + "quote"} />
-                </label>
+                {listening ? (
+                  <label>
+                    Transcript line number (starts at 1)
+                    <input type="number" name={id + "cue"} min={1} max={80} required />
+                  </label>
+                ) : (
+                  <>
+                    <label>
+                      Evidence type
+                      <select name={id + "kind"}>
+                        <option value="PARAPHRASE">Paraphrase</option>
+                        <option value="DISTRACTOR">Distractor</option>
+                      </select>
+                    </label>
+                    <label>
+                      Exact quote from passage
+                      <textarea required maxLength={500} name={id + "quote"} />
+                    </label>
+                  </>
+                )}
                 <label className="bank-wide">
                   Answer explanation
                   <textarea required name={id + "explanation"} maxLength={2000} />
@@ -185,7 +232,15 @@ function Entries({ words = false }: { words?: boolean }) {
     </section>
   );
 }
-export function ReadingDraft({ sources, saved }: { sources: Source[]; saved: () => void }) {
+export function ReadingDraft({
+  sources,
+  saved,
+  listening = false,
+}: {
+  listening?: boolean;
+  sources: Source[];
+  saved: () => void;
+}) {
   const subject = useSessionSubject();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -194,9 +249,12 @@ export function ReadingDraft({ sources, saved }: { sources: Source[]; saved: () 
     event.preventDefault();
     if (busy) return;
     try {
-      const body = JSON.stringify(readingInput(new FormData(event.currentTarget), subject));
-      if (last.current.body !== body) last.current = { body, key: crypto.randomUUID() };
+      const data = new FormData(event.currentTarget);
       setBusy(true);
+      const body = JSON.stringify(
+        readingInput(data, subject, listening ? await loadClip(data) : undefined),
+      );
+      if (last.current.body !== body) last.current = { body, key: crypto.randomUUID() };
       setError("");
       const result = await api<{ state: string; versionId: string }>("/admin/content/bank", {
         method: "POST",
@@ -217,11 +275,11 @@ export function ReadingDraft({ sources, saved }: { sources: Source[]; saved: () 
       <fieldset className="bank-stack" disabled={busy}>
         <div className="bank-grid">
           <label>
-            Passage title
+            {listening ? "Recording title" : "Passage title"}
             <input required name="title" maxLength={200} />
           </label>
           <label>
-            Reading track
+            {listening ? "Listening" : "Reading"} track
             <select name="track">
               <option>Academic</option>
               <option>General Training</option>
@@ -262,16 +320,34 @@ export function ReadingDraft({ sources, saved }: { sources: Source[]; saved: () 
             Coverage review reference
             <input name="ref" required maxLength={1000} />
           </label>
-          <label className="bank-wide">
-            Passage text
-            <textarea required rows={9} maxLength={16000} name="passage" />
-          </label>
+          {listening ? (
+            <>
+              <label className="bank-wide">
+                Recording · WAV, 16 kHz mono PCM16, 1–20 seconds
+                <input type="file" name="audio" accept=".wav" required />
+              </label>
+              <label className="bank-wide">
+                Transcript · one segment per line (start ms, end ms, text)
+                <textarea
+                  name="lines"
+                  required
+                  rows={5}
+                  placeholder="0 1500 Welcome to the library."
+                />
+              </label>
+            </>
+          ) : (
+            <label className="bank-wide">
+              Passage text
+              <textarea required rows={9} maxLength={16000} name="passage" />
+            </label>
+          )}
         </div>
-        <Entries />
-        <Entries words />
+        <Entries listening={listening} />
+        {!listening && <Entries words />}
         {error && <p role="alert">{error}</p>}
         <button className="ui-button" disabled={!sources.length} type="submit">
-          {busy ? "Saving…" : "Save Reading draft"}
+          {busy ? "Saving…" : listening ? "Save Listening draft" : "Save Reading draft"}
         </button>
       </fieldset>
     </form>

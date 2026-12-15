@@ -14,6 +14,7 @@ type Detail = Revision & {
   difficulty: string;
 };
 type Props = {
+  listening?: boolean;
   sources: Source[];
   rows: Revision[];
   permissions: string[];
@@ -31,7 +32,17 @@ const actions = {
 type Action = keyof typeof actions;
 const path = (r: Revision) => "/admin/content/items/" + r.item_id + "/versions/" + r.id;
 
-export function ReadingBank({ sources, rows, permissions, loading, loadError, refresh }: Props) {
+export function ReadingBank({
+  sources,
+  rows,
+  permissions,
+  loading,
+  loadError,
+  refresh,
+  listening = false,
+}: Props) {
+  const name = listening ? "Listening" : "Reading";
+  const noun = listening ? "recordings" : "passages";
   const [draftId, setDraftId] = useState(0);
   const actor = useSessionSubject();
   const [creating, setCreating] = useState(false),
@@ -65,16 +76,21 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
     try {
       const v = await api<Detail>(path(row));
       if (
-        v.type !== "READING" ||
+        v.type !== (listening ? "LISTENING" : "READING") ||
         v.id !== row.id ||
         v.item_id !== row.item_id ||
         v.version !== row.version ||
         v.state !== row.state ||
         !v.body?.questions?.length ||
-        !v.body.vocabulary?.length ||
-        v.body.questions.some((q) => !v.body.evidence?.[q.id]?.quote || !q.choices[q.answer])
+        (listening ? !v.body.wave || !v.body.transcript?.length : !v.body.vocabulary?.length) ||
+        v.body.questions.some(
+          (q) =>
+            (listening
+              ? !v.body.transcript[v.body.cueByQuestion?.[q.id]]
+              : !v.body.evidence?.[q.id]?.quote) || !q.choices[q.answer],
+        )
       )
-        throw new Error("Reading revision changed or incomplete. Refresh the list.");
+        throw new Error(name + " revision changed or incomplete. Refresh the list.");
       setDetail(v);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open the revision.");
@@ -131,29 +147,29 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
     }
   }
   return (
-    <section className="reading-bank bank-stack ui-panel" aria-label="Reading bank">
+    <section className="reading-bank bank-stack ui-panel" aria-label={name + " bank"}>
       <div className="bank-row">
-        <h3>Reading bank</h3>
+        <h3>{name} bank</h3>
         {author && (
           <button
             className="ui-button"
             aria-expanded={creating}
             onClick={() => setCreating(!creating)}
           >
-            {creating ? "Hide editor" : "New passage"}
+            {creating ? "Hide editor" : listening ? "New recording" : "New passage"}
           </button>
         )}
         <button className="ui-button" disabled={locked} onClick={() => reload("")}>
-          Refresh passages
+          Refresh {noun}
         </button>
       </div>
       {loading ? (
-        <p role="status">Loading passages…</p>
+        <p role="status">Loading {noun}…</p>
       ) : loadError ? (
         <p role="alert">{loadError}</p>
       ) : (
         <p>
-          {rows.length} Reading revisions ·{" "}
+          {rows.length} {name} revisions ·{" "}
           {eligible.filter((s) => s.rights_status === "VERIFIED").length} verified display sources
         </p>
       )}
@@ -166,11 +182,12 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
             </p>
           )}
           <ReadingDraft
+            listening={listening}
             sources={eligible}
             saved={() => {
               setCreating(false);
               setDraftId((n) => n + 1);
-              reload("Reading draft saved. Open the revision to submit it for review.");
+              reload(name + " draft saved. Open the revision to submit it for review.");
             }}
             key={draftId}
           />
@@ -205,6 +222,23 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
             days
           </p>
           <p style={{ whiteSpace: "pre-wrap" }}>{detail.body.prompt}</p>
+          {listening && (
+            <>
+              <audio
+                controls
+                className="w-full"
+                aria-label="Review recording"
+                src={"data:audio/wav;base64," + detail.body.wave}
+              />
+              <ol className="list-decimal pl-lg">
+                {detail.body.transcript.map((c) => (
+                  <li key={c.startMs}>
+                    {c.startMs}–{c.endMs} ms · {c.text}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
           {detail.body.questions.map((q, i) => (
             <section key={q.id} className="bank-entry">
               <h4>
@@ -219,24 +253,29 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
                 ))}
               </ol>
               <p>{q.explanation}</p>
-              <blockquote>
-                {displayLabel(detail.body.evidence[q.id].kind)} · “
-                {detail.body.evidence[q.id].quote}”
-              </blockquote>
+              {listening ? (
+                <p>Transcript line {detail.body.cueByQuestion[q.id] + 1}</p>
+              ) : (
+                <blockquote>
+                  {displayLabel(detail.body.evidence[q.id].kind)} · “
+                  {detail.body.evidence[q.id].quote}”
+                </blockquote>
+              )}
             </section>
           ))}
-          <h4>Vocabulary</h4>
-          {detail.body.vocabulary.map((word, i) => (
-            <p key={i}>
-              <strong>{word.lemma}</strong> · {word.sense}
-              <br />
-              {word.context}
-            </p>
-          ))}
+          {!listening && <h4>Vocabulary</h4>}
+          {!listening &&
+            detail.body.vocabulary.map((word, i) => (
+              <p key={i}>
+                <strong>{word.lemma}</strong> · {word.sense}
+                <br />
+                {word.context}
+              </p>
+            ))}
           {options.length > 0 && (
             <>
               <label>
-                Reading decision evidence or reason
+                {name} decision evidence or reason
                 <textarea
                   maxLength={2000}
                   value={reason}
@@ -251,7 +290,7 @@ export function ReadingBank({ sources, rows, permissions, loading, loadError, re
                     disabled={locked || !reason.trim() || (!verified && action !== "retire")}
                     onClick={() => decide(action)}
                   >
-                    {actions[action][0]}
+                    {actions[action][0].replace("Reading", name)}
                   </button>
                 ))}
               </div>

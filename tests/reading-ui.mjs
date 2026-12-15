@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { fixture as common } from "./rounded-ui.mjs";
+import { wave } from "./clip.mjs";
+const listening = process.argv.includes("--listening");
 const id = (n) => "10000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const content = {
   type: "READING",
@@ -24,6 +26,13 @@ const content = {
     },
   ],
 };
+if (listening)
+  Object.assign(content, {
+    type: "LISTENING",
+    prompt: "Listen for dates.",
+    durationMs: 2000,
+    audioHash: "a".repeat(64),
+  });
 const word = {
   lemma: "mobile",
   sense: "able to move from place to place",
@@ -37,11 +46,13 @@ export function fixture(request, url) {
     method = request.method();
   const reply = (body) => ({ body });
   if (method !== "GET") assert.equal(request.headers()["x-csrf-token"], "synthetic-csrf");
-  if (path === "/content/items" && url.searchParams.get("type") === "READING")
+  if (path === "/content/items" && url.searchParams.get("type") === content.type)
     return reply({ items: [content], nextCursor: null });
   if (path === "/practice/attempts") {
     if (method === "GET")
-      return reply(attempt ? [{ ...attempt, contentType: "READING", title: content.title }] : []);
+      return reply(
+        attempt ? [{ ...attempt, contentType: content.type, title: content.title }] : [],
+      );
     assert.equal(request.postDataJSON().contentVersionId, content.versionId);
     attempt = {
       id: id(3),
@@ -74,29 +85,54 @@ export function fixture(request, url) {
       attemptId: id(3),
       id: id(4),
       status: "COMPLETED",
-      feedback: {
-        vocabulary: [word],
-        readingReview: [
-          {
-            questionId: "q1",
-            answer: 1,
-            quote: "every week",
-            answered: true,
-            correct: true,
-            kind: "PARAPHRASE",
-            explanation: "Weekly means once a week.",
+      feedback: listening
+        ? {
+            transcript: [
+              { startMs: 0, endMs: 800, text: "Once every week." },
+              { startMs: 900, endMs: 2000, text: "Saturday service." },
+            ],
+            listeningReview: [
+              {
+                questionId: "q1",
+                answer: 1,
+                cue: 0,
+                answered: true,
+                correct: true,
+                explanation: "Weekly.",
+              },
+              {
+                questionId: "q2",
+                answer: 0,
+                cue: 1,
+                answered: false,
+                correct: false,
+                explanation: "New service.",
+              },
+            ],
+          }
+        : {
+            vocabulary: [word],
+            readingReview: [
+              {
+                questionId: "q1",
+                answer: 1,
+                quote: "every week",
+                answered: true,
+                correct: true,
+                kind: "PARAPHRASE",
+                explanation: "Weekly means once a week.",
+              },
+              {
+                questionId: "q2",
+                answer: 0,
+                quote: "added a Saturday stop",
+                answered: false,
+                correct: false,
+                kind: "DISTRACTOR",
+                explanation: "The timetable changed.",
+              },
+            ],
           },
-          {
-            questionId: "q2",
-            answer: 0,
-            quote: "added a Saturday stop",
-            answered: false,
-            correct: false,
-            kind: "DISTRACTOR",
-            explanation: "The timetable changed.",
-          },
-        ],
-      },
     });
   }
   if (path === "/profile/vocabulary") {
@@ -111,12 +147,18 @@ export function fixture(request, url) {
 export async function checkReading(page, origin, artifacts) {
   const click = (name) => page.getByRole("button", { name, exact: true }).click();
   await page.goto(origin + "/#learning-hub");
-  await click("Open Reading");
-  await click("Start passage");
+  if (listening)
+    await page.route("**/content/items/*/audio?*", (route) => {
+      assert.equal(new URL(route.request().url()).searchParams.get("versionId"), content.versionId);
+      return route.fulfill({ body: wave, contentType: "audio/wav" });
+    });
+  await click(listening ? "Open Listening" : "Open Reading");
+  await click(listening ? "Start listening" : "Start passage");
   await page.getByText(content.title, { exact: true }).waitFor();
   assert.equal(await page.locator("input:checked").count(), 0);
   assert.equal(await page.getByText(word.sense).count(), 0);
   assert.equal(await page.getByText("Show evidence").count(), 0);
+  assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
   await page.getByLabel("Once a week").check();
   await click("Save draft");
   await page.getByText("Answers saved").waitFor();
@@ -126,8 +168,34 @@ export async function checkReading(page, origin, artifacts) {
   await click("Submit answers");
   await page.getByText("1 / 2 correct").waitFor();
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
-  await page.getByRole("button", { name: "Show evidence" }).first().click();
-  assert.equal(await page.locator("mark").innerText(), "every week");
+  if (listening) {
+    await page.getByText("Transcript", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Replay evidence" }).first().click();
+    await page.waitForFunction(() => document.querySelector("audio").currentTime > 0);
+    await page.waitForFunction(
+      () =>
+        document.querySelector("audio").paused && document.querySelector("audio").currentTime < 1,
+    );
+    assert.equal(
+      await page.getByRole("button", { name: "Record my voice", exact: true }).count(),
+      0,
+    );
+    await page.getByLabel(/I agree to record/).check();
+    await click("Record my voice");
+    await page.getByText("Stop recording").waitFor();
+    await page.waitForTimeout(1600);
+    await click("Stop recording");
+    await page.getByLabel("Your voice").waitFor();
+    await page.getByLabel("Your voice").evaluate((el) => el.play());
+    await page.waitForFunction(
+      () => document.querySelector('audio[aria-label="Your voice"]').currentTime > 0,
+    );
+    await click("Discard recording");
+    await page.getByLabel(/I agree to record/).uncheck();
+  } else {
+    await page.getByRole("button", { name: "Show evidence" }).first().click();
+    assert.equal(await page.locator("mark").innerText(), "every week");
+  }
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 950 });
     await page.evaluate(() => {
@@ -141,10 +209,14 @@ export async function checkReading(page, origin, artifacts) {
     );
     if ([1680, 390].includes(width))
       await page.screenshot({
-        path: artifacts + "/reading-review-" + width + ".png",
+        path: artifacts + (listening ? "/listening-review-" : "/reading-review-") + width + ".png",
         fullPage: true,
       });
   }
+  if (listening)
+    return console.log(
+      "PASS Listening draft, delayed score, skipped answer, transcript, audio replay, consent, local fake microphone playback control, discard and six widths",
+    );
   await click("mobile");
   await click("Save mobile");
   await page.getByText("Saved to My vocabulary").waitFor();

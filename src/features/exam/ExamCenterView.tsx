@@ -1,3 +1,5 @@
+import { appLocation } from "../../services/routes";
+import { TimedExam, Simulations } from "./TimedExam";
 import { ClipboardList, FileCheck2, LockKeyhole, PenLine, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -28,6 +30,10 @@ function historyRows(rows: Assessment[]) {
 
 export function ExamCenterView() {
   const subject = useSessionSubject();
+  const { locationKey } = useAppStore();
+  const location = appLocation(locationKey);
+  if (location.attemptId && !location.invalidResource)
+    return <TimedExam key={subject + location.attemptId} id={location.attemptId} />;
   return <ExamCenter key={subject} subject={subject} />;
 }
 
@@ -100,6 +106,7 @@ function ExamCenter({ subject }: { subject: string }) {
     >
       <h1 className="font-headline text-headline-lg">Exam Center</h1>
       <div className="@container grid gap-lg min-w-0">
+        <Simulations />
         <section className="grid @xl:grid-cols-2 gap-md" aria-label="Practice options">
           <article className="ui-surface !bg-[var(--ui-pastel-blue)] p-lg @xl:p-xl flex flex-col gap-md items-start">
             <PenLine aria-hidden className="text-primary" />

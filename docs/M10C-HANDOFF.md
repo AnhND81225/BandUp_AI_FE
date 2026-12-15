@@ -9,3 +9,7 @@
 ## Checks
 
 TypeScript, Prettier, Vite build with envDir disabled, API, Admin and legacy tests passed (58 tests). With the built app, run tests/settings-ui.mjs using Node with --listening, --listening-admin, --reading, --reading-admin and --all-routes separately. Also run tests/public-ui.mjs. The Listening checks use synthetic HTTP replies, a generated PCM tone and a simulated Chromium microphone. They exercise draft recovery, delayed grading, replay, consent, recording, discard, review controls and responsive widths 320–1680. No live publication or real microphone test is claimed.
+
+## Listening panel follow-up
+
+The prompt now precedes the original recording. The custom player provides seek, mute and playback rates from 0.5× to 2× for the original. Each transcript line replays its cue. The consent-gated voice player has separate styling and pauses the original when played. The --listening check covers speed, mute, pause, active transcript, cue replay and local playback. It captures the recorded state at 320, 390 and 1680 px.

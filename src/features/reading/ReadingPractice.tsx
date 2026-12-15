@@ -411,16 +411,12 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
       {submitted && !rows && !error && <p role="status">Checking answers…</p>}
       {attempt && p && (
         <div className="reading-grid">
-          <article className="ui-surface reading-stack reading-passage">
+          <article
+            className={
+              "ui-surface reading-stack reading-passage" + (listening ? " listening-panel" : "")
+            }
+          >
             <h2>{p.title}</h2>
-            {listening && (
-              <ListeningPlayer
-                player={player}
-                id={p.id}
-                versionId={p.versionId}
-                cues={outcome?.feedback?.transcript}
-              />
-            )}
             <p>
               {start < 0 ? (
                 p.prompt
@@ -434,6 +430,14 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                 </>
               )}
             </p>
+            {listening && (
+              <ListeningPlayer
+                player={player}
+                id={p.id}
+                versionId={p.versionId}
+                cues={outcome?.feedback?.transcript}
+              />
+            )}
             <small>
               {p.source?.label} {p.source?.attribution}
             </small>

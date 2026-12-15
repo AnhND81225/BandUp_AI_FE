@@ -1,3 +1,5 @@
+import { Headphones, Mic, Pause, Play, Square, Trash2, Volume2, VolumeX } from "lucide-react";
+import "./listening.css";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { startRecording, type Recording } from "../speaking/recording";
 export type Cue = { startMs: number; endMs: number; text: string };
@@ -19,19 +21,136 @@ export function validTranscript(rows: Cue[] | undefined, duration: number) {
     )
   );
 }
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+function Track({
+  src,
+  label,
+  audio,
+  onTime,
+  onPause,
+  onPlaying,
+}: {
+  src: string;
+  label: string;
+  audio: React.RefObject<HTMLAudioElement | null>;
+  onTime?: (time: number) => void;
+  onPause?: () => void;
+  onPlaying?: () => void;
+}) {
+  const [duration, setDuration] = useState(0),
+    [position, setPosition] = useState(0),
+    [playing, setPlaying] = useState(false),
+    [muted, setMuted] = useState(false),
+    [error, setError] = useState(false);
+  const Icon = playing ? Pause : Play;
+  function toggle() {
+    const el = audio.current;
+    if (!el) return;
+    if (!el.paused) {
+      el.pause();
+      return;
+    }
+    if (el.error) el.load();
+    el.play().catch((e) => {
+      if (e.name !== "AbortError") setError(true);
+    });
+  }
+  return (
+    <div className="listen-track">
+      <audio
+        ref={audio}
+        aria-label={label}
+        src={src}
+        preload="metadata"
+        onDurationChange={({ currentTarget: el }) => {
+          if (Number.isFinite(el.duration)) setDuration(el.duration);
+        }}
+        onTimeUpdate={({ currentTarget: el }) => {
+          setPosition(el.currentTime);
+          onTime?.(el.currentTime);
+        }}
+        onPlaying={({ currentTarget: el }) => {
+          el.closest(".listening-panel")
+            ?.querySelectorAll("audio")
+            .forEach((other) => {
+              if (other !== el) other.pause();
+            });
+          setPlaying(true);
+          setError(false);
+          onPlaying?.();
+        }}
+        onPause={() => {
+          setPlaying(false);
+          onPause?.();
+        }}
+        onError={() => setError(true)}
+      />
+      <button
+        className="listen-toggle"
+        aria-label={(playing ? "Pause " : "Play ") + label}
+        onClick={toggle}
+      >
+        <Icon size={18} fill="currentColor" />
+      </button>
+      <div className="listen-scrub">
+        <input
+          type="range"
+          aria-label={"Seek " + label}
+          min={0}
+          max={duration}
+          step={0.05}
+          style={
+            {
+              "--played": (duration ? (100 * position) / duration : 0) + "%",
+            } as React.CSSProperties
+          }
+          value={position}
+          disabled={!duration}
+          aria-valuetext={clock(position) + " of " + clock(duration)}
+          onChange={(e) => {
+            if (audio.current) {
+              setPosition(e.target.valueAsNumber);
+              audio.current.currentTime = e.target.valueAsNumber;
+            }
+          }}
+        />
+        <div className="listen-times">
+          <span>{clock(position)}</span>
+          <span>{clock(duration)}</span>
+        </div>
+      </div>
+      <button
+        className="listen-volume"
+        aria-label={(muted ? "Unmute " : "Mute ") + label}
+        onClick={() => {
+          if (audio.current) audio.current.muted = !muted;
+          setMuted(!muted);
+        }}
+      >
+        {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+      </button>
+      {error && <div role="alert">Audio unavailable. Press play to retry.</div>}
+    </div>
+  );
+}
 export function ListeningPlayer({
   id,
   versionId,
   cues,
+  exam = false,
   player,
 }: {
   id: string;
   versionId: string;
   cues?: Cue[];
+  exam?: boolean;
   player: Ref<Replay>;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState("");
+  const [active, setActive] = useState(-1);
   const stopAt = useRef<number | null>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -56,47 +175,83 @@ export function ListeningPlayer({
   useImperativeHandle(player, () => ({ play }));
   return (
     <>
-      <audio
-        className="w-full min-w-0"
-        controls
-        aria-label="Listening recording"
-        ref={audio}
-        src={
-          "/api/v1/content/items/" +
-          encodeURIComponent(id) +
-          "/audio?versionId=" +
-          encodeURIComponent(versionId)
-        }
-        onPlaying={() => {
-          setError("");
-          cancelAnimationFrame(frame.current);
-          checkEnd();
-        }}
-        onError={() => setError("Recording unavailable. Reload to retry.")}
-        onPause={() => {
-          if (audio.current?.paused) stopAt.current = null;
-        }}
-      />
+      <section className="listen-original">
+        <div className="listen-heading">
+          <span>
+            <Headphones size={17} />
+            Original audio
+          </span>
+          <select
+            aria-label="Playback speed"
+            defaultValue="1"
+            onChange={(e) => {
+              if (audio.current) audio.current.playbackRate = Number(e.target.value);
+            }}
+          >
+            {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+              <option key={rate} value={rate}>
+                {rate}×
+              </option>
+            ))}
+          </select>
+        </div>
+        <Track
+          audio={audio}
+          label="Listening recording"
+          src={
+            "/api/v1/content/items/" +
+            encodeURIComponent(id) +
+            "/audio?versionId=" +
+            encodeURIComponent(versionId)
+          }
+          onPlaying={() => {
+            setError("");
+            cancelAnimationFrame(frame.current);
+            checkEnd();
+          }}
+          onTime={(time) =>
+            setActive(
+              audio.current?.paused
+                ? -1
+                : (cues?.findIndex((c) => time * 1000 >= c.startMs && time * 1000 < c.endMs) ?? -1),
+            )
+          }
+          onPause={() => {
+            setActive(-1);
+            if (audio.current?.paused) stopAt.current = null;
+          }}
+        />
+      </section>
       {error && <p role="alert">{error}</p>}
       {cues ? (
         <>
-          <h3 className="font-semibold">Transcript</h3>
-          {cues.map((cue, i) => (
-            <div key={cue.startMs}>
+          <section className="listen-lines">
+            <h3>Transcript</h3>
+            {cues.map((cue, i) => (
               <button
-                className="ui-button"
-                aria-label={"Replay segment " + (i + 1)}
+                key={cue.startMs}
+                aria-current={active === i ? "true" : undefined}
+                aria-label={"Replay segment " + (i + 1) + ", " + cue.text}
                 onClick={() => play(i)}
               >
-                ▶ {cue.startMs / 1000}s
-              </button>{" "}
-              {cue.text}
-            </div>
-          ))}
+                <span>
+                  <Play size={12} fill="currentColor" />
+                  {clock(cue.startMs / 1000)}
+                  {cue.startMs % 1000
+                    ? "." +
+                      String(cue.startMs % 1000)
+                        .padStart(3, "0")
+                        .replace(/0+$/, "")
+                    : ""}
+                </span>
+                {cue.text}
+              </button>
+            ))}
+          </section>
           <Shadowing />
         </>
       ) : (
-        <small>Submit your answers to unlock the transcript and shadowing.</small>
+        !exam && <small>Submit your answers to unlock the transcript and shadowing.</small>
       )}
     </>
   );
@@ -104,17 +259,21 @@ export function ListeningPlayer({
 function Shadowing() {
   const [consent, setConsent] = useState(false);
   return (
-    <div className="reading-evidence">
-      <h3 className="font-semibold">Shadowing</h3>
+    <div className="listen-shadow">
+      <h3>
+        <Mic size={18} />
+        Shadowing
+      </h3>
       <label>
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I
-        agree to record my voice on this device for playback only.
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>I agree to record my voice for playback on this device only.</span>
       </label>
       {consent && <Recorder />}
     </div>
   );
 }
 function Recorder() {
+  const voice = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState(""),
     [error, setError] = useState("");
   const [state, setState] = useState<"idle" | "starting" | "recording" | "saving">("idle");
@@ -157,14 +316,18 @@ function Recorder() {
       {error && <p role="alert">{error}</p>}
       {url ? (
         <>
-          <audio controls className="w-full min-w-0" aria-label="Your voice" src={url} />
-          <button className="ui-button" onClick={() => setUrl("")}>
+          <div className="listen-own">
+            <strong>Your recording</strong>
+            <Track src={url} label="Your voice" audio={voice} />
+          </div>
+          <button className="listen-delete" onClick={() => setUrl("")}>
+            <Trash2 size={15} />
             Discard recording
           </button>
         </>
       ) : (
         <button
-          className="ui-button"
+          className="listen-record"
           disabled={state === "starting" || state === "saving"}
           onClick={() => {
             if (state === "idle") void record();
@@ -174,6 +337,7 @@ function Recorder() {
             }
           }}
         >
+          {state === "recording" ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
           {state === "idle"
             ? "Record my voice"
             : state === "recording"

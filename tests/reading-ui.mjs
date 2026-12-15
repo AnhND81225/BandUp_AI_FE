@@ -170,6 +170,12 @@ export async function checkReading(page, origin, artifacts) {
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
   if (listening) {
     await page.getByText("Transcript", { exact: true }).waitFor();
+    await page.getByLabel("Playback speed").selectOption("0.75");
+    await click("Mute Listening recording");
+    await click("Play Listening recording");
+    await page.locator(".listen-lines [aria-current]").first().waitFor();
+    await click("Pause Listening recording");
+    await click("Unmute Listening recording");
     await page.getByRole("button", { name: "Replay evidence" }).first().click();
     await page.waitForFunction(() => document.querySelector("audio").currentTime > 0);
     await page.waitForFunction(
@@ -185,11 +191,17 @@ export async function checkReading(page, origin, artifacts) {
     await page.getByText("Stop recording").waitFor();
     await page.waitForTimeout(1600);
     await click("Stop recording");
-    await page.getByLabel("Your voice").waitFor();
-    await page.getByLabel("Your voice").evaluate((el) => el.play());
+    await page.locator('audio[aria-label="Your voice"]').waitFor({ state: "attached" });
+    await click("Play Your voice");
     await page.waitForFunction(
       () => document.querySelector('audio[aria-label="Your voice"]').currentTime > 0,
     );
+    for (const width of [1680, 390, 320]) {
+      await page.setViewportSize({ width, height: 950 });
+      const panel = page.locator(".listening-panel");
+      assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await panel.screenshot({ path: artifacts + "/listening-panel-" + width + ".png" });
+    }
     await click("Discard recording");
     await page.getByLabel(/I agree to record/).uncheck();
   } else {

@@ -65,7 +65,7 @@ const task = (state, n) => ({
     type: "TRANSFER",
     skillId: "grammar",
     contentHash: "fixture",
-    reasonCode: "REVIEW_DUE",
+    reasonCode: "INDEPENDENT_TRANSFER_DUE",
     evidenceIds: [],
     difficulty: "B1",
   },
@@ -84,6 +84,12 @@ const makePlan = (minutes) => ({
       : mode === "complete"
         ? [task("COMPLETED", 1), task("COMPLETED", 2)]
         : [task("COMPLETED", 1), task("READY", 2), task("ACTIVE", 3), task("SKIPPED", 4)],
+  mission:
+    mode === "empty"
+      ? undefined
+      : mode === "complete"
+        ? { nextTaskId: null, plannedMinutes: 10, completedMinutes: 10, skippedTasks: 0 }
+        : { nextTaskId: "task-3", plannedMinutes: 15, completedMinutes: 5, skippedTasks: 1 },
   completedTasks: mode === "complete" ? 2 : mode === "empty" ? 0 : 1,
 });
 await context.route("**/*", async (route) => {
@@ -248,6 +254,8 @@ try {
     assert.equal(await page.locator(".journey-stage").count(), 4);
     assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
     assert.match(await page.locator(".journey-next").innerText(), /Practice step 3/);
+    assert.match(await page.locator(".journey-next").innerText(), /5 of 15 planned min complete/);
+    await page.getByText("1 skipped", { exact: true }).waitFor();
     assert.equal(await page.locator(".journey-step").count(), 4);
     assert.match(await page.locator(".journey-step.is-next").textContent(), /Practice step 3/);
     await page.locator(".journey-milestones li").waitFor({ state: "attached" });
@@ -314,7 +322,7 @@ try {
   assert.equal(await page.locator(".stage-marker.done").count(), 4);
   await page.getByRole("button", { name: /Find your starting point/ }).click();
   await page.getByText("4 of 5 correct").waitFor();
-  await page.getByText(/1 skipped/).waitFor();
+  await page.locator(".journey-baseline").getByText(/1 skipped/).waitFor();
   await page.getByText("Practice in all four skills").click();
   await page.getByText(/3 of 4 correct/).waitFor();
   assert.equal(await page.getByText("Feedback only").count(), 2);

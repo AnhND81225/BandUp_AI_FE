@@ -18,3 +18,7 @@ The roadmap uses server dates and minutes. The saved daily duration is the defau
 ## Verification
 
 Use the existing synthetic Chrome harness with a Vite build using `envDir: false`. Run `node tests/journey-ui.mjs` and `node tests/settings-ui.mjs --all-routes`. Screenshots are written to `artifacts/journey/`. No live identity, production content or provider calls are needed.
+
+## M11c · Daily mission
+
+Today highlights the next assigned lesson, reason, estimated minutes and skip count above the four stages. Continue uses the existing owned session selection. An active timed exam takes priority. Without a saved plan, the suggested stage remains available and plan generation stays explicit.

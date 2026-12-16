@@ -21,6 +21,13 @@ import {
 } from "../../services/adaptive";
 import "./journey.css";
 import type { StudyDuration } from "../../types/bandup";
+const missionReasons: Record<string, string> = {
+  BASELINE_REQUIRED: "Find out which skills to practise first.",
+  INDEPENDENT_TRANSFER_DUE: "Try a new question on a mistake you made earlier.",
+  PREREQUISITE_MASTERY_UNLOCKED: "You’ve built the skills needed for this lesson.",
+  SUPPORTED_SKILL_GAP: "Your recent results suggest more practice here.",
+  COVERAGE_PRACTICE: "Broaden your practice with a new exercise.",
+};
 const phaseOrder = ["DIAGNOSTIC", "PRACTICE", "CHECK", "TIMED"];
 const studyDate = (value: string) =>
   new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", {
@@ -130,9 +137,11 @@ function Journey({ subject }: { subject: string }) {
   }
   const measured = data?.skills.items.filter((s) => s.measurements.length);
   const recordMessage = recordError ? "Learning record unavailable" : "Loading…";
-  const nextTask =
-    plan?.tasks.find((task) => task.state === "ACTIVE") ??
-    plan?.tasks.find((task) => task.state === "READY");
+  const mission = plan?.mission;
+  const nextTask = mission
+    ? plan?.tasks.find((t) => t.id === mission.nextTaskId)
+    : (plan?.tasks.find((task) => task.state === "ACTIVE") ??
+      plan?.tasks.find((task) => task.state === "READY"));
   const completed = plan?.completedTasks ?? 0;
   const total = plan?.tasks.length ?? 0;
   const finished = total > 0 && completed === total;
@@ -255,6 +264,46 @@ function Journey({ subject }: { subject: string }) {
         </section>
         {recordError && <p role="alert">{recordError}</p>}
         {planError && <p role="alert">{planError}</p>}
+        {plan && total > 0 && !exams?.some((t) => t.state === "ACTIVE") && (
+          <section className="journey-next" aria-label="Daily mission">
+            <div>
+              <strong>Today’s mission · {studyDate(plan.studyDate)}</strong>
+              <h3>
+                {nextTask?.content.title ??
+                  (finished ? "Today’s plan is complete" : "No more lessons in this session")}
+              </h3>
+              {nextTask && (
+                <p>
+                  {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min ·{" "}
+                  {missionReasons[nextTask.content.reasonCode] ??
+                    "Practise this skill in a new exercise."}
+                </p>
+              )}
+              {mission && (
+                <div className="mission-progress">
+                  {mission.plannedMinutes > 0 && (
+                    <>
+                      <progress
+                        aria-label="Completed lesson minutes"
+                        max={mission.plannedMinutes}
+                        value={mission.completedMinutes}
+                      />
+                      <span>
+                        {mission.completedMinutes} of {mission.plannedMinutes} planned min complete
+                      </span>
+                    </>
+                  )}
+                  {mission.skippedTasks > 0 && <span>{mission.skippedTasks} skipped</span>}
+                </div>
+              )}
+            </div>
+            {nextTask && (
+              <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
+                {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
+              </ActionPillButton>
+            )}
+          </section>
+        )}
         <ol className="journey-road">
           {stages.map((stage, i) => {
             const phase = roadmap?.phases.find((item) => item.stage === phaseOrder[i]);
@@ -276,9 +325,7 @@ function Journey({ subject }: { subject: string }) {
                         : stage.done === undefined
                           ? " · Status unknown"
                           : ""}
-                      {i === current && stage.done === false && !finished
-                        ? " · Suggested next"
-                        : ""}
+                      {i === current && stage.done === false && !total ? " · Today’s mission" : ""}
                     </small>
                     <strong>{stage.title}</strong>
                     {phase && (
@@ -352,20 +399,6 @@ function Journey({ subject }: { subject: string }) {
                             independent checks.
                           </p>
                         )}
-                        {nextTask && (
-                          <div className="journey-next">
-                            <h3>{nextTask.content.title}</h3>
-                            <p>
-                              {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min
-                            </p>
-                            <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
-                              {nextTask.state === "ACTIVE"
-                                ? "Continue learning"
-                                : "Start next lesson"}
-                            </ActionPillButton>
-                          </div>
-                        )}
-                        {finished && <h3>Today’s plan is complete</h3>}
                         {total > 0 && (
                           <details className="journey-lessons">
                             <summary>

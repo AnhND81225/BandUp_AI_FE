@@ -81,7 +81,16 @@ export interface Plan {
   tasks: Task[];
   completedTasks: number;
 }
+export interface StartingSkill {
+  skillId: string;
+  difficulty: string | null;
+  submittedAt: string;
+  questions: number;
+  answered: number;
+  correct: number;
+}
 export interface Dashboard {
+  baseline?: StartingSkill[];
   skills: { items: Skill[]; projection: Projection };
   mistakes: Mistake[];
   projection: Projection;

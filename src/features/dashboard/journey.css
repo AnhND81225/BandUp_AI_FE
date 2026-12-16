@@ -247,3 +247,11 @@
     max-width: 100%;
   }
 }
+
+.journey-baseline {
+  width: 100%;
+  color: #504568;
+}
+.journey-baseline .journey-step {
+  position: relative;
+}

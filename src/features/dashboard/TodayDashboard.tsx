@@ -100,12 +100,17 @@ function Journey({ subject }: { subject: string }) {
   }
   const diagnostic = useHistory("/practice/diagnostics", refresh);
   const exams = useHistory("/practice/exams", refresh);
-  const skills = measured?.filter((s) => s.measurements.some((m) => m.evidenceCount > 0));
+  const skills = measured?.filter((s) =>
+    s.measurements.some(
+      (m) => m.evidenceCount > 0 && m.comparisonKey.startsWith(profile.examTrack + "|"),
+    ),
+  );
+  const baseline = data?.baseline;
   const stages = [
     {
       title: "Find your starting point",
-      goal: "Submit a diagnostic or a transfer check to see what to practise first.",
-      done: diagnostic?.some((t) => t.state === "SUBMITTED"),
+      goal: "Answer a diagnostic on your own. Your first scored answers show which skills to practise.",
+      done: baseline ? baseline.length > 0 : diagnostic?.some((t) => t.state === "SUBMITTED"),
       action: diagnostic?.some((t) => t.state === "DRAFT") ? "Resume a check" : "Open diagnostic",
       open: () => navigate("diagnostic"),
     },
@@ -215,13 +220,40 @@ function Journey({ subject }: { subject: string }) {
                   <p>
                     {stage.done
                       ? [
-                          "You submitted a check. Revisit the results or try a new one.",
+                          "Your first independent results are saved. Retakes keep this starting point.",
                           "You finished your first lesson. Keep practising with today’s plan.",
                           "You have a recorded skill result. Review it to choose what to practise.",
                           "You submitted a timed exam. Review your results in Exam Center.",
                         ][i]
                       : stage.goal}
                   </p>
+                  {i === 0 && baseline && (
+                    <div className="journey-baseline">
+                      {baseline.map((row) => (
+                        <div className="journey-step" key={row.skillId}>
+                          <div>
+                            <strong>{skillLabel(row.skillId)}</strong>
+                            <p>
+                              {new Date(row.submittedAt).toLocaleDateString()} ·{" "}
+                              {row.questions - row.answered} skipped
+                            </p>
+                          </div>
+                          <strong>
+                            {row.correct} of {row.answered} correct
+                          </strong>
+                        </div>
+                      ))}
+                      {!baseline.length && diagnostic?.some((row) => row.state === "SUBMITTED") && (
+                        <p>
+                          No scored diagnostic yet. Refresh after grading. Assisted work and
+                          transfer checks do not set your starting point.
+                        </p>
+                      )}
+                      <small>
+                        Only tested skills appear here. These results do not predict an IELTS band.
+                      </small>
+                    </div>
+                  )}
                   {i !== 1 ? (
                     <ActionPillButton onClick={stage.open}>{stage.action}</ActionPillButton>
                   ) : (

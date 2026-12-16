@@ -116,6 +116,19 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      baseline:
+        mode === "new" || mode === "assisted"
+          ? []
+          : [
+              {
+                skillId: "grammar.agreement",
+                difficulty: "A2",
+                questions: 6,
+                answered: 5,
+                correct: 4,
+                submittedAt: "2026-12-09T00:00:00Z",
+              },
+            ],
       skills: {
         items: [
           {
@@ -127,7 +140,13 @@ await context.route("**/*", async (route) => {
             accuracy: null,
             measurements:
               mode === "all-stages"
-                ? [{ evidenceCount: 1, accuracy: 0.6, comparisonKey: "grammar-1" }]
+                ? [
+                    {
+                      evidenceCount: 1,
+                      accuracy: 0.6,
+                      comparisonKey: "Academic|A2|exact-choice-v1",
+                    },
+                  ]
                 : [],
             achievements: ["new", "empty"].includes(mode)
               ? []
@@ -246,10 +265,18 @@ try {
   mode = "timed";
   await home();
   await page.getByRole("button", { name: "Resume in Exam Center" }).waitFor();
+  mode = "assisted";
+  await home();
+  await loaded();
+  await page.getByRole("button", { name: /Find your starting point/ }).click();
+  await page.getByText(/No scored diagnostic yet/).waitFor();
   mode = "all-stages";
   await home();
   await page.getByText(/All four milestones reached/).waitFor();
   assert.equal(await page.locator(".stage-marker.done").count(), 4);
+  await page.getByRole("button", { name: /Find your starting point/ }).click();
+  await page.getByText("4 of 5 correct").waitFor();
+  await page.getByText(/1 skipped/).waitFor();
   mode = "missing-history";
   await home();
   await loaded();

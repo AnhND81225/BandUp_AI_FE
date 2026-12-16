@@ -247,3 +247,34 @@
     max-width: 100%;
   }
 }
+
+.journey-samples,
+.journey-baseline {
+  width: 100%;
+  color: #504568;
+}
+.journey-samples .journey-step {
+  font-size: 13px;
+}
+
+.journey-window {
+  display: block;
+  margin-top: 4px;
+  color: #625e75;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.journey-hero .journey-edit {
+  margin-top: 12px;
+  background: white;
+  color: #5337ac;
+  font-size: 13px;
+  padding: 7px 14px;
+}
+.journey-focus {
+  border-left: 3px solid #7661ca;
+  padding-left: 12px;
+}
+.journey-focus strong {
+  color: #493399;
+}

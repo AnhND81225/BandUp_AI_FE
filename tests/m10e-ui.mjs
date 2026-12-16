@@ -237,6 +237,7 @@ export async function check(page, origin, artifacts) {
   await page.waitForURL("**/#my-progress");
   for (const destination of ["my-progress", "today"]) {
     await page.goto(origin + "/#" + destination);
+    if (destination === "today") await open("Learning record");
     await page.getByRole("link", { name: "Practise verb tenses" }).first().click();
     await page.getByLabel("Your rewrite").waitFor();
   }

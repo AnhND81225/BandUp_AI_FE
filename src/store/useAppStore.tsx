@@ -36,7 +36,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { route } = appLocation(locationKey);
   const preferences = useLearnerPreferences();
   const coach = useSavedCoach(subject, locationKey);
-  const [selectedDuration, setSelectedDuration] = useState<StudyDuration>("15");
+  const [sessionChoice, chooseSession] = useState<{
+    revision: number;
+    subject: string;
+    duration: StudyDuration;
+  }>();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false),
     [coachOpen, setCoachOpen] = useState(true);
   const [selectedAIStudio, setSelectedAIStudio] = useState("Writing Coach");
@@ -64,6 +68,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ) : null}
       </main>
     );
+  const { revision, dailyMinutes } = preferences.savedPreferences;
+  const selectedDuration =
+    sessionChoice?.revision === revision && sessionChoice.subject === subject
+      ? sessionChoice.duration
+      : (String(dailyMinutes) as StudyDuration);
+  const setSelectedDuration = (duration: StudyDuration) =>
+    chooseSession({ revision, subject, duration });
   return (
     <AppContext.Provider
       value={{

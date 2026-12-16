@@ -41,8 +41,17 @@ const attempt = {
     questions: [{ id: q.id, prompt: q.prompt, choices: q.choices }],
   },
 };
-let saved = false,
-  draft = false;
+const batches = [
+  [word],
+  [
+    { ...word, id: id(50), lemma: "second" },
+    { ...word, id: id(51), lemma: "third" },
+  ],
+  [],
+];
+let reviewed = 0,
+  draft = false,
+  unchecked = false;
 export function fixture(request, url) {
   const path = url.pathname.slice(7),
     method = request.method(),
@@ -54,6 +63,7 @@ export function fixture(request, url) {
         id: id(8),
         title: "Synthetic source",
         rights_status: "VERIFIED",
+        checked_at: unchecked ? null : "2026-01-01T00:00:00Z",
         allowed_uses: ["DISPLAY"],
       },
     ]);
@@ -79,13 +89,18 @@ export function fixture(request, url) {
       ],
       nextCursor: null,
     });
-  if (path === "/profile/vocabulary/due") return reply({ items: saved ? [] : [word] });
-  if (path === "/profile/vocabulary/" + word.id + "/review") {
+  if (path === "/profile/vocabulary/due")
+    return reply({ items: batches[reviewed === 0 ? 0 : reviewed < 3 ? 1 : 2] });
+  if (path.endsWith("/review") && path.startsWith("/profile/vocabulary/")) {
+    const card = batches.flat()[reviewed];
+    assert.equal(path, "/profile/vocabulary/" + card.id + "/review");
     assert.ok(request.headers()["idempotency-key"]);
-    assert.equal(saved, false);
-    assert.deepEqual(request.postDataJSON(), { expectedRevision: 0, rating: "GOOD" });
-    saved = true;
-    return reply({ id: word.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
+    assert.deepEqual(request.postDataJSON(), {
+      expectedRevision: 0,
+      rating: ["GOOD", "AGAIN", "EASY"][reviewed],
+    });
+    reviewed++;
+    return reply({ id: card.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
   }
   if (path === "/content/grammar")
     return reply([
@@ -167,6 +182,13 @@ export async function check(page, origin, artifacts) {
   await click("Save grammar draft");
   await page.getByText(/Draft saved. Open Advanced/).waitFor();
   assert.ok(draft);
+  unchecked = true;
+  await page.reload();
+  await click("Content");
+  await open("Create grammar lesson");
+  await page.getByText(/No verified source has current display rights/).waitFor();
+  assert.ok(await form.getByRole("button", { name: "Save grammar draft" }).isDisabled());
+  unchecked = false;
   await page.goto(origin + "/#knowledge-hub");
   await open("My vocabulary");
   await page.getByRole("button", { name: /02 orchard/ }).click();
@@ -193,6 +215,12 @@ export async function check(page, origin, artifacts) {
   await click("Show meaning");
   await page.locator(".study-studio").screenshot({ path: artifacts + "/due-review.png" });
   await click("Good");
+  await page.getByRole("heading", { name: "second", exact: true }).waitFor();
+  await click("Show meaning");
+  await click("Again");
+  await page.getByRole("heading", { name: "third", exact: true }).waitFor();
+  await click("Show meaning");
+  await click("Easy");
   await page.getByText("Review complete.").waitFor();
   await page.reload();
   await open("Due for review");

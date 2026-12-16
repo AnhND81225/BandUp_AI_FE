@@ -78,6 +78,12 @@ export interface Plan {
   availability: string;
   updatedAt: string;
   refreshPending?: boolean;
+  mission?: {
+    nextTaskId: string | null;
+    plannedMinutes: number;
+    completedMinutes: number;
+    skippedTasks: number;
+  };
   tasks: Task[];
   completedTasks: number;
 }

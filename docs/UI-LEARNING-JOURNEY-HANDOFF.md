@@ -18,3 +18,13 @@ The roadmap uses server dates and minutes. The saved daily duration is the defau
 ## Verification
 
 Use the existing synthetic Chrome harness with a Vite build using `envDir: false`. Run `node tests/journey-ui.mjs` and `node tests/settings-ui.mjs --all-routes`. Screenshots are written to `artifacts/journey/`. No live identity, production content or provider calls are needed.
+
+## M11c · Daily mission
+
+Today highlights the next assigned lesson, reason, estimated minutes and skip count above the four stages. Continue uses the existing owned session selection. An active timed exam takes priority. Without a saved plan, the suggested stage remains available and plan generation stays explicit.
+
+## M11d · Remaining lessons
+
+While the current plan is pending, Journey checks the saved session with up to five GET requests over about 14 seconds. A change of session or navigation cancels the check. The user can refresh manually after an error or timeout. Active work stays accessible and unstarted lessons wait for the new plan. A completed mission excludes skipped minutes. The Journey browser fixture verifies that the replacement appears without a second plan creation request.
+
+Verify with npm run lint, npm run format:check, npm run test:api, npm run test:admin and npm run test:legacy. Build with Vite envDir disabled and use the browser commands above.

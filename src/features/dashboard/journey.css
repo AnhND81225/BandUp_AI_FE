@@ -278,3 +278,57 @@
 .journey-focus strong {
   color: #493399;
 }
+.journey-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: clamp(18px, 3cqw, 30px);
+  background: white;
+  border: 1px solid #d9d1f4;
+  border-radius: 22px;
+}
+.journey-next > div:first-child {
+  flex: 1 1 330px;
+  min-width: 0;
+}
+.journey-next strong {
+  color: #6043a7;
+  font-size: 13px;
+}
+.journey-next h3 {
+  margin-top: 6px;
+}
+.mission-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #514968;
+}
+.mission-progress progress {
+  accent-color: #6450ba;
+  width: 112px;
+  max-width: 100%;
+}
+.mission-progress progress {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 7px;
+  background: #ebe7fa;
+}
+.mission-progress progress::-webkit-progress-bar {
+  background: #ebe7fa;
+}
+.mission-progress progress::-webkit-progress-value {
+  background: #6450ba;
+  border-radius: 8px;
+}
+.mission-progress progress::-moz-progress-bar {
+  background: #6450ba;
+}

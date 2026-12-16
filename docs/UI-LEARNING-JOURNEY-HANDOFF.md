@@ -38,3 +38,9 @@ Run node tests/journey-ui.mjs with the isolated build above to check the date st
 ## M11f · Seven-day activity comparison
 
 The calendar shows days studied in the last seven days including today. It compares them with the preceding seven days only when the dashboard supplies previousStudyDays. Zero is a valid count. New learners keep the first-day prompt. The comparison is independent of achievement and skill results. Run `npm run test:journey-ui` after the isolated build to check the six widths, older responses and empty history. Revert the view, calendar CSS and optional DTO field together to restore the original strip.
+
+## M11g · Study day details
+
+Select a checked date to see its attempt count and task skills. The newest available summary opens initially. Dates without a matching trend row keep their static markers. A missing skill list leaves the count visible. Selection uses the current dashboard only and does not persist or trigger a request.
+
+Run `npm run test:journey-ui` after the isolated build. The six-width fixture checks keyboard and pointer selection, counts, names and older payloads. Revert the calendar changes to return to the static strip.

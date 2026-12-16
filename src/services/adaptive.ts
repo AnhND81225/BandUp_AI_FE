@@ -129,6 +129,7 @@ export interface Dashboard {
   trend: {
     studyDate: string;
     submittedAttemptCount: number;
+    skillIds?: string[];
     findingAttemptCount: number;
     objectiveMeasuredAttemptCount: number;
   }[];

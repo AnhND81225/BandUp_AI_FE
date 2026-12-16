@@ -214,7 +214,16 @@ await context.route("**/*", async (route) => {
       mistakes: [],
       projection,
       completedTaskCount: ["new", "empty"].includes(mode) ? 0 : 12,
-      trend: [],
+      trend: ["empty", "new", "complete"].includes(mode)
+        ? []
+        : [
+            {
+              studyDate: "2026-12-10",
+              submittedAttemptCount: 2,
+              skillIds: ["reading", "writing.task2"],
+            },
+            { studyDate: "2026-12-09", submittedAttemptCount: 1 },
+          ],
     });
   }
   if (path.startsWith("/profile/plans/today") && ["pending", "replanned"].includes(mode)) {
@@ -279,6 +288,12 @@ try {
     await page.getByText(/2 in the previous 7 days/).waitFor();
     assert.equal(await page.locator(".study-week li").count(), 7);
     assert.equal(await page.locator(".study-week .practiced").count(), 4);
+    const detail = page.locator(".study-day-detail");
+    assert.match(await detail.innerText(), /10 Dec · 2 attempts[\s\S]*Reading · Writing Task 2/);
+    await page.getByRole("button", { name: "View practice for 9 Dec" }).press("Enter");
+    assert.equal(await detail.innerText(), "9 Dec · 1 attempt");
+    await page.getByRole("button", { name: "View practice for 10 Dec" }).click();
+    assert.equal(await page.locator(".study-week button[aria-pressed=true]").count(), 1);
     await page.getByText(/Submit a task today/).waitFor();
     await page.getByText(/Practice focus/).waitFor();
     await page.getByText(/240 min total/).waitFor();
@@ -344,6 +359,7 @@ try {
   assert.equal(await page.getByRole("button", { name: "Continue learning" }).count(), 0);
   await page.getByText("4 of 7 days studied").waitFor();
   assert.equal(await page.getByText(/previous 7 days/).count(), 0);
+  assert.equal(await page.locator(".study-week button").count(), 0);
   await page.locator(".journey-lessons summary").click();
   assert.equal(await page.getByRole("button", { name: "View saved lesson" }).count(), 2);
   mode = "new";

@@ -45,7 +45,14 @@ function scheduleLabel(plan: Roadmap) {
   return plan.dailyMinutes + " min a day · " + deadline;
 }
 
-function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> }) {
+function StudyWeek({
+  activity,
+  trend = [],
+}: {
+  activity: NonNullable<Dashboard["activity"]>;
+  trend: Dashboard["trend"];
+}) {
+  const [selected, setSelected] = useState<string>();
   const { today, currentDays, bestDays, studyDays, recentDates } = activity;
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today + "T00:00:00Z");
@@ -53,6 +60,10 @@ function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> 
     return date.toISOString().slice(0, 10);
   });
   const recorded = recentDates.includes(today);
+  const summaries = trend.filter(
+    (row) => days.includes(row.studyDate) && recentDates.includes(row.studyDate),
+  );
+  const detail = summaries.find((row) => row.studyDate === selected) ?? summaries[0];
   return (
     <div className="study-week">
       <div>
@@ -85,6 +96,7 @@ function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> 
         <ol aria-label="Last seven study days">
           {days.map((day) => {
             const active = recentDates.includes(day);
+            const summary = summaries.find((row) => row.studyDate === day);
             const label =
               studyDate(day) +
               (day === today ? ", today" : "") +
@@ -100,13 +112,35 @@ function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> 
                         timeZone: "UTC",
                       })}
                 </span>
-                <span aria-hidden="true" className={active ? "day-mark practiced" : "day-mark"}>
-                  {active ? <Check size={15} strokeWidth={3} /> : Number(day.slice(-2))}
-                </span>
+                {summary ? (
+                  <button
+                    type="button"
+                    className="day-mark practiced"
+                    aria-label={"View practice for " + studyDate(day)}
+                    aria-pressed={detail === summary}
+                    onClick={() => setSelected(day)}
+                  >
+                    <Check size={15} strokeWidth={3} aria-hidden />
+                  </button>
+                ) : (
+                  <span aria-hidden="true" className={active ? "day-mark practiced" : "day-mark"}>
+                    {active ? <Check size={15} strokeWidth={3} /> : Number(day.slice(-2))}
+                  </span>
+                )}
               </li>
             );
           })}
         </ol>
+        {detail && (
+          <div className="study-day-detail" role="status">
+            <strong>
+              {studyDate(detail.studyDate)} · {attempts(detail.submittedAttemptCount)}
+            </strong>
+            {!!detail.skillIds?.length && (
+              <span>{detail.skillIds.map(skillLabel).join(" · ")}</span>
+            )}
+          </div>
+        )}
       </div>
       {studyDays > 0 && (
         <small>
@@ -425,7 +459,7 @@ function Journey({ subject }: { subject: string }) {
         )}
         {(data?.activity || milestones.length > 0) && (
           <section className="journey-activity" aria-label="Study streak and achievements">
-            {data?.activity && <StudyWeek activity={data.activity} />}
+            {data?.activity && <StudyWeek activity={data.activity} trend={data.trend} />}
             {milestones.length > 0 && (
               <details>
                 <summary>

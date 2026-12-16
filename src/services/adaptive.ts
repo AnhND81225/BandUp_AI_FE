@@ -111,6 +111,13 @@ export interface Roadmap {
   }[];
 }
 export interface Dashboard {
+  activity?: {
+    today: string;
+    currentDays: number;
+    bestDays: number;
+    studyDays: number;
+    recentDates: string[];
+  };
   roadmap?: Roadmap;
   baseline?: StartingSkill[];
   practiceSamples?: StartingSkill[];

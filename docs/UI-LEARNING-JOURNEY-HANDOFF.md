@@ -28,3 +28,9 @@ Today highlights the next assigned lesson, reason, estimated minutes and skip co
 While the current plan is pending, Journey checks the saved session with up to five GET requests over about 14 seconds. A change of session or navigation cancels the check. The user can refresh manually after an error or timeout. Active work stays accessible and unstarted lessons wait for the new plan. A completed mission excludes skipped minutes. The Journey browser fixture verifies that the replacement appears without a second plan creation request.
 
 Verify with npm run lint, npm run format:check, npm run test:api, npm run test:admin and npm run test:legacy. Build with Vite envDir disabled and use the browser commands above.
+
+## M11e · Study history
+
+Journey renders the optional activity summary below the daily mission. The seven-day strip uses the profile service’s calendar dates, including accessible text for each day. A missing summary is hidden. A known empty summary explains how to begin. The expandable achievement list shows the latest award first, with historical dates displayed in the browser timezone. Independent skill awards are separate from streaks and come from the existing skill projection.
+
+Run node tests/journey-ui.mjs with the isolated build above to check the date strip, active streak, empty state, missing data and achievement disclosure at mobile and desktop widths.

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, RefreshCw } from "lucide-react";
+import { Award, Check, ChevronDown, RefreshCw } from "lucide-react";
 import { api } from "../../services/api";
 import { GrammarLink } from "../knowledge/Grammar";
 import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
@@ -45,6 +45,68 @@ function scheduleLabel(plan: Roadmap) {
   return plan.dailyMinutes + " min a day · " + deadline;
 }
 
+function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> }) {
+  const { today, currentDays, bestDays, studyDays, recentDates } = activity;
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() - 6 + index);
+    return date.toISOString().slice(0, 10);
+  });
+  const recorded = recentDates.includes(today);
+  return (
+    <div className="study-week">
+      <div>
+        <h3>
+          {currentDays
+            ? currentDays + "-day streak"
+            : studyDays
+              ? "Start a new streak"
+              : "Your first study day"}
+        </h3>
+        <p>
+          {!studyDays
+            ? "Submit a task for assessment to start your streak."
+            : recorded
+              ? "Today counts. Well done!"
+              : currentDays
+                ? "Submit a task today to keep your streak."
+                : "Each day with an assessed task counts once."}
+        </p>
+      </div>
+      <ol aria-label="Last seven study days">
+        {days.map((day) => {
+          const active = recentDates.includes(day);
+          const label =
+            studyDate(day) +
+            (day === today ? ", today" : "") +
+            (active ? ", assessed practice" : ", no assessment recorded");
+          return (
+            <li key={day} aria-current={day === today ? "date" : undefined} title={label}>
+              <span className="sr-only">{label}</span>
+              <span aria-hidden="true">
+                {day === today
+                  ? "Today"
+                  : new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    })}
+              </span>
+              <span aria-hidden="true" className={active ? "day-mark practiced" : "day-mark"}>
+                {active ? <Check size={15} strokeWidth={3} /> : Number(day.slice(-2))}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {studyDays > 0 && (
+        <small>
+          Best streak · {bestDays} {bestDays === 1 ? "day" : "days"} · {studyDays} total study{" "}
+          {studyDays === 1 ? "day" : "days"}
+        </small>
+      )}
+    </div>
+  );
+}
 function PracticeSamples({ samples }: { samples: NonNullable<Dashboard["practiceSamples"]> }) {
   const { navigate } = useAppStore();
   return (
@@ -185,14 +247,15 @@ function Journey({ subject }: { subject: string }) {
   const total = plan?.tasks.length ?? 0;
   const assigned = total - (mission?.skippedTasks ?? 0);
   const finished = assigned > 0 && completed === assigned && !plan?.refreshPending;
-  const milestones =
-    data?.skills.items.flatMap((skill) =>
+  const milestones = (data?.skills.items ?? [])
+    .flatMap((skill) =>
       (skill.achievements ?? []).map((achievement) => ({
         ...achievement,
         label: skill.label,
         skillId: skill.id,
       })),
-    ) ?? [];
+    )
+    .sort((a, b) => Date.parse(b.achievedAt) - Date.parse(a.achievedAt));
   function openTask(task: Task) {
     sessionRecovery.setItem(
       adaptiveSelectionKey(subject),
@@ -347,6 +410,43 @@ function Journey({ subject }: { subject: string }) {
               <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
                 {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
               </ActionPillButton>
+            )}
+          </section>
+        )}
+        {(data?.activity || milestones.length > 0) && (
+          <section className="journey-activity" aria-label="Study streak and achievements">
+            {data?.activity && <StudyWeek activity={data.activity} />}
+            {milestones.length > 0 && (
+              <details>
+                <summary>
+                  <Award size={17} aria-hidden /> {milestones.length} skill{" "}
+                  {milestones.length === 1 ? "achievement" : "achievements"} · Latest ·{" "}
+                  {milestones[0].label}
+                </summary>
+                <p>
+                  Earned through independent checks. See My Progress for your current skill levels.
+                </p>
+                <ul className="journey-milestones">
+                  {milestones.map((m) => (
+                    <li key={m.skillId + m.comparisonKey + m.achievedAt}>
+                      <strong>{m.label}</strong> ·{" "}
+                      {m.comparisonKey
+                        .split("|")
+                        .slice(0, 2)
+                        .map((v) => displayLabel(v))
+                        .join(" · ")}{" "}
+                      ·{" "}
+                      <time dateTime={m.achievedAt}>
+                        {new Date(m.achievedAt).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </section>
         )}
@@ -598,13 +698,6 @@ function Journey({ subject }: { subject: string }) {
                 )}
               </div>
             ))}
-            <ul className="journey-milestones">
-              {milestones.map((m) => (
-                <li key={m.skillId + m.comparisonKey + m.achievedAt}>
-                  Skill milestone · {m.label} · {new Date(m.achievedAt).toLocaleDateString()}
-                </li>
-              ))}
-            </ul>
             {data && (
               <p>
                 <StatusBadge state={data.projection.status} />{" "}

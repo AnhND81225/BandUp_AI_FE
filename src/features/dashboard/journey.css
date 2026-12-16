@@ -332,3 +332,89 @@
 .mission-progress progress::-moz-progress-bar {
   background: #6450ba;
 }
+
+.journey-activity {
+  background: #fff;
+  border: 1px solid #e2deef;
+  border-radius: 22px;
+  padding: 18px clamp(16px, 3cqw, 30px);
+}
+.study-week {
+  display: grid;
+  grid-template-columns: 1fr minmax(284px, 42%);
+  gap: 6px 18px;
+  align-items: center;
+}
+.study-week h3 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.study-week small {
+  color: #625e75;
+  font-size: 13px;
+}
+.study-week ol {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.study-week li {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: #625e75;
+  font-size: 12px;
+}
+.day-mark {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: clamp(23px, 6cqw, 31px);
+  aspect-ratio: 1;
+  background: #f3f1fa;
+}
+.day-mark.practiced {
+  background: #d8f6eb;
+  color: #11684e;
+}
+.study-week [aria-current] {
+  color: #55399e;
+  font-weight: 700;
+}
+.study-week [aria-current] .day-mark {
+  outline: 2px solid #7554cd;
+  outline-offset: 1px;
+}
+.study-week + details {
+  margin-top: 14px;
+  border-top: 1px solid #edeaf5;
+  padding-top: 6px;
+}
+.journey-activity summary {
+  font-size: 14px;
+  padding-bottom: 0;
+}
+.journey-activity summary svg {
+  display: inline;
+  vertical-align: middle;
+}
+.journey-activity details[open] summary {
+  padding-bottom: 10px;
+}
+.journey-milestones {
+  margin-top: 10px;
+  font-size: 14px;
+}
+@container (max-width: 620px) {
+  .study-week {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .study-week ol {
+    grid-area: auto;
+  }
+  .study-week li {
+    font-size: 11px;
+  }
+}

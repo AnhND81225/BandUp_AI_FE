@@ -189,7 +189,8 @@ export function fixture(request, url) {
   const path = url.pathname.replace("/api/v1", ""),
     method = request.method();
   const reply = (body) => ({ body });
-  if (["/content/exams", "/practice/exams", "/admin/content/exams"].includes(path)) return reply([]);
+  if (["/content/exams", "/practice/exams", "/admin/content/exams"].includes(path))
+    return reply([]);
   if (path === "/profile/dashboard" && dashboardFailure)
     return { body: { detail: "Synthetic dashboard unavailable" }, status: 503 };
   if (path === "/profile/dashboard" && progressFixture) {
@@ -889,13 +890,10 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.goto(origin + "/#today");
   const overview = page.getByRole("region", { name: "Study overview" });
   await overview.waitFor();
-  await page.waitForFunction(
-    () =>
-      [...document.querySelectorAll(".today-summary strong")]
-        .map((element) => element.textContent)
-        .join("|") === "7.5|0|0",
-  );
-  assert.deepEqual(await overview.locator("strong").allTextContents(), ["7.5", "0", "0"]);
+  await page.getByRole("heading", { name: "Road to Band 7.5" }).waitFor();
+  await overview.locator("summary").first().click();
+  await overview.getByText(/0 tasks completed · 0 skills tracked/).waitFor();
+  await page.getByRole("button", { name: /Build your foundation/ }).click();
   await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
   await page.getByRole("button", { name: "Expand sidebar", exact: true }).waitFor();
   assert.equal(Math.round((await page.locator(".ui-sidebar").boundingBox()).width), 76);
@@ -906,8 +904,8 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
   await page.getByRole("complementary", { name: "Contextual AI Coach" }).waitFor();
   await page.getByRole("button", { name: "5 min", exact: true }).click();
-  await page.getByRole("button", { name: "Generate / refresh plan", exact: true }).click();
-  await page.getByRole("button", { name: "Generate / refresh plan", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Check again", exact: true }).click();
+  await page.getByRole("button", { name: "Check again", exact: true }).waitFor();
   await page.getByRole("button", { name: "Browse reviewed knowledge", exact: true }).click();
   await page.getByRole("heading", { name: "Knowledge Hub", exact: true }).waitFor();
   await page.getByRole("button", { name: "Open profile settings", exact: true }).click();
@@ -916,11 +914,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.goto(origin + "/#today");
   await page.reload();
   await page.getByRole("alert").filter({ hasText: "Synthetic dashboard unavailable" }).waitFor();
-  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-    "7.5",
-    "—",
-    "—",
-  ]);
+  assert.match(await overview.textContent(), /Learning record unavailable/);
   dashboardFailure = false;
   console.log("PASS Real-data summary/unknown state, plan generation and new navigation shortcuts");
   setIdentity(true, null);

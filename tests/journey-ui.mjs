@@ -104,6 +104,14 @@ await context.route("**/*", async (route) => {
   if (path === "/admin/me/permissions") return json({ detail: "Learner" }, 403);
   if (path === "/profile/me") return json(profile);
   if (path === "/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
+  if (path === "/practice/diagnostics") return json(mode === "new" ? [] : [{ state: "SUBMITTED" }]);
+  if (path === "/practice/exams") {
+    if (mode === "missing-history") return json({ detail: "History unavailable" }, 503);
+    if (mode === "all-stages") return json([{ state: "SUBMITTED" }]);
+    return json(mode === "timed" ? [{ state: "ACTIVE" }] : []);
+  }
+  if (mode === "new" && path.startsWith("/profile/plans/today"))
+    return json({ duration: 15, tasks: [], availability: "NOT_GENERATED" });
   if (path === "/profile/dashboard") {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
@@ -117,27 +125,33 @@ await context.route("**/*", async (route) => {
             objective: "Practice agreement",
             state: "UNASSESSED",
             accuracy: null,
-            measurements: [],
-            achievements:
-              mode === "empty"
-                ? []
-                : [
-                    {
-                      comparisonKey: "agreement-v1",
-                      achievedAt: "2026-12-10T03:00:00Z",
-                      policyVersion: "fixture",
-                    },
-                  ],
+            measurements:
+              mode === "all-stages"
+                ? [{ evidenceCount: 1, accuracy: 0.6, comparisonKey: "grammar-1" }]
+                : [],
+            achievements: ["new", "empty"].includes(mode)
+              ? []
+              : [
+                  {
+                    comparisonKey: "agreement-v1",
+                    achievedAt: "2026-12-10T03:00:00Z",
+                    policyVersion: "fixture",
+                  },
+                ],
           },
         ],
         projection,
       },
       mistakes: [],
       projection,
-      completedTaskCount: 12,
+      completedTaskCount: ["new", "empty"].includes(mode) ? 0 : 12,
       trend: [],
     });
   }
+  if (path.startsWith("/profile/plans/today") && mode === "plan-loading")
+    await new Promise((resolve) => (release = resolve));
+  if (path.startsWith("/profile/plans/today") && mode === "plan-error")
+    return json({ detail: "Synthetic plan unavailable" }, 503);
   if (path.startsWith("/profile/plans/today"))
     return json(makePlan(Number(url.searchParams.get("minutes"))));
   if (path === "/profile/plans" && request.method() === "POST") {
@@ -174,48 +188,15 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       `Overflow ${width}`,
     );
-    assert.ok(
-      await page.evaluate(() => {
-        const overview = document.querySelector(".journey-overview").getBoundingClientRect();
-        const hero = document.querySelector(".journey-hero").getBoundingClientRect();
-        return overview.bottom <= hero.top;
-      }),
-      `Overview must precede the hero and learning path at ${width}px`,
-    );
-    const browse = page.getByRole("button", { name: "Browse reviewed practice" });
-    assert.ok(
-      await browse.evaluate((button) => {
-        const bounds = button.getBoundingClientRect();
-        const arrow = button.querySelector("span").getBoundingClientRect();
-        return (
-          parseFloat(getComputedStyle(button).paddingLeft) >= 12 &&
-          bounds.right - arrow.right >= 12 &&
-          button.scrollWidth <= button.clientWidth
-        );
-      }),
-      `Browse label and arrow need room at ${width}px`,
-    );
-    const progress = page.locator(".journey-orbit");
-    await progress.waitFor();
-    assert.ok(
-      await progress.evaluate((el) => {
-        const ring = el.querySelector("circle").getBoundingClientRect();
-        if (!ring.width) return getComputedStyle(el).display === "flex";
-        const count = el.querySelector("strong").getBoundingClientRect();
-        const caption = el.querySelector("span").getBoundingClientRect();
-        return caption.top > ring.bottom && count.left > ring.left && count.right < ring.right;
-      }),
-      `Progress label must clear the ring at ${width}px`,
-    );
+    assert.equal(await page.locator(".journey-stage").count(), 4);
+    assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
+    assert.match(await page.locator(".journey-next").innerText(), /Practice step 3/);
     assert.equal(await page.locator(".journey-step").count(), 4);
-    assert.match(await page.locator(".journey-step.is-next").innerText(), /Practice step 3/);
-    await page.getByRole("heading", { name: "Your milestones" }).waitFor();
+    assert.match(await page.locator(".journey-step.is-next").textContent(), /Practice step 3/);
+    await page.locator(".journey-milestones li").waitFor({ state: "attached" });
     assert.equal(await page.locator(".journey-milestones li").count(), 1);
-    assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-      "7.0",
-      "12",
-      "0",
-    ]);
+    await page.getByRole("heading", { name: "Road to Band 7.0" }).waitFor();
+    assert.match(await page.locator(".journey-overview").textContent(), /12 tasks completed/);
     assert.equal(
       await page.locator(".journey-hero").evaluate((el) => getComputedStyle(el).animationName),
       "none",
@@ -240,51 +221,85 @@ try {
   const generated = page.waitForResponse(
     (r) => new URL(r.url()).pathname === "/api/v1/profile/plans" && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Generate / refresh plan" }).click();
+  await page.getByRole("button", { name: "Refresh plan" }).click();
   await generated;
   await page.waitForFunction(() =>
-    document.querySelector(".journey-section-heading p").textContent.includes("15 minutes"),
+    document.querySelector(".journey-lessons summary").textContent.includes("15 minutes"),
   );
   assert.deepEqual(writes, [{ minutes: 15 }]);
   mode = "complete";
   await home();
   await page.getByRole("heading", { name: "Today’s plan is complete" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Continue learning" }).count(), 0);
+  await page.locator(".journey-lessons summary").click();
   assert.equal(await page.getByRole("button", { name: "View saved lesson" }).count(), 2);
+  mode = "new";
+  await home();
+  await page.getByRole("button", { name: "Open diagnostic" }).waitFor();
+  await page.screenshot({ path: resolve(artifacts, "new.png"), fullPage: true });
+  await page.getByRole("button", { name: /Build your foundation/ }).click();
+  await page.getByRole("button", { name: "Create my plan" }).waitFor();
+  for (const title of ["Put your skills", "Practise under exam"]) {
+    await page.getByRole("button", { name: new RegExp(title) }).click();
+    assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
+  }
+  mode = "timed";
+  await home();
+  await page.getByRole("button", { name: "Resume in Exam Center" }).waitFor();
+  mode = "all-stages";
+  await home();
+  await page.getByText(/All four milestones reached/).waitFor();
+  assert.equal(await page.locator(".stage-marker.done").count(), 4);
+  mode = "missing-history";
+  await home();
+  await loaded();
+  await page.getByRole("button", { name: /Stage 4 · Status unknown/ }).waitFor();
+  assert.equal(await page.getByText(/All four milestones reached/).count(), 0);
   mode = "empty";
   await home();
-  await page.getByText("No reviewed task fits this plan yet.", { exact: false }).waitFor();
+  await page.getByText("No lessons fit this session yet.", { exact: false }).waitFor();
   assert.equal(await page.locator(".journey-step").count(), 0);
-  await page.getByRole("heading", { name: "No milestones yet" }).waitFor();
   assert.equal(await page.locator(".journey-milestones li").count(), 0);
-  assert.equal(await page.locator(".journey-orbit").count(), 0);
-  await page.locator(".journey-hero").screenshot({ path: resolve(artifacts, "empty.png") });
   mode = "loading";
   await home();
-  await page.getByText("Finding your saved plan…").waitFor();
-  assert.equal(await page.locator(".journey-orbit").count(), 0);
-  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-    "7.0",
-    "—",
-    "—",
-  ]);
-  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isDisabled());
+  await loaded();
+  assert.ok(await page.getByRole("button", { name: "Refresh plan" }).isEnabled());
   mode = "error";
   release();
   await page
     .getByRole("alert")
     .filter({ hasText: "Synthetic learning record unavailable" })
     .waitFor();
-  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-    "7.0",
-    "—",
-    "—",
-  ]);
+  assert.match(
+    await page.locator(".journey-overview").textContent(),
+    /Learning record unavailable/,
+  );
+  await loaded();
+  mode = "plan-loading";
+  const pending = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/plans/today"));
+  await page.getByRole("button", { name: "Refresh saved data" }).click();
+  await pending;
+  await page.locator(".journey-stage").nth(1).click();
+  await page.getByText("Finding your saved plan…").waitFor();
+  await page.locator(".journey-milestones li").waitFor({ state: "attached" });
+
+  assert.ok(await page.getByRole("button", { name: "Create my plan" }).isDisabled());
+  mode = "plan-error";
+  release();
+  await page.getByText("Synthetic plan unavailable").waitFor();
+  await page.locator(".journey-milestones li").waitFor({ state: "attached" });
+  assert.equal(await page.locator(".journey-step").count(), 0);
+  assert.ok(await page.getByRole("button", { name: "Create my plan" }).isDisabled());
   mode = "active";
   await page.getByRole("button", { name: "Refresh saved data" }).click();
   await loaded();
+  await page.getByRole("button", { name: "Review recorded mistakes" }).click();
+  await page.locator("#mistake-evidence mark").waitFor();
+  await home();
+  await loaded();
   await page.getByRole("button", { name: "Explore your progress" }).click();
   await page.waitForURL("**/#my-progress");
+  await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
   console.log(

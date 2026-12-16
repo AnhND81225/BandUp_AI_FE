@@ -1,7 +1,9 @@
+import { Check, ChevronDown, RefreshCw } from "lucide-react";
+import { api } from "../../services/api";
 import { GrammarLink } from "../knowledge/Grammar";
-import { attempts, patternLabel } from "../mistakes/labels";
+import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { StatusBadge } from "../../components/common/StatusBadge";
+import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
@@ -19,43 +21,62 @@ import {
 import "./journey.css";
 import type { StudyDuration } from "../../types/bandup";
 export function TodayDashboard() {
-  const { profile, navigate, selectedDuration, setSelectedDuration } = useAppStore();
   const subject = useSessionSubject();
+  return <Journey key={subject} subject={subject} />;
+}
+
+function Journey({ subject }: { subject: string }) {
+  const { profile, navigate, selectedDuration, setSelectedDuration } = useAppStore();
   const [data, setData] = useState<Dashboard | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [error, setError] = useState("");
+  const [recordError, setRecordError] = useState("");
+  const [planError, setPlanError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [recordRefresh, setRecordRefresh] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    setRecordError("");
+    setData(null);
+    dashboard(c.signal)
+      .then((d) => {
+        if (!c.signal.aborted) setData(d);
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) setRecordError(e.message);
+      });
+    return () => c.abort();
+  }, [refresh, recordRefresh]);
+
   useEffect(() => {
     const c = new AbortController();
     setPlan(null);
-    setData(null);
-    setError("");
-    Promise.all([dashboard(c.signal), todayPlan(Number(selectedDuration), c.signal)])
-      .then(([d, p]) => {
-        if (!c.signal.aborted) {
-          setData(d);
-          setPlan(p);
-        }
+    setPlanError("");
+    todayPlan(Number(selectedDuration), c.signal)
+      .then((p) => {
+        if (!c.signal.aborted) setPlan(p);
       })
       .catch((e) => {
-        if (!c.signal.aborted) setError(e.message);
+        if (!c.signal.aborted) setPlanError(e.message);
       });
     return () => c.abort();
-  }, [subject, selectedDuration, refresh]);
+  }, [selectedDuration, refresh]);
+
   async function generate() {
     setBusy(true);
-    setError("");
+    setPlanError("");
     try {
       const p = await makePlan(Number(selectedDuration), crypto.randomUUID());
       setPlan(p);
-      setData(await dashboard());
+      setRecordRefresh((n) => n + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Check saved plan before retrying.");
+      setPlanError(e instanceof Error ? e.message : "Check saved plan before retrying.");
     } finally {
       setBusy(false);
     }
   }
+  const measured = data?.skills.items.filter((s) => s.measurements.length);
+  const recordMessage = recordError ? "Learning record unavailable" : "Loading…";
   const nextTask =
     plan?.tasks.find((task) => task.state === "ACTIVE") ??
     plan?.tasks.find((task) => task.state === "READY");
@@ -77,320 +98,335 @@ export function TodayDashboard() {
     );
     navigate("learning-session");
   }
+  const diagnostic = useHistory("/practice/diagnostics", refresh);
+  const exams = useHistory("/practice/exams", refresh);
+  const skills = measured?.filter((s) => s.measurements.some((m) => m.evidenceCount > 0));
+  const stages = [
+    {
+      title: "Find your starting point",
+      goal: "Submit a diagnostic or a transfer check to see what to practise first.",
+      done: diagnostic?.some((t) => t.state === "SUBMITTED"),
+      action: diagnostic?.some((t) => t.state === "DRAFT") ? "Resume a check" : "Open diagnostic",
+      open: () => navigate("diagnostic"),
+    },
+    {
+      title: "Build your foundation",
+      goal: "Finish one lesson in your study plan.",
+      done: completed > 0 || (data ? data.completedTaskCount > 0 : undefined),
+    },
+    {
+      title: "Put your skills to the test",
+      goal: "Complete an independent check to record your first skill result.",
+      done: skills && skills.length > 0,
+      action: "Open Skill Tree",
+      open: () => navigate("my-progress"),
+    },
+    {
+      title: "Practise under exam conditions",
+      goal: "Submit a timed practice exam. You can review your results in Exam Center.",
+      done: exams?.some((t) => t.state === "SUBMITTED"),
+      action: exams?.some((t) => t.state === "ACTIVE")
+        ? "Resume in Exam Center"
+        : "Open Exam Center",
+      open: () => navigate("exam-center"),
+    },
+  ];
+  const first = stages.findIndex((s) => s.done === false);
+  const current = exams?.some((t) => t.state === "ACTIVE")
+    ? 3
+    : nextTask || finished || first < 0
+      ? 1
+      : first;
+  const [selected, setSelected] = useState<number | null>(null);
+  const expanded = selected ?? current;
+  const blocked = plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT";
   return (
-    <AppShell coachContext="Learning Journey">
-      <div className="today-dashboard learning-journey">
+    <AppShell
+      coachContext="Learning Journey"
+      coachInsightTitle="Choose a stage"
+      coachInsightBody="You can revisit any stage. Open your study plan to choose a lesson that fits your time."
+    >
+      <div className="learning-journey">
         <header className="journey-heading">
           <h1>Learning Journey</h1>
-          <button className="ui-button journey-refresh" onClick={() => setRefresh((n) => n + 1)}>
-            Refresh saved data
+          <button
+            className="ui-button"
+            disabled={busy}
+            aria-label="Refresh saved data"
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            <RefreshCw size={15} />
+            Refresh
           </button>
         </header>
-        {error ? (
-          <p className="journey-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="journey-overview grid grid-cols-1 xl:grid-cols-12 gap-xl">
-          <section className="today-summary xl:col-span-12" aria-label="Study overview">
-            <article className="today-stat today-stat-cream">
-              <span className="today-stat-label">Your target</span>
-              <p>Your destination</p>
-              <strong>{profile.targetBand.replace("Band ", "")}</strong>
-              <span className="today-stat-footnote">IELTS target · not an assessed score</span>
-            </article>
-            <article className="today-stat today-stat-blue">
-              <span className="today-stat-label">Completed tasks</span>
-              <p>Steps you’ve taken</p>
-              <strong>{data ? data.completedTaskCount : "—"}</strong>
-              <span className="today-stat-footnote">From your learning record</span>
-            </article>
-            <article className="today-stat today-stat-lilac">
-              <span className="today-stat-label">Skills with records</span>
-              <p>Practice taking shape</p>
-              <strong>
-                {data ? data.skills.items.filter((s) => s.measurements.length).length : "—"}
-              </strong>
-              <span className="today-stat-footnote">With recorded measurements</span>
-            </article>
-          </section>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Skills you’re building</h2>
-            {data?.skills.items
-              .filter((s) => s.measurements.length)
-              .map((s) => (
-                <div
-                  key={s.id}
-                  className="ui-panel bg-background border border-border rounded-md p-md"
-                >
-                  <h3>{s.label}</h3>
-                  <p>
-                    <StatusBadge state={s.state} />
-                  </p>
-                  <details>
-                    <summary>Practice evidence</summary>
-                    {s.measurements.map((m) => (
-                      <p key={m.comparisonKey}>
-                        {m.evidenceCount} independent task(s) ·{" "}
-                        {m.accuracy === null
-                          ? "Unassessed"
-                          : `${Math.round(m.accuracy * 100)}% objective accuracy`}{" "}
-                        · {m.comparisonKey}
-                      </p>
-                    ))}
-                  </details>
-                </div>
-              ))}
-            {!data?.skills.items.some((s) => s.measurements.length) ? (
-              <p>
-                No verified baseline yet. Your target band is a goal; it is not an assessed score.
-              </p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("my-progress")}
-            >
-              Open Skill Tree
-            </button>
-          </article>
-          <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Mistake DNA</h2>
-            {data?.mistakes.slice(0, 5).map((m) => (
-              <div
-                key={m.id}
-                className="ui-panel bg-background border border-border rounded-md p-md"
+        <section className="journey-hero" aria-label="Study goal">
+          <div>
+            <span>{profile.examTrack} IELTS · Your goal</span>
+            <h2>Road to Band {profile.targetBand.replace("Band ", "")}</h2>
+            <p>
+              {stages.every((s) => s.done)
+                ? "All four milestones reached. Keep practising and review your results."
+                : "Choose any of the four stages to begin."}
+            </p>
+          </div>
+          <svg aria-hidden="true" viewBox="0 0 360 170" className="journey-landscape">
+            <circle cx="240" cy="63" r="38" fill="#ffce78" />
+            <path fill="#cbc5f7" d="M0 170 100 71 142 108 190 58 241 102 317 42 390 102V170Z" />
+            <path fill="#998ce7" d="M50 170 167 77 198 95 262 47 415 159V170Z" />
+            <path fill="#6a58c4" d="M58 170Q130 117 200 111T360 79V170Z" />
+            <path fill="#433685" d="M100 170Q213 118 360 129V170Z" />
+            <path
+              fill="#fff5d8"
+              d="M145 170C290 130 130 126 218 101Q289 81 262 47Q305 82 226 105C147 129 322 125 203 170Z"
+            />
+            <path stroke="#352a6b" strokeWidth="3" d="M262 48V9" />
+            <path fill="#e55752" d="M263 8q16 -7 33 2l-6 7 6 9q-15 -9 -33 -1Z" />
+          </svg>
+        </section>
+        {recordError && <p role="alert">{recordError}</p>}
+        {planError && <p role="alert">{planError}</p>}
+        <ol className="journey-road">
+          {stages.map((stage, i) => (
+            <li key={stage.title} className={expanded === i ? "is-open" : ""}>
+              <button
+                className="journey-stage"
+                aria-expanded={expanded === i}
+                onClick={() => setSelected(expanded === i ? -1 : i)}
               >
-                <h3>{patternLabel(m.patternKey)}</h3>
-                <p>
-                  <StatusBadge state={m.state} /> · {attempts(m.attemptCount)}
-                  {m.provisionalOccurrences ? " · classification needs review" : ""}
-                </p>
+                <span className={stage.done ? "stage-marker done" : "stage-marker"}>
+                  {stage.done ? <Check size={20} /> : i + 1}
+                </span>
+                <span>
+                  <small>
+                    Stage {i + 1}
+                    {stage.done
+                      ? " · Milestone reached"
+                      : stage.done === undefined
+                        ? " · Status unknown"
+                        : ""}
+                    {i === current && stage.done === false && !finished ? " · Suggested next" : ""}
+                  </small>
+                  <strong>{stage.title}</strong>
+                </span>
+                <ChevronDown aria-hidden size={19} />
+              </button>
+              {expanded === i && (
+                <div className="stage-body">
+                  <p>
+                    {stage.done
+                      ? [
+                          "You submitted a check. Revisit the results or try a new one.",
+                          "You finished your first lesson. Keep practising with today’s plan.",
+                          "You have a recorded skill result. Review it to choose what to practise.",
+                          "You submitted a timed exam. Review your results in Exam Center.",
+                        ][i]
+                      : stage.goal}
+                  </p>
+                  {i !== 1 ? (
+                    <ActionPillButton onClick={stage.open}>{stage.action}</ActionPillButton>
+                  ) : (
+                    <>
+                      {nextTask && (
+                        <div className="journey-next">
+                          <h3>{nextTask.content.title}</h3>
+                          <p>
+                            {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min
+                          </p>
+                          <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
+                            {nextTask.state === "ACTIVE"
+                              ? "Continue learning"
+                              : "Start next lesson"}
+                          </ActionPillButton>
+                        </div>
+                      )}
+                      {finished && <h3>Today’s plan is complete</h3>}
+                      {total > 0 && (
+                        <details className="journey-lessons">
+                          <summary>
+                            {completed} of {total} lessons complete · {plan?.duration} minutes
+                          </summary>
+                          <ol>
+                            {plan?.tasks.map((task) => (
+                              <li
+                                key={task.id}
+                                className={
+                                  "journey-step " + (task.id === nextTask?.id ? "is-next" : "")
+                                }
+                              >
+                                <div>
+                                  <strong>{task.content.title}</strong>
+                                  <p>
+                                    {displayLabel(task.state)} · {task.minutes} min
+                                  </p>
+                                  {task.content.evidenceIds.length > 0 && (
+                                    <small>Based on your previous feedback</small>
+                                  )}
+                                </div>
+                                {task.state !== "SKIPPED" && (
+                                  <button
+                                    disabled={busy}
+                                    className="ui-button"
+                                    onClick={() => openTask(task)}
+                                  >
+                                    {task.state === "COMPLETED"
+                                      ? "View saved lesson"
+                                      : "Open lesson"}
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        </details>
+                      )}
+                      {plan?.refreshPending && (
+                        <p role="status">Your plan is updating. Your work is saved.</p>
+                      )}
+                      <div
+                        className="journey-duration"
+                        role="group"
+                        aria-label="Time for your next session"
+                      >
+                        <strong>{total ? "Session length" : "How much time do you have?"}</strong>
+                        {(["5", "15", "30", "60"] as StudyDuration[]).map((d) => (
+                          <button
+                            key={d}
+                            disabled={busy}
+                            aria-pressed={selectedDuration === d}
+                            onClick={() => {
+                              setSelected(1);
+                              setSelectedDuration(d);
+                            }}
+                          >
+                            {d} min
+                          </button>
+                        ))}
+                      </div>
+                      {!plan && (
+                        <p role="status">
+                          {planError
+                            ? "Refresh to check your saved plan."
+                            : "Finding your saved plan…"}
+                        </p>
+                      )}
+                      {blocked && (
+                        <p>
+                          No lessons fit this session yet. Try another duration or choose your own
+                          exercise.
+                        </p>
+                      )}
+                      <div className="journey-actions">
+                        {blocked && (
+                          <ActionPillButton onClick={() => navigate("learning-hub")}>
+                            Choose an exercise
+                          </ActionPillButton>
+                        )}
+                        <ActionPillButton
+                          disabled={busy || !plan}
+                          onClick={() => {
+                            setSelected(1);
+                            generate();
+                          }}
+                          tone={blocked || nextTask ? "secondary" : "dark"}
+                        >
+                          {busy
+                            ? "Planning…"
+                            : blocked
+                              ? "Check again"
+                              : total
+                                ? "Refresh plan"
+                                : "Create my plan"}
+                        </ActionPillButton>
+                        {!blocked && (
+                          <button className="ui-button" onClick={() => navigate("learning-hub")}>
+                            Browse practice
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        <section className="journey-overview" aria-label="Study overview">
+          <div className="journey-actions">
+            <button className="ui-button" onClick={() => navigate("my-progress")}>
+              Explore your progress
+            </button>
+            <button className="ui-button" onClick={() => navigate("mistake-dna")}>
+              Review recorded mistakes
+            </button>
+          </div>
+          <details>
+            <summary>Learning record</summary>
+            <p>
+              {data
+                ? `${data.completedTaskCount} tasks completed · ${measured?.length} skills tracked`
+                : recordMessage}
+            </p>
+            {measured?.map((s) => (
+              <details key={s.id}>
+                <summary>
+                  {s.label} <StatusBadge state={s.state} />
+                </summary>
+                {s.measurements.map((m) => (
+                  <p key={m.comparisonKey}>
+                    {m.evidenceCount} independent tasks ·{" "}
+                    {m.accuracy === null
+                      ? "Unassessed"
+                      : Math.round(m.accuracy * 100) + "% accuracy"}
+                  </p>
+                ))}
+              </details>
+            ))}
+            {data?.mistakes.slice(0, 5).map((m) => (
+              <div key={m.id}>
+                <strong>{patternLabel(m.patternKey)}</strong> <StatusBadge state={m.state} /> ·{" "}
+                {attempts(m.attemptCount)}
+                {m.provisionalOccurrences ? " · Needs review" : ""}
                 {m.independentAttemptCount >= 2 && m.state !== "RESOLVED" && (
                   <GrammarLink skill={m.skillId} />
                 )}
               </div>
             ))}
-            {!data?.mistakes.length ? (
-              <p>No recorded patterns yet. This does not establish mastery.</p>
-            ) : null}
-            <button
-              className="ui-button text-primary text-left"
-              onClick={() => navigate("mistake-dna")}
-            >
-              Review recorded mistakes
-            </button>
-          </article>
-        </div>
-        <section className="journey-hero" aria-labelledby="journey-next">
-          <div className="journey-hero-copy">
-            <h2 id="journey-next">
-              {finished ? "Today’s plan is complete" : nextTask ? "Next lesson" : "Study plan"}
-            </h2>
-            <p>
-              {finished
-                ? "Choose a duration to start a new plan."
-                : nextTask
-                  ? nextTask.content.title
-                  : plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT"
-                    ? "No reviewed task fits this plan yet. Try the Learning Hub."
-                    : error
-                      ? "Your learning record couldn’t be loaded. Refresh saved data before continuing."
-                      : !plan
-                        ? "Finding your saved plan…"
-                        : "Choose a session length."}
-            </p>
-            <div className="journey-duration" role="group" aria-label="Time for your next session">
-              {(["5", "15", "30", "60"] as StudyDuration[]).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={selectedDuration === d}
-                  onClick={() => setSelectedDuration(d)}
-                >
-                  {d} min
-                </button>
+            <ul className="journey-milestones">
+              {milestones.map((m) => (
+                <li key={m.skillId + m.comparisonKey + m.achievedAt}>
+                  Skill milestone · {m.label} · {new Date(m.achievedAt).toLocaleDateString()}
+                </li>
               ))}
-            </div>
-            <div className="journey-hero-actions">
-              {nextTask ? (
-                <ActionPillButton onClick={() => openTask(nextTask)}>
-                  {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
-                </ActionPillButton>
-              ) : null}
-              <ActionPillButton
-                disabled={busy || (!plan && !error)}
-                onClick={generate}
-                tone={nextTask ? "secondary" : "dark"}
-              >
-                {busy ? "Planning…" : "Generate / refresh plan"}
-              </ActionPillButton>
-            </div>
-          </div>
-          {total > 0 && (
-            <div
-              className="journey-orbit"
-              role="img"
-              aria-label={`${completed} of ${total} tasks completed in this plan`}
-            >
-              <svg viewBox="0 0 200 200" aria-hidden="true">
-                <circle cx="100" cy="100" r="82" className="journey-ring-track" />
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="82"
-                  className="journey-ring-fill"
-                  pathLength="100"
-                  strokeDasharray={`${Math.min(100, (completed / total) * 100)} 100`}
-                />
-              </svg>
-              <strong>
-                {completed} / {total}
-              </strong>
-              <span>plan tasks complete</span>
-            </div>
-          )}
+            </ul>
+            {data && (
+              <p>
+                <StatusBadge state={data.projection.status} />{" "}
+                {data.projection.asOf && new Date(data.projection.asOf).toLocaleString()}
+              </p>
+            )}
+            <p>
+              The starting check and exam stages use recent history. These milestones track
+              practice. Only an IELTS test can confirm your official band.
+            </p>
+            {plan?.updatedAt && <p>Plan updated {new Date(plan.updatedAt).toLocaleString()}</p>}
+          </details>
         </section>
-        <div className="today-grid grid grid-cols-1 xl:grid-cols-12 gap-xl">
-          <section className="journey-path xl:col-span-8" aria-labelledby="journey-path-title">
-            <header className="journey-section-heading">
-              <h2 id="journey-path-title">Your next steps</h2>
-              {plan?.studyDate && (
-                <p>
-                  {plan.studyDate} · {plan.duration} minutes · {plan.timezone}
-                </p>
-              )}
-            </header>
-            {plan?.refreshPending ? (
-              <p role="status">Plan refresh pending. Your active and completed work stays saved.</p>
-            ) : null}
-            {plan?.tasks.length ? (
-              <ol className="journey-steps">
-                {plan.tasks.map((task, index) => (
-                  <li
-                    key={task.id}
-                    className={`journey-step is-${task.state.toLowerCase()} ${task.id === nextTask?.id ? "is-next" : ""}`}
-                  >
-                    <span className="journey-step-marker" aria-hidden="true">
-                      {task.state === "COMPLETED" ? "✓" : String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className="journey-step-content">
-                      <span className="journey-task-state">
-                        {task.state === "COMPLETED"
-                          ? "Completed"
-                          : task.state === "ACTIVE"
-                            ? "In progress"
-                            : task.state === "SKIPPED"
-                              ? "Skipped"
-                              : task.id === nextTask?.id
-                                ? "Up next"
-                                : "Ready when you are"}{" "}
-                        · {task.minutes} min
-                      </span>
-                      <h3>{task.content.title}</h3>
-                      <p>{task.content.reasonCode.replaceAll("_", " ").toLowerCase()}</p>
-                      {task.content.evidenceIds.length ? (
-                        <p className="journey-evidence">
-                          Based on {task.content.evidenceIds.length} recorded mistake pattern(s).
-                        </p>
-                      ) : null}
-                      {task.state !== "SKIPPED" ? (
-                        <button className="ui-button" onClick={() => openTask(task)}>
-                          {task.state === "COMPLETED"
-                            ? "View saved lesson"
-                            : "Open assigned lesson"}
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="journey-empty">
-                <span aria-hidden="true">↗</span>
-                <h3>
-                  {error
-                    ? "Your path is still here."
-                    : !plan
-                      ? "Finding your next steps…"
-                      : "Every journey has a first step."}
-                </h3>
-                <p>
-                  {error
-                    ? "Refresh your saved data to see it again."
-                    : plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT"
-                      ? "No eligible reviewed tasks are available for this plan. Browse practice or revisit your diagnostic."
-                      : "Generate a plan to explore available reviewed tasks. Start with a diagnostic if you’re new."}
-                </p>
-                <button className="ui-button" onClick={() => navigate("diagnostic")}>
-                  Diagnostic history / retake
-                </button>
-              </div>
-            )}
-            <div className="ui-actions">
-              <button className="ui-button journey-browse" onClick={() => navigate("learning-hub")}>
-                Browse reviewed practice <span aria-hidden="true">↗</span>
-              </button>
-              {total ? (
-                <button className="ui-button journey-browse" onClick={() => navigate("diagnostic")}>
-                  Diagnostic history / retake
-                </button>
-              ) : null}
-            </div>
-          </section>
-          <aside
-            className="journey-milestones xl:col-span-4"
-            aria-labelledby="journey-milestone-title"
-          >
-            <h2 id="journey-milestone-title">Your milestones</h2>
-            {milestones.length ? (
-              <ul>
-                {milestones.map((milestone) => (
-                  <li
-                    key={`${milestone.skillId}:${milestone.comparisonKey}:${milestone.achievedAt}`}
-                  >
-                    <span aria-hidden="true">✧</span>
-                    <div>
-                      <strong>{milestone.label}</strong>
-                      <p>
-                        Recorded milestone · {new Date(milestone.achievedAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="journey-milestone-empty">
-                <span aria-hidden="true">✧</span>
-                <h3>
-                  {data
-                    ? "No milestones yet"
-                    : error
-                      ? "Learning record unavailable"
-                      : "Loading milestones…"}
-                </h3>
-                {data && <p>Milestones reflect independent practice.</p>}
-              </div>
-            )}
-            <button className="ui-button" onClick={() => navigate("my-progress")}>
-              Explore your progress
-            </button>
-          </aside>
-        </div>
-        <details className="journey-record">
-          <summary>About your learning record</summary>
-          <p>
-            {data?.projection.asOf
-              ? `Evidence as of ${new Date(data.projection.asOf).toLocaleString()}`
-              : "No assessed learning evidence yet."}{" "}
-            <StatusBadge state={data?.projection.status} />
-          </p>
-          <p>
-            Completed tasks track activity. Assisted correction and independently assessed mastery
-            are tracked separately.
-          </p>
-          {plan?.updatedAt ? <p>Plan updated {new Date(plan.updatedAt).toLocaleString()}</p> : null}
-        </details>
       </div>
     </AppShell>
   );
+}
+function useHistory(path: string, refresh: number) {
+  const [rows, setRows] = useState<{ state: string }[]>();
+  useEffect(() => {
+    const c = new AbortController();
+    setRows(undefined);
+    api<{ state: string }[]>(path, { signal: c.signal })
+      .then((result) => {
+        if (!c.signal.aborted) setRows(result);
+      })
+      .catch(() => {
+        if (!c.signal.aborted) setRows(undefined);
+      });
+    return () => c.abort();
+  }, [path, refresh]);
+  return rows;
 }

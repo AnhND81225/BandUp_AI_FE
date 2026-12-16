@@ -1,5 +1,10 @@
 import { Brand } from "../common/Brand";
 import {
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  X,
+  Send,
   Route,
   BookOpen,
   Sparkles,
@@ -68,8 +73,7 @@ interface AppShellProps {
   coachContext: string;
   coachInsightTitle?: string;
   coachInsightBody?: string;
-  coachPlaceholder?: string;
-  coachInputLabel?: string;
+
   coachQuickActions?: CoachQuickAction[];
   coachQuickActionsLabel?: string;
   coachRecentItems?: CoachRecentItem[];
@@ -80,8 +84,7 @@ export function AppShell({
   coachContext,
   coachInsightTitle = "Evidence before progress",
   coachInsightBody = "Open a saved writing attempt for grounded coaching. Independent checks determine assessed progress.",
-  coachPlaceholder = "Ask about your saved writing",
-  coachInputLabel = "Ask AI Coach",
+
   coachQuickActions,
   coachQuickActionsLabel = "Quick adjustments",
   coachRecentItems,
@@ -98,20 +101,33 @@ export function AppShell({
     coachMessages,
     sendCoachQuestion,
     coachLoading,
+    coachAttemptId,
+    refreshCoach,
   } = useAppStore();
 
   const adminAccess = useAdminAccess();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [mobileCoachOpen, setMobileCoachOpen] = useState(false);
+  const [coachExpanded, setCoachExpanded] = useState(false);
   const [coachInput, setCoachInput] = useState("");
 
-  const messages = coachMessages["saved"] ?? [];
+  const messages = coachMessages.saved ?? [];
+  const stream = React.useRef<HTMLDivElement>(null);
+  const expandButton = React.useRef<HTMLButtonElement>(null);
+  const restoreFocus = React.useRef(false);
+  React.useEffect(() => setCoachInput(""), [coachAttemptId]);
+  React.useEffect(() => {
+    if (stream.current && coachMessages.saved?.length)
+      stream.current.scrollTop = stream.current.scrollHeight;
+    if (!coachExpanded && restoreFocus.current) {
+      expandButton.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [coachMessages, coachExpanded, coachOpen, coachLoading]);
 
   const handleCoachSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (route === "diagnostic" || !coachInput.trim() || coachLoading) return;
-    const q = coachInput;
-    if (await sendCoachQuestion(coachContext, q)) setCoachInput("");
+    if (route === "diagnostic" || coachInput.trim().length < 2 || coachLoading) return;
+    await sendCoachQuestion(coachContext, coachInput, () => setCoachInput(""));
   };
 
   const renderNavLinks = (onAfterSelect?: () => void) => (
@@ -153,40 +169,53 @@ export function AppShell({
       </p>
     ) : (
       <>
-        <div className="flex flex-col gap-lg overflow-y-auto">
-          <div className="flex items-center justify-between gap-sm pb-md border-b border-border">
-            <div className="flex items-center gap-sm">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container shrink-0">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  auto_awesome
-                </span>
-              </span>
-              <div className="flex flex-col min-w-0">
-                <span className="font-title text-title-md text-on-surface">AI Coach</span>
-                <span className="font-label text-label-sm text-on-surface-secondary truncate">
-                  Context: {coachContext}
-                </span>
-              </div>
-            </div>
+        <header className="flex items-center gap-xs pb-md border-b border-border shrink-0">
+          <Sparkles size={20} aria-hidden className="text-primary shrink-0" />
+          <h2 className="font-title text-title-md flex-1">AI Coach</h2>
+          {coachAttemptId && (
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Collapse AI Coach panel"
-              className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
+              className="ui-icon-button coach-tool"
+              aria-label="Refresh saved conversation"
+              title="Refresh saved conversation"
+              disabled={coachLoading}
+              onClick={refreshCoach}
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                close
-              </span>
+              <RefreshCw size={16} aria-hidden />
             </button>
-          </div>
-
-          <div className="ui-panel p-md rounded-md bg-ai-container border border-border flex flex-col gap-sm">
-            <span className="font-label text-label-md text-on-ai-container">
-              {coachInsightTitle}
+          )}
+          {!coachExpanded && (
+            <button
+              type="button"
+              ref={expandButton}
+              className="ui-icon-button coach-tool"
+              aria-label="Expand AI Coach"
+              title="Full screen"
+              onClick={() => {
+                restoreFocus.current = true;
+                setCoachExpanded(true);
+              }}
+            >
+              <Maximize2 size={16} aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            className="ui-icon-button coach-tool"
+            aria-label={coachExpanded ? "Close full screen" : "Collapse AI Coach panel"}
+            onClick={onClose}
+          >
+            {coachExpanded ? <Minimize2 size={17} aria-hidden /> : <X size={18} aria-hidden />}
+          </button>
+        </header>
+        <div ref={stream} className="flex flex-col gap-lg overflow-y-auto flex-1 min-h-0">
+          <div className="coach-tip p-md rounded-md bg-ai-container flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-on-ai-container">
+              {coachContext} tip
             </span>
-            <p className="font-body text-body-sm text-on-surface text-pretty">{coachInsightBody}</p>
+            <strong className="text-body-sm">{coachInsightTitle}</strong>
+            <p className="text-body-sm text-on-surface-secondary">{coachInsightBody}</p>
           </div>
-
           {coachQuickActions && coachQuickActions.length > 0 ? (
             <div className="flex flex-col gap-sm">
               <span className="font-label text-label-md text-on-surface-secondary">
@@ -230,63 +259,82 @@ export function AppShell({
             </div>
           ) : null}
 
-          {messages.length > 0 ? (
-            <div className="flex flex-col gap-sm pt-sm border-t border-border">
+          {!coachAttemptId ? (
+            <div className="flex flex-col gap-sm text-body-sm">
+              <strong>Start a conversation</strong>
+              <p className="text-on-surface-secondary">
+                Open a guided Writing task to ask for hints and save your replies with the task.
+              </p>
+              <a
+                className="ui-button self-start"
+                href="#learning-hub"
+                onClick={() => setCoachExpanded(false)}
+              >
+                Choose a writing task
+              </a>
+            </div>
+          ) : (
+            <div
+              role="log"
+              aria-label="Saved conversation"
+              className="flex flex-col gap-md text-body-sm"
+            >
+              {!messages.length && !coachLoading && (
+                <p>Ask for a hint or an explanation about your saved task.</p>
+              )}
               {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`ui-panel p-md rounded-md text-body-sm ${
-                    m.role === "user"
-                      ? "bg-primary-container text-on-primary-container ml-md"
+                <div key={m.id} className={"coach-message coach-" + m.role}>
+                  <strong className="font-label text-label-sm">
+                    {m.role === "user"
+                      ? "You"
                       : m.role === "error"
-                        ? "bg-error-container text-on-error-container border border-border"
-                        : "bg-background border border-border text-on-surface"
-                  }`}
-                >
-                  {m.text}
+                        ? "Conversation update"
+                        : "AI Coach"}
+                  </strong>
+                  <p className="whitespace-pre-wrap">{m.text}</p>
                 </div>
               ))}
+              {coachLoading && (
+                <p role="status" className="text-on-surface-secondary">
+                  Checking for a reply…
+                </p>
+              )}
             </div>
-          ) : null}
-
-          {coachLoading ? (
-            <div className="ui-panel p-md rounded-md bg-ai-container border border-border text-body-sm text-on-ai-container">
-              Thinking...
-            </div>
-          ) : null}
+          )}
         </div>
-
-        <form
-          onSubmit={handleCoachSubmit}
-          className="flex flex-col gap-sm pt-md border-t border-border shrink-0"
-        >
-          <label
-            htmlFor={`coach-input-${coachContext}`}
-            className="font-label text-label-sm text-on-surface-secondary"
+        {coachAttemptId && (
+          <form
+            onSubmit={handleCoachSubmit}
+            className="flex flex-col gap-sm pt-md border-t border-border shrink-0"
           >
-            {coachInputLabel}
-          </label>
-          <div className="flex items-center gap-xs">
-            <input
-              id={`coach-input-${coachContext}`}
-              type="text"
-              value={coachInput}
-              onChange={(e) => setCoachInput(e.target.value)}
-              placeholder={coachPlaceholder}
-              className="ui-control flex-1 min-w-0 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-            <button
-              type="submit"
-              disabled={coachLoading}
-              aria-label="Send question to AI Coach"
-              className="ui-icon-button inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary hover:opacity-95 disabled:opacity-60 transition-opacity duration-150 shrink-0"
+            <label
+              htmlFor="coach-question"
+              className="font-label text-label-sm text-on-surface-secondary"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                send
-              </span>
-            </button>
-          </div>
-        </form>
+              Guided practice · Saved task
+            </label>
+            <div className="flex items-center gap-sm">
+              <textarea
+                id="coach-question"
+                rows={2}
+                maxLength={2500}
+                disabled={coachLoading}
+                value={coachInput}
+                onChange={(e) => setCoachInput(e.target.value)}
+                placeholder="Ask for a hint…"
+                className="ui-control flex-1 min-w-0 rounded border border-border bg-background p-sm text-body-sm resize-none"
+              />
+              <button
+                type="submit"
+                disabled={coachLoading || coachInput.trim().length < 2}
+                aria-label="Send question to AI Coach"
+                className="ui-icon-button inline-flex items-center justify-center w-10 h-10 rounded bg-primary text-on-primary disabled:opacity-50 shrink-0"
+              >
+                <Send size={18} aria-hidden />
+              </button>
+            </div>
+          </form>
+        )}
       </>
     );
 
@@ -320,9 +368,9 @@ export function AppShell({
 
         <button
           type="button"
-          onClick={() => setMobileCoachOpen(true)}
+          onClick={() => setCoachExpanded(true)}
           aria-haspopup="dialog"
-          aria-expanded={mobileCoachOpen}
+          aria-expanded={coachExpanded}
           className="ui-button inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -371,12 +419,13 @@ export function AppShell({
         </MobileDrawer>
       ) : null}
 
-      {/* Mobile AI Coach Drawer */}
-      {mobileCoachOpen ? (
-        <MobileDrawer label="AI Coach" onClose={() => setMobileCoachOpen(false)} right>
-          <aside className="relative z-10 w-[320px] max-w-[90vw] bg-surface border-l border-border p-lg flex flex-col justify-between gap-lg h-full">
-            {renderCoachContent(() => setMobileCoachOpen(false))}
-          </aside>
+      {coachExpanded ? (
+        <MobileDrawer label="AI Coach" onClose={() => setCoachExpanded(false)}>
+          <div className="coach-fullscreen">
+            <div className="coach-workspace">
+              {renderCoachContent(() => setCoachExpanded(false))}
+            </div>
+          </div>
         </MobileDrawer>
       ) : null}
 
@@ -535,7 +584,7 @@ export function AppShell({
           aria-label="Contextual AI Coach"
           className="ui-coach-panel hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
         >
-          {renderCoachContent(() => setCoachOpen(false))}
+          {!coachExpanded && renderCoachContent(() => setCoachOpen(false))}
         </aside>
       ) : null}
     </div>

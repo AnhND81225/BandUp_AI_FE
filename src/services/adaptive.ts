@@ -78,10 +78,50 @@ export interface Plan {
   availability: string;
   updatedAt: string;
   refreshPending?: boolean;
+  mission?: {
+    nextTaskId: string | null;
+    plannedMinutes: number;
+    completedMinutes: number;
+    skippedTasks: number;
+  };
   tasks: Task[];
   completedTasks: number;
 }
+export interface StartingSkill {
+  kind: "DIAGNOSTIC" | "READING" | "LISTENING";
+  skillId: string;
+  difficulty: string | null;
+  submittedAt: string;
+  questions: number;
+  answered: number;
+  correct: number;
+}
+export interface Roadmap {
+  targetBand: number;
+  dailyMinutes: number;
+  examDate: string | null;
+  dateStatus: "SCHEDULED" | "TODAY" | "EXPIRED" | "NOT_BOOKED";
+  strategy: "MAINTAIN" | "BUILD";
+  focusSkill: string | null;
+  phases: {
+    stage: "DIAGNOSTIC" | "PRACTICE" | "CHECK" | "TIMED";
+    start: string;
+    end: string;
+    minutes: number;
+  }[];
+}
 export interface Dashboard {
+  activity?: {
+    today: string;
+    currentDays: number;
+    bestDays: number;
+    studyDays: number;
+    recentDates: string[];
+    previousStudyDays?: number;
+  };
+  roadmap?: Roadmap;
+  baseline?: StartingSkill[];
+  practiceSamples?: StartingSkill[];
   skills: { items: Skill[]; projection: Projection };
   mistakes: Mistake[];
   projection: Projection;

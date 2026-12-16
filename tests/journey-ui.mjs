@@ -65,7 +65,7 @@ const task = (state, n) => ({
     type: "TRANSFER",
     skillId: "grammar",
     contentHash: "fixture",
-    reasonCode: "REVIEW_DUE",
+    reasonCode: "INDEPENDENT_TRANSFER_DUE",
     evidenceIds: [],
     difficulty: "B1",
   },
@@ -84,6 +84,12 @@ const makePlan = (minutes) => ({
       : mode === "complete"
         ? [task("COMPLETED", 1), task("COMPLETED", 2)]
         : [task("COMPLETED", 1), task("READY", 2), task("ACTIVE", 3), task("SKIPPED", 4)],
+  mission:
+    mode === "empty"
+      ? undefined
+      : mode === "complete"
+        ? { nextTaskId: null, plannedMinutes: 10, completedMinutes: 10, skippedTasks: 0 }
+        : { nextTaskId: "task-3", plannedMinutes: 15, completedMinutes: 5, skippedTasks: 1 },
   completedTasks: mode === "complete" ? 2 : mode === "empty" ? 0 : 1,
 });
 await context.route("**/*", async (route) => {
@@ -104,10 +110,75 @@ await context.route("**/*", async (route) => {
   if (path === "/admin/me/permissions") return json({ detail: "Learner" }, 403);
   if (path === "/profile/me") return json(profile);
   if (path === "/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
+  if (path === "/practice/diagnostics") return json(mode === "new" ? [] : [{ state: "SUBMITTED" }]);
+  if (path === "/practice/exams") {
+    if (mode === "missing-history") return json({ detail: "History unavailable" }, 503);
+    if (mode === "all-stages") return json([{ state: "SUBMITTED" }]);
+    return json(mode === "timed" ? [{ state: "ACTIVE" }] : []);
+  }
+  if (mode === "new" && path.startsWith("/profile/plans/today"))
+    return json({ duration: 15, tasks: [], availability: "NOT_GENERATED" });
   if (path === "/profile/dashboard") {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      activity:
+        mode === "missing-history"
+          ? undefined
+          : ["new", "empty"].includes(mode)
+            ? { today: "2026-12-11", currentDays: 0, bestDays: 0, studyDays: 0, recentDates: [] }
+            : {
+                today: "2026-12-11",
+                currentDays: 3,
+                bestDays: 5,
+                studyDays: 12,
+                previousStudyDays: mode === "complete" ? undefined : 2,
+                recentDates: ["2026-12-05", "2026-12-08", "2026-12-09", "2026-12-10"],
+              },
+      roadmap: {
+        dailyMinutes: profile.dailyMinutes,
+        targetBand: profile.targetBand,
+        strategy: "BUILD",
+        examDate: "2027-01-01",
+        dateStatus: "SCHEDULED",
+        focusSkill: mode === "new" ? null : "grammar.agreement",
+        phases: [
+          ...(mode === "new"
+            ? [{ stage: "DIAGNOSTIC", start: "2026-12-16", end: "2026-12-16", minutes: 30 }]
+            : []),
+          { stage: "PRACTICE", start: "2026-12-17", end: "2026-12-24", minutes: 240 },
+          { stage: "CHECK", start: "2026-12-25", end: "2026-12-28", minutes: 120 },
+          { stage: "TIMED", start: "2026-12-29", end: "2026-12-31", minutes: 90 },
+        ],
+      },
+      practiceSamples:
+        mode === "all-stages"
+          ? [
+              {
+                kind: "READING",
+                skillId: "reading",
+                correct: 3,
+                answered: 4,
+                questions: 4,
+                submittedAt: "2026-12-11T00:00:00Z",
+                difficulty: "A2",
+              },
+            ]
+          : [],
+      baseline:
+        mode === "new" || mode === "assisted"
+          ? []
+          : [
+              {
+                kind: "DIAGNOSTIC",
+                skillId: "grammar.agreement",
+                difficulty: "A2",
+                questions: 6,
+                answered: 5,
+                correct: 4,
+                submittedAt: "2026-12-09T00:00:00Z",
+              },
+            ],
       skills: {
         items: [
           {
@@ -117,27 +188,55 @@ await context.route("**/*", async (route) => {
             objective: "Practice agreement",
             state: "UNASSESSED",
             accuracy: null,
-            measurements: [],
-            achievements:
-              mode === "empty"
-                ? []
-                : [
+            measurements:
+              mode === "all-stages"
+                ? [
                     {
-                      comparisonKey: "agreement-v1",
-                      achievedAt: "2026-12-10T03:00:00Z",
-                      policyVersion: "fixture",
+                      evidenceCount: 1,
+                      accuracy: 0.6,
+                      comparisonKey: "Academic|A2|exact-choice-v1",
                     },
-                  ],
+                  ]
+                : [],
+            achievements: ["new", "empty"].includes(mode)
+              ? []
+              : [
+                  {
+                    comparisonKey: "Academic|A2|exact-choice-v1",
+                    achievedAt: "2026-12-10T03:00:00Z",
+                    policyVersion: "fixture",
+                  },
+                ],
           },
         ],
         projection,
       },
       mistakes: [],
       projection,
-      completedTaskCount: 12,
+      completedTaskCount: ["new", "empty"].includes(mode) ? 0 : 12,
       trend: [],
     });
   }
+  if (path.startsWith("/profile/plans/today") && ["pending", "replanned"].includes(mode)) {
+    const pending = mode === "pending";
+    return json({
+      ...makePlan(Number(url.searchParams.get("minutes"))),
+      version: pending ? 2 : 3,
+      refreshPending: pending,
+      completedTasks: 0,
+      tasks: [task("SKIPPED", 1), task("READY", pending ? 2 : 5)],
+      mission: {
+        nextTaskId: pending ? "task-2" : "task-5",
+        plannedMinutes: 5,
+        completedMinutes: 0,
+        skippedTasks: 1,
+      },
+    });
+  }
+  if (path.startsWith("/profile/plans/today") && mode === "plan-loading")
+    await new Promise((resolve) => (release = resolve));
+  if (path.startsWith("/profile/plans/today") && mode === "plan-error")
+    return json({ detail: "Synthetic plan unavailable" }, 503);
   if (path.startsWith("/profile/plans/today"))
     return json(makePlan(Number(url.searchParams.get("minutes"))));
   if (path === "/profile/plans" && request.method() === "POST") {
@@ -170,52 +269,34 @@ try {
     await page.setViewportSize({ width, height: 1000 });
     await home();
     await loaded();
+    await page.getByText(/30 min a day/).waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "30 min", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.getByRole("heading", { name: "3-day streak" }).waitFor();
+    await page.getByText("4 of 7 days studied").waitFor();
+    await page.getByText(/2 in the previous 7 days/).waitFor();
+    assert.equal(await page.locator(".study-week li").count(), 7);
+    assert.equal(await page.locator(".study-week .practiced").count(), 4);
+    await page.getByText(/Submit a task today/).waitFor();
+    await page.getByText(/Practice focus/).waitFor();
+    await page.getByText(/240 min total/).waitFor();
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       `Overflow ${width}`,
     );
-    assert.ok(
-      await page.evaluate(() => {
-        const overview = document.querySelector(".journey-overview").getBoundingClientRect();
-        const hero = document.querySelector(".journey-hero").getBoundingClientRect();
-        return overview.bottom <= hero.top;
-      }),
-      `Overview must precede the hero and learning path at ${width}px`,
-    );
-    const browse = page.getByRole("button", { name: "Browse reviewed practice" });
-    assert.ok(
-      await browse.evaluate((button) => {
-        const bounds = button.getBoundingClientRect();
-        const arrow = button.querySelector("span").getBoundingClientRect();
-        return (
-          parseFloat(getComputedStyle(button).paddingLeft) >= 12 &&
-          bounds.right - arrow.right >= 12 &&
-          button.scrollWidth <= button.clientWidth
-        );
-      }),
-      `Browse label and arrow need room at ${width}px`,
-    );
-    const progress = page.locator(".journey-orbit");
-    await progress.waitFor();
-    assert.ok(
-      await progress.evaluate((el) => {
-        const ring = el.querySelector("circle").getBoundingClientRect();
-        if (!ring.width) return getComputedStyle(el).display === "flex";
-        const count = el.querySelector("strong").getBoundingClientRect();
-        const caption = el.querySelector("span").getBoundingClientRect();
-        return caption.top > ring.bottom && count.left > ring.left && count.right < ring.right;
-      }),
-      `Progress label must clear the ring at ${width}px`,
-    );
+    assert.equal(await page.locator(".journey-stage").count(), 4);
+    assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
+    assert.match(await page.locator(".journey-next").innerText(), /Practice step 3/);
+    assert.match(await page.locator(".journey-next").innerText(), /5 of 15 planned min complete/);
+    await page.getByText("1 skipped", { exact: true }).waitFor();
     assert.equal(await page.locator(".journey-step").count(), 4);
-    assert.match(await page.locator(".journey-step.is-next").innerText(), /Practice step 3/);
-    await page.getByRole("heading", { name: "Your milestones" }).waitFor();
+    assert.match(await page.locator(".journey-step.is-next").textContent(), /Practice step 3/);
+    await page.locator(".journey-milestones li").waitFor({ state: "attached" });
     assert.equal(await page.locator(".journey-milestones li").count(), 1);
-    assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-      "7.0",
-      "12",
-      "0",
-    ]);
+    await page.getByRole("heading", { name: "Road to Band 7.0" }).waitFor();
+    assert.match(await page.locator(".journey-overview").textContent(), /12 tasks completed/);
     assert.equal(
       await page.locator(".journey-hero").evaluate((el) => getComputedStyle(el).animationName),
       "none",
@@ -223,6 +304,8 @@ try {
     if ([390, 1440].includes(width))
       await page.screenshot({ path: resolve(artifacts, `journey-${width}.png`), fullPage: true });
   }
+  await page.locator(".journey-activity summary").click();
+  await page.locator(".journey-milestones time").waitFor();
   await page.getByRole("button", { name: "Continue learning" }).click();
   await page.waitForURL("**/#learning-session");
   assert.deepEqual(
@@ -240,51 +323,117 @@ try {
   const generated = page.waitForResponse(
     (r) => new URL(r.url()).pathname === "/api/v1/profile/plans" && r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Generate / refresh plan" }).click();
+  await page.getByRole("button", { name: "Refresh plan" }).click();
   await generated;
   await page.waitForFunction(() =>
-    document.querySelector(".journey-section-heading p").textContent.includes("15 minutes"),
+    document.querySelector(".journey-lessons summary").textContent.includes("15 minutes"),
   );
   assert.deepEqual(writes, [{ minutes: 15 }]);
+  mode = "pending";
+  await home();
+  await page.getByText(/Updating upcoming lessons/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Start next lesson" }).count(), 0);
+  const writeCount = writes.length;
+  mode = "replanned";
+  await page.getByText("Your remaining lessons have been updated.").waitFor();
+  await page.getByRole("heading", { name: "Practice step 5" }).waitFor();
+  assert.equal(writes.length, writeCount);
   mode = "complete";
   await home();
   await page.getByRole("heading", { name: "Today’s plan is complete" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Continue learning" }).count(), 0);
+  await page.getByText("4 of 7 days studied").waitFor();
+  assert.equal(await page.getByText(/previous 7 days/).count(), 0);
+  await page.locator(".journey-lessons summary").click();
   assert.equal(await page.getByRole("button", { name: "View saved lesson" }).count(), 2);
+  mode = "new";
+  await home();
+  await page.getByRole("button", { name: "Open diagnostic" }).waitFor();
+  await page.getByRole("heading", { name: "Your first study day" }).waitFor();
+  assert.equal(await page.locator(".study-calendar p").count(), 0);
+  assert.equal(await page.locator(".journey-activity summary").count(), 0);
+  await page.screenshot({ path: resolve(artifacts, "new.png"), fullPage: true });
+  await page.getByRole("button", { name: /Build your foundation/ }).click();
+  await page.getByRole("button", { name: "Create my plan" }).waitFor();
+  for (const title of ["Put your skills", "Practise under exam"]) {
+    await page.getByRole("button", { name: new RegExp(title) }).click();
+    assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
+  }
+  mode = "timed";
+  await home();
+  await page.getByRole("button", { name: "Resume in Exam Center" }).waitFor();
+  mode = "assisted";
+  await home();
+  await loaded();
+  await page.getByRole("button", { name: /Find your starting point/ }).click();
+  await page.getByText(/No scored diagnostic yet/).waitFor();
+  mode = "all-stages";
+  await home();
+  await page.getByText(/All four milestones reached/).waitFor();
+  assert.equal(await page.locator(".stage-marker.done").count(), 4);
+  await page.getByRole("button", { name: /Find your starting point/ }).click();
+  await page.getByText("4 of 5 correct").waitFor();
+  await page
+    .locator(".journey-baseline")
+    .getByText(/1 skipped/)
+    .waitFor();
+  await page.getByText("Practice in all four skills").click();
+  await page.getByText(/3 of 4 correct/).waitFor();
+  assert.equal(await page.getByText("Feedback only").count(), 2);
+  await page.screenshot({ path: resolve(artifacts, "baseline.png"), fullPage: true });
+  mode = "missing-history";
+  await home();
+  await loaded();
+  await page.getByRole("button", { name: /Stage 4 · Status unknown/ }).waitFor();
+  assert.equal(await page.locator(".study-week").count(), 0);
+  assert.equal(await page.getByText(/All four milestones reached/).count(), 0);
   mode = "empty";
   await home();
-  await page.getByText("No reviewed task fits this plan yet.", { exact: false }).waitFor();
+  await page.getByText("No lessons fit this session yet.", { exact: false }).waitFor();
   assert.equal(await page.locator(".journey-step").count(), 0);
-  await page.getByRole("heading", { name: "No milestones yet" }).waitFor();
   assert.equal(await page.locator(".journey-milestones li").count(), 0);
-  assert.equal(await page.locator(".journey-orbit").count(), 0);
-  await page.locator(".journey-hero").screenshot({ path: resolve(artifacts, "empty.png") });
   mode = "loading";
   await home();
-  await page.getByText("Finding your saved plan…").waitFor();
-  assert.equal(await page.locator(".journey-orbit").count(), 0);
-  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-    "7.0",
-    "—",
-    "—",
-  ]);
-  assert.ok(await page.getByRole("button", { name: "Generate / refresh plan" }).isDisabled());
+  await loaded();
+  assert.ok(await page.getByRole("button", { name: "Refresh plan" }).isEnabled());
   mode = "error";
   release();
   await page
     .getByRole("alert")
     .filter({ hasText: "Synthetic learning record unavailable" })
     .waitFor();
-  assert.deepEqual(await page.locator(".today-summary strong").allTextContents(), [
-    "7.0",
-    "—",
-    "—",
-  ]);
+  assert.match(
+    await page.locator(".journey-overview").textContent(),
+    /Learning record unavailable/,
+  );
+  await loaded();
+  mode = "plan-loading";
+  const pending = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/plans/today"));
+  await page.getByRole("button", { name: "Refresh saved data" }).click();
+  await pending;
+  const practice = page.locator(".journey-stage").nth(1);
+  await page.getByText(/240 min total/).waitFor();
+  if ((await practice.getAttribute("aria-expanded")) !== "true") await practice.click();
+  await page.getByText("Finding your saved plan…").waitFor();
+  await page.locator(".journey-milestones li").waitFor({ state: "attached" });
+
+  assert.ok(await page.getByRole("button", { name: "Create my plan" }).isDisabled());
+  mode = "plan-error";
+  release();
+  await page.getByText("Synthetic plan unavailable").waitFor();
+  await page.locator(".journey-milestones li").waitFor({ state: "attached" });
+  assert.equal(await page.locator(".journey-step").count(), 0);
+  assert.ok(await page.getByRole("button", { name: "Create my plan" }).isDisabled());
   mode = "active";
   await page.getByRole("button", { name: "Refresh saved data" }).click();
   await loaded();
+  await page.getByRole("button", { name: "Review recorded mistakes" }).click();
+  await page.locator("#mistake-evidence mark").waitFor();
+  await home();
+  await loaded();
   await page.getByRole("button", { name: "Explore your progress" }).click();
   await page.waitForURL("**/#my-progress");
+  await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
   console.log(

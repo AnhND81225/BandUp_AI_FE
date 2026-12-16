@@ -90,8 +90,6 @@ export function KnowledgeHubView() {
       coachContext="Knowledge Hub"
       coachInsightTitle="Reviewed references"
       coachInsightBody="Use a reviewed rule, explain it in your own words, then try an independent task."
-      coachPlaceholder="Open an owned guided attempt to ask for a source-backed hint."
-      coachInputLabel="Learning support"
       coachQuickActions={[]}
     >
       <section className="study-hub flex flex-col gap-lg">

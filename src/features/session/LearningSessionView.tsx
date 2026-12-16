@@ -131,7 +131,17 @@ export function LearningSessionView() {
               a correction does not establish mastery.
             </p>
             <div className="flex flex-wrap gap-lg">
-              {task.state === "READY" ? (
+              {task.state === "SKIPPED" && (
+                <p>
+                  {plan?.refreshPending
+                    ? "Lesson skipped. Return to Learning Journey to see whether another lesson fits."
+                    : "Lesson skipped. No credit was added."}
+                </p>
+              )}
+              {task.state === "READY" && plan?.refreshPending && (
+                <p>Your plan is changing. Return to Learning Journey for the latest lesson.</p>
+              )}
+              {task.state === "READY" && !plan?.refreshPending ? (
                 <ActionPillButton disabled={busy} onClick={() => act("start")}>
                   Start independent task
                 </ActionPillButton>

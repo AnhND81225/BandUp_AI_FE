@@ -1,5 +1,5 @@
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { OwnedConversation } from "./OwnedConversation";
+
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 import { AppRoute } from "../../types/bandup";
@@ -31,8 +31,7 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
 export function AIStudioView() {
   const {
     navigate,
-    coachOpen,
-    setCoachOpen,
+
     selectedAIStudio,
     setSelectedAIStudio,
     setListeningStartMode,
@@ -55,25 +54,10 @@ export function AIStudioView() {
       coachContext="AI Studio"
       coachInsightTitle="Where should you start?"
       coachInsightBody="Choose a writing task for feedback or practise speaking."
-      coachPlaceholder="Ask about a studio"
-      coachInputLabel="Ask about a studio"
     >
-      <OwnedConversation />
       {/* Page Header */}
       <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
         <h1 className="font-headline text-headline-lg text-on-surface text-balance">AI Studio</h1>
-
-        <button
-          type="button"
-          onClick={() => setCoachOpen(!coachOpen)}
-          aria-expanded={coachOpen}
-          className="ui-button hidden lg:inline-flex items-center gap-sm px-lg py-sm rounded bg-ai-container text-on-ai-container font-label text-label-lg hover:opacity-90 transition-opacity duration-150 shrink-0 whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            auto_awesome
-          </span>
-          <span>AI Coach</span>
-        </button>
       </section>
 
       {/* 5 Studios Bento Grid */}

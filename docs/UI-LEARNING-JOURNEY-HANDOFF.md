@@ -1,31 +1,40 @@
-# Learning Journey — 11/12/2026
+# Learning Journey · 16 December 2026
 
-Branch `codex/learning-journey` starts from merged main `0c67d4b` (Admin styling PR31). Work is isolated at `/tmp/bandup-learning-journey`; the original checkout's in-progress Admin/RAG changes are untouched.
+The learner sees their profile target and four suggested stages on #today. Each stage opens independently. An active timed exam takes priority, then an active lesson or completed plan, then the scheduled phase. The learner can switch stages without losing the plan.
 
-## Experience
+| Practice milestone | Source |
+| --- | --- |
+| Answer a diagnostic independently | First scored diagnostic by skill on the current track |
+| Complete a study plan lesson | Dashboard completed task count or a completed task in this plan |
+| Record a skill result | At least one current-track measurement with evidence |
+| Submit a timed exam | Submitted exam in available history |
 
-Dashboard now opens as Learning Journey, keeping `#today` and the same deferred page module. A violet next-step hero prioritizes ACTIVE tasks, then READY tasks. Its ring reports completed tasks in this plan, never mastery or IELTS readiness. Completing all tasks changes the hero to a factual completion message. The path displays the actual ordered task list, with distinct completed, in-progress, ready and skipped states. It adds no artificial locks or required sequence.
+The milestones describe recorded practice. They do not estimate a band or establish mastery. Older exam submissions can fall outside recent history. Missing baseline data leaves the starting stage unknown. Reading and Listening practice samples are separate from the baseline. The UI stores no new progress state. A missing history response leaves that stage unknown. Plan and dashboard reads can recover independently. The learner controls plan generation, duration and task selection.
 
-The milestones panel renders existing server `Skill.achievements` with skill labels and recorded dates. No client XP, streaks, badges, achievement persistence, score claims or sample results are introduced. Unknown/empty/error states remain explicit. Existing goal/completed-task/evidence-count cards are retained and compact on small screens. Measurement details are progressively disclosed to reduce management-style text. Sidebar, back links and contextual copy use Learning Journey consistently.
+The learning record disclosure retains activity counts, measurements, dated achievements, feedback and eligible grammar practice links. My Progress and Mistake DNA remain directly accessible.
 
-Plan selection, generation, task navigation and owner-scoped recovery use the existing APIs and keys. Duration selection clears stale dashboard data while fetching; loading disables plan generation until a saved response or an error is available. Native auth, all 18 route keys, service boundaries, consent, task submission and independent-mastery rules remain unchanged. No dependencies, backend, owner-stack startup, environment files or providers are touched.
-
-Owner layout correction: the whole overview group (target, completed tasks, skills with records, Skills you’re building and Mistake DNA) now appears directly below the greeting and above the hero/path. DOM and visual order match, including on mobile; the dedicated browser suite asserts that order at all six widths.
-
-Owner spacing correction: reduced Dashboard gaps, summary-card minimum height, hero padding/ring size and task spacing. Desktop task actions sit beside the task text; the milestone panel follows the full-width path instead of leaving a vacant side rail. Mobile progress becomes a compact inline status. Re-ran the six-width Journey browser suite, lint and the env-free build; all PASS.
-
-Owner typography follow-up: every shared text token, including the default sans and former mono token, now resolves to Nunito. Replaced the previous three Google text-font families with Nunito regular/italic weights 400–800 and retained Material Symbols for icons. Browser fixtures permit only the existing read-only Google font assets in addition to synthetic APIs. Settings checks assert regular and bold font faces actually load; route checks assert Nunito on body/headings. Public and Journey suites pass with the font assets enabled, and refreshed screenshots have been visually inspected.
+The roadmap uses server dates and minutes. The saved daily duration is the default. A session override is scoped to the learner and profile revision. The calendar is advisory and does not generate a plan automatically.
 
 ## Verification
 
-- TypeScript lint and format check PASS; production build with Vite `envDir:false` PASS.
-- API 44, Admin 7 and legacy safety 4 checks PASS.
-- New `test:journey-ui` PASS with synthetic HTTP fixtures: six widths 320/390/768/1024/1440/1680, no horizontal clipping, actual milestone and count rendering, active-before-ready priority, exact owner-scoped task selection, duration/CSRF/idempotent plan creation, fully completed plan, empty task bank, loading/unknown counts, error and refresh recovery, progress navigation and reduced motion.
-- Existing combined Settings/rounded suite PASS: 108 route/width combinations, 21 Admin tab/width combinations, original Dashboard shortcuts, save/revision/CSRF, consented import, privacy controls, logout, mobile drawer focus and Speaking consent.
-- Zero runtime errors and unexpected API calls in the dedicated Journey check. Screenshots at `artifacts/journey/journey-1440.png` and `journey-390.png` were visually inspected; synthetic learner data only. Current screenshots load the Nunito and Material Symbols assets; provider/identity requests remain synthetic or blocked.
+Use the existing synthetic Chrome harness with a Vite build using `envDir: false`. Run `node tests/journey-ui.mjs` and `node tests/settings-ui.mjs --all-routes`. Screenshots are written to `artifacts/journey/`. No live identity, production content or provider calls are needed.
 
-Run the browser suite with the existing Playwright module through `BANDUP_PLAYWRIGHT_MODULE` and Chrome through `BANDUP_TEST_CHROME` if needed. All browser checks serve the built app directly with synthetic APIs, without running the owner stack or loading secret env files.
+## M11c · Daily mission
 
-## Review and backout
+Today highlights the next assigned lesson, reason, estimated minutes and skip count above the four stages. Continue uses the existing owned session selection. An active timed exam takes priority. Without a saved plan, the suggested stage remains available and plan generation stays explicit.
 
-Frontend-only review checkpoint. No merge, deployment or M10b. Revert the frontend commit to restore Today's Plan; no data, API or environment rollback is necessary. XP/streak/reward mechanics would require separately designed authoritative backend state before being presented as learner achievements.
+## M11d · Remaining lessons
+
+While the current plan is pending, Journey checks the saved session with up to five GET requests over about 14 seconds. A change of session or navigation cancels the check. The user can refresh manually after an error or timeout. Active work stays accessible and unstarted lessons wait for the new plan. A completed mission excludes skipped minutes. The Journey browser fixture verifies that the replacement appears without a second plan creation request.
+
+Verify with npm run lint, npm run format:check, npm run test:api, npm run test:admin and npm run test:legacy. Build with Vite envDir disabled and use the browser commands above.
+
+## M11e · Study history
+
+Journey renders the optional activity summary below the daily mission. The seven-day strip uses the profile service’s calendar dates, including accessible text for each day. A missing summary is hidden. A known empty summary explains how to begin. The expandable achievement list shows the latest award first, with historical dates displayed in the browser timezone. Independent skill awards are separate from streaks and come from the existing skill projection.
+
+Run node tests/journey-ui.mjs with the isolated build above to check the date strip, active streak, empty state, missing data and achievement disclosure at mobile and desktop widths.
+
+## M11f · Seven-day activity comparison
+
+The calendar shows days studied in the last seven days including today. It compares them with the preceding seven days only when the dashboard supplies previousStudyDays. Zero is a valid count. New learners keep the first-day prompt. The comparison is independent of achievement and skill results. Run `npm run test:journey-ui` after the isolated build to check the six widths, older responses and empty history. Revert the view, calendar CSS and optional DTO field together to restore the original strip.

@@ -312,6 +312,7 @@ export async function check(page, origin, artifacts) {
   await page.waitForURL("**/#my-progress");
   for (const destination of ["my-progress", "today"]) {
     await page.goto(origin + "/#" + destination);
+    if (destination === "today") await open("Learning record");
     if (destination === "my-progress") {
       const groups = page.locator(".skill-groups");
       const grammar = groups.locator('[data-skill="grammar"] > summary');

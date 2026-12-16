@@ -234,8 +234,8 @@ export function DiagnosticView() {
       <header className="flex flex-col gap-md">
         <h1 className="font-headline text-headline-lg">Diagnostic &amp; Transfer</h1>
         <p>
-          Check specific skills with independently reviewed questions. Work without hints. This
-          assessment does not give an overall IELTS band.
+          Work without hints to record your starting point. Each skill shows how many answers you
+          got right. Skipped questions are listed separately.
         </p>
         {!noWork && <p role="status">{message}</p>}
         {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
@@ -422,6 +422,29 @@ export function DiagnosticView() {
                       <StatusBadge state={outcome.feedback.status} /> · projection{" "}
                       {outcome.projectionStatus}
                     </p>
+                    {Array.from(new Set(outcome.feedback.coverage.map((q) => q.skillId))).map(
+                      (skill) => {
+                        const items = outcome.feedback!.coverage.filter((q) => q.skillId === skill);
+                        const answered = items.filter((q) => q.answered);
+                        return (
+                          <div key={skill}>
+                            <strong>{skillLabel(skill)}</strong>
+                            <p>
+                              {answered.length
+                                ? answered.filter((q) => q.correct).length +
+                                  " of " +
+                                  answered.length +
+                                  " correct"
+                                : "No answers"}{" "}
+                              · {items.length - answered.length} skipped
+                            </p>
+                          </div>
+                        );
+                      },
+                    )}
+                    <button className="ui-button self-start" onClick={() => navigate("today")}>
+                      View my journey
+                    </button>
                     {outcome.feedback.coverage.map((q) => (
                       <div key={q.questionId} className="border-b border-border py-sm">
                         <p>

@@ -117,6 +117,7 @@ export interface Dashboard {
     bestDays: number;
     studyDays: number;
     recentDates: string[];
+    previousStudyDays?: number;
   };
   roadmap?: Roadmap;
   baseline?: StartingSkill[];

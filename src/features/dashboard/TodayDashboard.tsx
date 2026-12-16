@@ -91,6 +91,7 @@ function Journey({ subject }: { subject: string }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [recordError, setRecordError] = useState("");
   const [planError, setPlanError] = useState("");
+  const [updateNote, setUpdateNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [recordRefresh, setRecordRefresh] = useState(0);
@@ -111,6 +112,7 @@ function Journey({ subject }: { subject: string }) {
   useEffect(() => {
     const c = new AbortController();
     setPlan(null);
+    setUpdateNote("");
     setPlanError("");
     todayPlan(Number(selectedDuration), c.signal)
       .then((p) => {
@@ -122,7 +124,44 @@ function Journey({ subject }: { subject: string }) {
     return () => c.abort();
   }, [selectedDuration, refresh]);
 
+  useEffect(() => {
+    if (!plan?.refreshPending || busy || plan.duration !== Number(selectedDuration)) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number;
+    let remaining = 5;
+    async function check() {
+      try {
+        const latest = await todayPlan(Number(selectedDuration), signal);
+        if (signal.aborted) return;
+        if (!latest.refreshPending || latest.id !== plan?.id) {
+          setPlan(latest);
+          setUpdateNote(
+            latest.id === plan?.id && latest.version !== plan?.version
+              ? "Your remaining lessons have been updated."
+              : "",
+          );
+          setRecordRefresh((n) => n + 1);
+          return;
+        }
+        if (--remaining > 0) {
+          timer = window.setTimeout(check, 3000);
+          return;
+        }
+      } catch {
+        if (signal.aborted) return;
+      }
+      setUpdateNote("Still waiting for your updated plan. Refresh to check again.");
+    }
+    timer = window.setTimeout(check, 2000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [plan, selectedDuration, busy, refresh]);
+
   async function generate() {
+    setUpdateNote("");
     setBusy(true);
     setPlanError("");
     try {
@@ -144,7 +183,8 @@ function Journey({ subject }: { subject: string }) {
       plan?.tasks.find((task) => task.state === "READY"));
   const completed = plan?.completedTasks ?? 0;
   const total = plan?.tasks.length ?? 0;
-  const finished = total > 0 && completed === total;
+  const assigned = total - (mission?.skippedTasks ?? 0);
+  const finished = assigned > 0 && completed === assigned && !plan?.refreshPending;
   const milestones =
     data?.skills.items.flatMap((skill) =>
       (skill.achievements ?? []).map((achievement) => ({
@@ -205,8 +245,9 @@ function Journey({ subject }: { subject: string }) {
     if (exams?.some((t) => t.state === "ACTIVE")) return 3;
     if (nextTask?.state === "ACTIVE" || finished) return 1;
     if (roadmap?.dateStatus === "TODAY") return -1;
+    if (nextTask || mission?.skippedTasks) return 1;
     if (scheduledStage >= 0) return scheduledStage;
-    return nextTask || first < 0 ? 1 : first;
+    return first < 0 ? 1 : first;
   }
   const current = suggestedStage();
   const [selected, setSelected] = useState<number | null>(null);
@@ -264,15 +305,20 @@ function Journey({ subject }: { subject: string }) {
         </section>
         {recordError && <p role="alert">{recordError}</p>}
         {planError && <p role="alert">{planError}</p>}
+        {(updateNote || plan?.refreshPending) && (
+          <p role="status">{updateNote || "Updating upcoming lessons. Your work is saved."}</p>
+        )}
         {plan && total > 0 && !exams?.some((t) => t.state === "ACTIVE") && (
           <section className="journey-next" aria-label="Daily mission">
             <div>
               <strong>Today’s mission · {studyDate(plan.studyDate)}</strong>
               <h3>
-                {nextTask?.content.title ??
-                  (finished ? "Today’s plan is complete" : "No more lessons in this session")}
+                {plan.refreshPending && nextTask?.state !== "ACTIVE"
+                  ? "Finding your next lesson…"
+                  : (nextTask?.content.title ??
+                    (finished ? "Today’s plan is complete" : "No more lessons in this session"))}
               </h3>
-              {nextTask && (
+              {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
                 <p>
                   {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min ·{" "}
                   {missionReasons[nextTask.content.reasonCode] ??
@@ -297,7 +343,7 @@ function Journey({ subject }: { subject: string }) {
                 </div>
               )}
             </div>
-            {nextTask && (
+            {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
               <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
                 {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
               </ActionPillButton>
@@ -402,7 +448,10 @@ function Journey({ subject }: { subject: string }) {
                         {total > 0 && (
                           <details className="journey-lessons">
                             <summary>
-                              {completed} of {total} lessons complete · {plan?.duration} minutes
+                              {assigned > 0
+                                ? `${completed} of ${assigned} lessons complete`
+                                : "Skipped lessons"}{" "}
+                              · {plan?.duration} minutes
                             </summary>
                             <ol>
                               {plan?.tasks.map((task) => (
@@ -423,7 +472,9 @@ function Journey({ subject }: { subject: string }) {
                                   </div>
                                   {task.state !== "SKIPPED" && (
                                     <button
-                                      disabled={busy}
+                                      disabled={
+                                        busy || (plan?.refreshPending && task.state === "READY")
+                                      }
                                       className="ui-button"
                                       onClick={() => openTask(task)}
                                     >
@@ -436,9 +487,6 @@ function Journey({ subject }: { subject: string }) {
                               ))}
                             </ol>
                           </details>
-                        )}
-                        {plan?.refreshPending && (
-                          <p role="status">Your plan is updating. Your work is saved.</p>
                         )}
                         <div
                           className="journey-duration"

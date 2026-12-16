@@ -204,6 +204,22 @@ await context.route("**/*", async (route) => {
       trend: [],
     });
   }
+  if (path.startsWith("/profile/plans/today") && ["pending", "replanned"].includes(mode)) {
+    const pending = mode === "pending";
+    return json({
+      ...makePlan(Number(url.searchParams.get("minutes"))),
+      version: pending ? 2 : 3,
+      refreshPending: pending,
+      completedTasks: 0,
+      tasks: [task("SKIPPED", 1), task("READY", pending ? 2 : 5)],
+      mission: {
+        nextTaskId: pending ? "task-2" : "task-5",
+        plannedMinutes: 5,
+        completedMinutes: 0,
+        skippedTasks: 1,
+      },
+    });
+  }
   if (path.startsWith("/profile/plans/today") && mode === "plan-loading")
     await new Promise((resolve) => (release = resolve));
   if (path.startsWith("/profile/plans/today") && mode === "plan-error")
@@ -292,6 +308,15 @@ try {
     document.querySelector(".journey-lessons summary").textContent.includes("15 minutes"),
   );
   assert.deepEqual(writes, [{ minutes: 15 }]);
+  mode = "pending";
+  await home();
+  await page.getByText(/Updating upcoming lessons/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Start next lesson" }).count(), 0);
+  const writeCount = writes.length;
+  mode = "replanned";
+  await page.getByText("Your remaining lessons have been updated.").waitFor();
+  await page.getByRole("heading", { name: "Practice step 5" }).waitFor();
+  assert.equal(writes.length, writeCount);
   mode = "complete";
   await home();
   await page.getByRole("heading", { name: "Today’s plan is complete" }).waitFor();
@@ -322,7 +347,10 @@ try {
   assert.equal(await page.locator(".stage-marker.done").count(), 4);
   await page.getByRole("button", { name: /Find your starting point/ }).click();
   await page.getByText("4 of 5 correct").waitFor();
-  await page.locator(".journey-baseline").getByText(/1 skipped/).waitFor();
+  await page
+    .locator(".journey-baseline")
+    .getByText(/1 skipped/)
+    .waitFor();
   await page.getByText("Practice in all four skills").click();
   await page.getByText(/3 of 4 correct/).waitFor();
   assert.equal(await page.getByText("Feedback only").count(), 2);

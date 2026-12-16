@@ -34,3 +34,7 @@ Verify with npm run lint, npm run format:check, npm run test:api, npm run test:a
 Journey renders the optional activity summary below the daily mission. The seven-day strip uses the profile service’s calendar dates, including accessible text for each day. A missing summary is hidden. A known empty summary explains how to begin. The expandable achievement list shows the latest award first, with historical dates displayed in the browser timezone. Independent skill awards are separate from streaks and come from the existing skill projection.
 
 Run node tests/journey-ui.mjs with the isolated build above to check the date strip, active streak, empty state, missing data and achievement disclosure at mobile and desktop widths.
+
+## M11f · Seven-day activity comparison
+
+The calendar shows days studied in the last seven days including today. It compares them with the preceding seven days only when the dashboard supplies previousStudyDays. Zero is a valid count. New learners keep the first-day prompt. The comparison is independent of achievement and skill results. Run `npm run test:journey-ui` after the isolated build to check the six widths, older responses and empty history. Revert the view, calendar CSS and optional DTO field together to restore the original strip.

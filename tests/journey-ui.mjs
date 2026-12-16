@@ -132,6 +132,7 @@ await context.route("**/*", async (route) => {
                 currentDays: 3,
                 bestDays: 5,
                 studyDays: 12,
+                previousStudyDays: mode === "complete" ? undefined : 2,
                 recentDates: ["2026-12-05", "2026-12-08", "2026-12-09", "2026-12-10"],
               },
       roadmap: {
@@ -274,6 +275,8 @@ try {
       "true",
     );
     await page.getByRole("heading", { name: "3-day streak" }).waitFor();
+    await page.getByText("4 of 7 days studied").waitFor();
+    await page.getByText(/2 in the previous 7 days/).waitFor();
     assert.equal(await page.locator(".study-week li").count(), 7);
     assert.equal(await page.locator(".study-week .practiced").count(), 4);
     await page.getByText(/Submit a task today/).waitFor();
@@ -339,12 +342,15 @@ try {
   await home();
   await page.getByRole("heading", { name: "Today’s plan is complete" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Continue learning" }).count(), 0);
+  await page.getByText("4 of 7 days studied").waitFor();
+  assert.equal(await page.getByText(/previous 7 days/).count(), 0);
   await page.locator(".journey-lessons summary").click();
   assert.equal(await page.getByRole("button", { name: "View saved lesson" }).count(), 2);
   mode = "new";
   await home();
   await page.getByRole("button", { name: "Open diagnostic" }).waitFor();
   await page.getByRole("heading", { name: "Your first study day" }).waitFor();
+  assert.equal(await page.locator(".study-calendar p").count(), 0);
   assert.equal(await page.locator(".journey-activity summary").count(), 0);
   await page.screenshot({ path: resolve(artifacts, "new.png"), fullPage: true });
   await page.getByRole("button", { name: /Build your foundation/ }).click();

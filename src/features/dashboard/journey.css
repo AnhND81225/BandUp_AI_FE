@@ -353,9 +353,16 @@
   color: #625e75;
   font-size: 13px;
 }
-.study-week ol {
+.study-calendar {
   grid-column: 2;
   grid-row: 1 / 3;
+}
+.study-calendar p {
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 14px;
+}
+.study-week ol {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -411,7 +418,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  .study-week ol {
+  .study-calendar {
     grid-area: auto;
   }
   .study-week li {

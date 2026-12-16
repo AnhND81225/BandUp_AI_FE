@@ -10,6 +10,12 @@ Use with the paired backend m10e-vocabulary-grammar changes. The Library remains
 
 Free practice shows position within the loaded page. Previous word and Hide meaning do not update the review schedule. Scheduled review still needs a confirmed rating. Grammar highlights the change from the exercise sentence to the reviewed model. A match ignores whitespace differences only. Other rewrites receive a neutral comparison and editing clears feedback. Only independent checks can contribute progress evidence.
 
+## Integration follow-up on 16 December
+
+After the last confirmed rating in a batch, Due for review asks Profile for the next batch. It shows completion only after an empty response. A failed lookup keeps the last confirmed receipt and offers a retry. The Grammar form keeps templates readable and disables saving when there is no verified source with a recorded check and current display rights.
+
+The live Brave check found no reviewed Academic passages, Grammar lessons or saved words. Admin displayed all 14 templates and zero verified display sources. Progress linked to the correct tense filter. The full submission and scheduling paths below use isolated fixtures.
+
 ## Checks
 
 TypeScript and Prettier passed. The isolated Vite build used envDir disabled. The API, Admin and legacy suites passed 47, 7 and 4 tests. Run node tests/settings-ui.mjs separately with --m10e, --reading, --reading-admin, --exam and --all-routes after configuring BANDUP_PLAYWRIGHT_MODULE and BANDUP_TEST_CHROME. The M10e fixture covers Admin authoring, choosing words and lessons, scheduled review, reload, guided correction, independent answers and progress links. Screenshots are in artifacts/settings. All browser data is synthetic. Live rights, review and projection still need verification.

@@ -45,6 +45,13 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
       });
     return () => c.abort();
   }, []);
+  const eligible = sources.filter(
+    (s) =>
+      s.rights_status === "VERIFIED" &&
+      s.checked_at &&
+      s.allowed_uses?.includes("DISPLAY") &&
+      (!s.expires_at || Date.parse(s.expires_at) > Date.now()),
+  );
   const t = templates[index],
     q = t?.questions[0];
   async function create(e: FormEvent<HTMLFormElement>) {
@@ -118,22 +125,21 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
                 {q.choices[q.answer]} · {q.explanation}
               </p>
             </article>
+            {eligible.length === 0 && (
+              <p role="status">
+                No verified source has current display rights. An independent reviewer must verify a
+                source before you can save this lesson.
+              </p>
+            )}
             <label>
               Verified source
-              <select name="sourceId" required defaultValue="">
+              <select disabled={!eligible.length} name="sourceId" required defaultValue="">
                 <option value="">Select a source covering this material</option>
-                {sources
-                  .filter(
-                    (s) =>
-                      s.rights_status === "VERIFIED" &&
-                      s.allowed_uses?.includes("DISPLAY") &&
-                      (!s.expires_at || Date.parse(s.expires_at) > Date.now()),
-                  )
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
+                {eligible.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -164,7 +170,7 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
                 Draft saved. Open Advanced content workflows to submit for independent review.
               </p>
             ) : (
-              <button type="submit" className="ui-button">
+              <button type="submit" className="ui-button" disabled={!eligible.length}>
                 Save grammar draft
               </button>
             )}

@@ -20,7 +20,6 @@ export function DueReview() {
     setIndex(0);
     setShown(false);
     setError("");
-    setReceipt("");
     api<{ items: Card[] }>("/profile/vocabulary/due", { signal: c.signal })
       .then(({ items }) => {
         if (!c.signal.aborted) setQueue(items);
@@ -51,7 +50,9 @@ export function DueReview() {
         throw new Error("Review not confirmed.");
       setReceipt(card.lemma + " · Next review " + new Date(result.nextReviewAt).toLocaleString());
       setShown(false);
-      setQueue(queue?.filter((item) => item.id !== card.id));
+      const remaining = queue?.filter((item) => item.id !== card.id);
+      setQueue(remaining?.length ? remaining : undefined);
+      if (!remaining?.length) setRefresh((n) => n + 1);
       setIndex(0);
     } catch (e) {
       setError((e as Error).message);
@@ -98,7 +99,13 @@ export function DueReview() {
         <p>{receipt ? "Review complete." : "No cards due right now."}</p>
       )}
       {(error || (queue && !card)) && (
-        <button className="ui-button" onClick={() => setRefresh(refresh + 1)}>
+        <button
+          className="ui-button"
+          onClick={() => {
+            setReceipt("");
+            setRefresh((n) => n + 1);
+          }}
+        >
           Check due cards
         </button>
       )}

@@ -41,8 +41,17 @@ const attempt = {
     questions: [{ id: q.id, prompt: q.prompt, choices: q.choices }],
   },
 };
-let saved = false,
-  draft = false;
+const batches = [
+  [word],
+  [
+    { ...word, id: id(50), lemma: "second" },
+    { ...word, id: id(51), lemma: "third" },
+  ],
+  [],
+];
+let reviewed = 0,
+  draft = false,
+  unchecked = false;
 export function fixture(request, url) {
   const path = url.pathname.slice(7),
     method = request.method(),
@@ -54,6 +63,7 @@ export function fixture(request, url) {
         id: id(8),
         title: "Synthetic source",
         rights_status: "VERIFIED",
+        checked_at: unchecked ? null : "2026-01-01T00:00:00Z",
         allowed_uses: ["DISPLAY"],
       },
     ]);
@@ -79,13 +89,18 @@ export function fixture(request, url) {
       ],
       nextCursor: null,
     });
-  if (path === "/profile/vocabulary/due") return reply({ items: saved ? [] : [word] });
-  if (path === "/profile/vocabulary/" + word.id + "/review") {
+  if (path === "/profile/vocabulary/due")
+    return reply({ items: batches[reviewed === 0 ? 0 : reviewed < 3 ? 1 : 2] });
+  if (path.endsWith("/review") && path.startsWith("/profile/vocabulary/")) {
+    const card = batches.flat()[reviewed];
+    assert.equal(path, "/profile/vocabulary/" + card.id + "/review");
     assert.ok(request.headers()["idempotency-key"]);
-    assert.equal(saved, false);
-    assert.deepEqual(request.postDataJSON(), { expectedRevision: 0, rating: "GOOD" });
-    saved = true;
-    return reply({ id: word.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
+    assert.deepEqual(request.postDataJSON(), {
+      expectedRevision: 0,
+      rating: ["GOOD", "AGAIN", "EASY"][reviewed],
+    });
+    reviewed++;
+    return reply({ id: card.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
   }
   if (path === "/content/grammar")
     return reply([
@@ -136,8 +151,55 @@ export function fixture(request, url) {
   if (path === "/profile/dashboard") {
     const payload = common(request, url);
     const skill = payload.body.skills.items[0];
-    skill.id = row.skillId;
-    skill.label = "Tense";
+    payload.body.skills.items = [
+      {
+        ...skill,
+        id: "grammar",
+        label: "Grammar",
+        objective: "Choose forms that express the intended meaning accurately",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: "grammar.agreement",
+        label: "Agreement",
+        objective: "Match subjects and finite verbs",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: "grammar.articles",
+        label: "Articles",
+        objective: "Signal general and identifiable references",
+      },
+      {
+        ...skill,
+        parentId: "grammar",
+        id: row.skillId,
+        label: "Tense",
+        objective: "Keep time references coherent",
+      },
+      {
+        ...skill,
+        id: "writing",
+        label: "Writing",
+        objective: "Communicate a clear response to the task",
+      },
+      {
+        ...skill,
+        parentId: "writing.task1",
+        id: "writing.task1.overview",
+        label: "Overview",
+        objective: "Summarise key features",
+      },
+      {
+        ...skill,
+        parentId: "writing",
+        id: "writing.task1",
+        label: "Task 1 reporting",
+        objective: "Describe the key trends",
+      },
+    ];
     payload.body.mistakes = [
       {
         id: id(12),
@@ -167,6 +229,13 @@ export async function check(page, origin, artifacts) {
   await click("Save grammar draft");
   await page.getByText(/Draft saved. Open Advanced/).waitFor();
   assert.ok(draft);
+  unchecked = true;
+  await page.reload();
+  await click("Content");
+  await open("Create grammar lesson");
+  await page.getByText(/No verified source has current display rights/).waitFor();
+  assert.ok(await form.getByRole("button", { name: "Save grammar draft" }).isDisabled());
+  unchecked = false;
   await page.goto(origin + "/#knowledge-hub");
   await open("My vocabulary");
   await page.getByRole("button", { name: /02 orchard/ }).click();
@@ -193,6 +262,12 @@ export async function check(page, origin, artifacts) {
   await click("Show meaning");
   await page.locator(".study-studio").screenshot({ path: artifacts + "/due-review.png" });
   await click("Good");
+  await page.getByRole("heading", { name: "second", exact: true }).waitFor();
+  await click("Show meaning");
+  await click("Again");
+  await page.getByRole("heading", { name: "third", exact: true }).waitFor();
+  await click("Show meaning");
+  await click("Easy");
   await page.getByText("Review complete.").waitFor();
   await page.reload();
   await open("Due for review");
@@ -238,6 +313,27 @@ export async function check(page, origin, artifacts) {
   for (const destination of ["my-progress", "today"]) {
     await page.goto(origin + "/#" + destination);
     if (destination === "today") await open("Learning record");
+    if (destination === "my-progress") {
+      const groups = page.locator(".skill-groups");
+      const grammar = groups.locator('[data-skill="grammar"] > summary');
+      await grammar.waitFor();
+      assert.equal(await groups.locator('[data-skill="grammar"] a').count(), 3);
+      assert.equal(
+        await groups.locator('[data-skill="writing"] [data-skill="writing.task1"] article').count(),
+        1,
+      );
+      for (const width of [320, 390, 768, 1024, 1280, 1680]) {
+        await page.setViewportSize({ width, height: 1400 });
+        await groups.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        assert.ok(await groups.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+        if ([390, 1680].includes(width))
+          await groups.screenshot({ path: artifacts + "/skills-" + width + ".png" });
+      }
+      await grammar.press("Enter");
+      assert.ok(await groups.getByRole("link", { name: "Practise verb tenses" }).isHidden());
+      await grammar.press("Space");
+      assert.ok(await groups.getByRole("link", { name: "Practise verb tenses" }).isVisible());
+    }
     await page.getByRole("link", { name: "Practise verb tenses" }).first().click();
     await page.getByLabel("Your rewrite").waitFor();
   }

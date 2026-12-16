@@ -73,31 +73,41 @@ function StudyWeek({ activity }: { activity: NonNullable<Dashboard["activity"]> 
                 : "Each day with an assessed task counts once."}
         </p>
       </div>
-      <ol aria-label="Last seven study days">
-        {days.map((day) => {
-          const active = recentDates.includes(day);
-          const label =
-            studyDate(day) +
-            (day === today ? ", today" : "") +
-            (active ? ", assessed practice" : ", no assessment recorded");
-          return (
-            <li key={day} aria-current={day === today ? "date" : undefined} title={label}>
-              <span className="sr-only">{label}</span>
-              <span aria-hidden="true">
-                {day === today
-                  ? "Today"
-                  : new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", {
-                      weekday: "short",
-                      timeZone: "UTC",
-                    })}
-              </span>
-              <span aria-hidden="true" className={active ? "day-mark practiced" : "day-mark"}>
-                {active ? <Check size={15} strokeWidth={3} /> : Number(day.slice(-2))}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="study-calendar">
+        {studyDays > 0 && (
+          <p>
+            <strong>{recentDates.length} of 7 days studied</strong>
+            {activity.previousStudyDays != null && (
+              <small> · {activity.previousStudyDays} in the previous 7 days</small>
+            )}
+          </p>
+        )}
+        <ol aria-label="Last seven study days">
+          {days.map((day) => {
+            const active = recentDates.includes(day);
+            const label =
+              studyDate(day) +
+              (day === today ? ", today" : "") +
+              (active ? ", assessed practice" : ", no assessment recorded");
+            return (
+              <li key={day} aria-current={day === today ? "date" : undefined} title={label}>
+                <span className="sr-only">{label}</span>
+                <span aria-hidden="true">
+                  {day === today
+                    ? "Today"
+                    : new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", {
+                        weekday: "short",
+                        timeZone: "UTC",
+                      })}
+                </span>
+                <span aria-hidden="true" className={active ? "day-mark practiced" : "day-mark"}>
+                  {active ? <Check size={15} strokeWidth={3} /> : Number(day.slice(-2))}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
       {studyDays > 0 && (
         <small>
           Best streak · {bestDays} {bestDays === 1 ? "day" : "days"} · {studyDays} total study{" "}

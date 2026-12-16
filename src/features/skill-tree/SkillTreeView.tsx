@@ -1,3 +1,5 @@
+import { BookOpenText, ChevronDown, PenLine } from "lucide-react";
+import "./skills.css";
 import { GrammarLink } from "../knowledge/Grammar";
 import { useEffect, useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -145,8 +147,7 @@ function Progress() {
               <div className="flex-1 min-w-[min(100%,16rem)]">
                 <h2 className="font-title text-title-lg">Skill Tree</h2>
                 <p className="text-sm text-on-surface-variant">
-                  Reviewed independent tasks measure skill accuracy. This is separate from your
-                  IELTS band.
+                  Accuracy comes from independent tasks. It does not predict your IELTS band.
                 </p>
               </div>
               <ActionPillButton onClick={() => navigate("diagnostic")}>
@@ -161,13 +162,7 @@ function Progress() {
                 </button>
               </div>
             )}
-            {rows.map((skill) => (
-              <SkillRow
-                key={skill.id}
-                skill={skill}
-                parent={rows.find((p) => p.id === skill.parentId)?.label}
-              />
-            ))}
+            {rows.length > 0 && <SkillGroups rows={rows} />}
           </section>
         </div>
       )}
@@ -235,18 +230,61 @@ function contextLabel(key: string) {
     .join(" · ");
 }
 
-function SkillRow({ skill, parent }: { skill: Skill; parent?: string }) {
-  return (
-    <article className="mt-lg border-t border-border pt-lg grid gap-md">
-      <div className="flex flex-wrap justify-between items-center gap-sm">
-        <div>
-          {parent && <p className="text-sm text-on-surface-variant">{parent}</p>}
-          <h3 className="font-semibold text-base">{skill.label}</h3>
-          <p className="text-on-surface-variant">{skill.objective}</p>
+function SkillGroups({ rows }: { rows: Skill[] }) {
+  const children = new Map<string, Skill[]>();
+  const ids = new Set(rows.map((row) => row.id));
+  const roots: Skill[] = [];
+  for (const row of rows) {
+    if (!row.parentId || !ids.has(row.parentId)) roots.push(row);
+    else {
+      const group = children.get(row.parentId) ?? [];
+      group.push(row);
+      children.set(row.parentId, group);
+    }
+  }
+  function branch(skill: Skill, depth: number) {
+    const items = children.get(skill.id);
+    const Icon = skill.id === "writing" ? PenLine : BookOpenText;
+    const heading = (
+      <div className="skill-heading">
+        <div className="skill-description">
+          <h3>{skill.label}</h3>
+          <p>{skill.objective}</p>
         </div>
         {skill.measurements.length === 0 && <StatusBadge state={skill.state} />}
       </div>
-      <GrammarLink skill={skill.id} />
+    );
+    if (!items)
+      return (
+        <article key={skill.id} className="skill-leaf">
+          <div className="skill-line">
+            {heading}
+            <GrammarLink compact skill={skill.id} />
+          </div>
+          <Evidence skill={skill} />
+        </article>
+      );
+    return (
+      <details key={skill.id} open className="skill-group" data-skill={skill.id}>
+        <summary>
+          {depth === 0 && <Icon size={22} aria-hidden />}
+          {heading}
+          <ChevronDown className="skill-chevron" size={18} aria-hidden />
+        </summary>
+        <div className="skill-children">
+          <GrammarLink compact skill={skill.id} />
+          <Evidence skill={skill} />
+          {items.map((child) => branch(child, depth + 1))}
+        </div>
+      </details>
+    );
+  }
+  return <div className="skill-groups">{roots.map((root) => branch(root, 0))}</div>;
+}
+
+function Evidence({ skill }: { skill: Skill }) {
+  return (
+    <>
       {skill.measurements.map((m) => (
         <div key={m.comparisonKey} className="ui-panel bg-background p-md grid gap-sm">
           <div className="flex flex-wrap items-center justify-between gap-sm">
@@ -288,6 +326,6 @@ function SkillRow({ skill, parent }: { skill: Skill; parent?: string }) {
           {new Date(a.achievedAt).toLocaleDateString()}
         </p>
       ))}
-    </article>
+    </>
   );
 }

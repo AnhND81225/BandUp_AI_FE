@@ -82,6 +82,7 @@ export interface Plan {
   completedTasks: number;
 }
 export interface StartingSkill {
+  kind: "DIAGNOSTIC" | "READING" | "LISTENING";
   skillId: string;
   difficulty: string | null;
   submittedAt: string;
@@ -89,8 +90,24 @@ export interface StartingSkill {
   answered: number;
   correct: number;
 }
+export interface Roadmap {
+  targetBand: number;
+  dailyMinutes: number;
+  examDate: string | null;
+  dateStatus: "SCHEDULED" | "TODAY" | "EXPIRED" | "NOT_BOOKED";
+  strategy: "MAINTAIN" | "BUILD";
+  focusSkill: string | null;
+  phases: {
+    stage: "DIAGNOSTIC" | "PRACTICE" | "CHECK" | "TIMED";
+    start: string;
+    end: string;
+    minutes: number;
+  }[];
+}
 export interface Dashboard {
+  roadmap?: Roadmap;
   baseline?: StartingSkill[];
+  practiceSamples?: StartingSkill[];
   skills: { items: Skill[]; projection: Projection };
   mistakes: Mistake[];
   projection: Projection;

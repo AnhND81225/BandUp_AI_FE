@@ -255,6 +255,7 @@ export function fixture(request, url) {
       skills: { items: [skill], projection },
       mistakes: [],
       projection,
+      baseline: [],
       completedTaskCount: 0,
       trend: [],
     });

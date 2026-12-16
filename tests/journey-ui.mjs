@@ -116,11 +116,42 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      roadmap: {
+        dailyMinutes: profile.dailyMinutes,
+        targetBand: profile.targetBand,
+        strategy: "BUILD",
+        examDate: "2027-01-01",
+        dateStatus: "SCHEDULED",
+        focusSkill: mode === "new" ? null : "grammar.agreement",
+        phases: [
+          ...(mode === "new"
+            ? [{ stage: "DIAGNOSTIC", start: "2026-12-16", end: "2026-12-16", minutes: 30 }]
+            : []),
+          { stage: "PRACTICE", start: "2026-12-17", end: "2026-12-24", minutes: 240 },
+          { stage: "CHECK", start: "2026-12-25", end: "2026-12-28", minutes: 120 },
+          { stage: "TIMED", start: "2026-12-29", end: "2026-12-31", minutes: 90 },
+        ],
+      },
+      practiceSamples:
+        mode === "all-stages"
+          ? [
+              {
+                kind: "READING",
+                skillId: "reading",
+                correct: 3,
+                answered: 4,
+                questions: 4,
+                submittedAt: "2026-12-11T00:00:00Z",
+                difficulty: "A2",
+              },
+            ]
+          : [],
       baseline:
         mode === "new" || mode === "assisted"
           ? []
           : [
               {
+                kind: "DIAGNOSTIC",
                 skillId: "grammar.agreement",
                 difficulty: "A2",
                 questions: 6,
@@ -203,6 +234,13 @@ try {
     await page.setViewportSize({ width, height: 1000 });
     await home();
     await loaded();
+    await page.getByText(/30 min a day/).waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "30 min", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.getByText(/Practice focus/).waitFor();
+    await page.getByText(/240 min total/).waitFor();
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       `Overflow ${width}`,
@@ -277,6 +315,10 @@ try {
   await page.getByRole("button", { name: /Find your starting point/ }).click();
   await page.getByText("4 of 5 correct").waitFor();
   await page.getByText(/1 skipped/).waitFor();
+  await page.getByText("Practice in all four skills").click();
+  await page.getByText(/3 of 4 correct/).waitFor();
+  assert.equal(await page.getByText("Feedback only").count(), 2);
+  await page.screenshot({ path: resolve(artifacts, "baseline.png"), fullPage: true });
   mode = "missing-history";
   await home();
   await loaded();
@@ -306,7 +348,9 @@ try {
   const pending = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/plans/today"));
   await page.getByRole("button", { name: "Refresh saved data" }).click();
   await pending;
-  await page.locator(".journey-stage").nth(1).click();
+  const practice = page.locator(".journey-stage").nth(1);
+  await page.getByText(/240 min total/).waitFor();
+  if ((await practice.getAttribute("aria-expanded")) !== "true") await practice.click();
   await page.getByText("Finding your saved plan…").waitFor();
   await page.locator(".journey-milestones li").waitFor({ state: "attached" });
 

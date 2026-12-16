@@ -1,17 +1,19 @@
 # Learning Journey · 16 December 2026
 
-The learner sees their profile target and four suggested stages on #today. Each stage opens independently. An active timed exam takes priority, then the next lesson in a saved plan (active before ready). The learner can switch stages without losing the plan.
+The learner sees their profile target and four suggested stages on #today. Each stage opens independently. An active timed exam takes priority, then an active lesson or completed plan, then the scheduled phase. The learner can switch stages without losing the plan.
 
 | Practice milestone | Source |
 | --- | --- |
-| Submit a diagnostic or transfer check | A submitted attempt in recent diagnostic history |
+| Answer a diagnostic independently | First scored diagnostic by skill on the current track |
 | Complete a study plan lesson | Dashboard completed task count or a completed task in this plan |
-| Record a skill result | At least one measurement with evidence |
+| Record a skill result | At least one current-track measurement with evidence |
 | Submit a timed exam | Submitted exam in available history |
 
-The milestones describe recorded practice. They do not estimate a band or establish mastery. History lists are limited by the API, so older submissions can fall outside the window. The UI stores no new progress state. A missing history response leaves that stage unknown. Plan and dashboard reads can recover independently. The learner controls plan generation, duration and task selection.
+The milestones describe recorded practice. They do not estimate a band or establish mastery. Older exam submissions can fall outside recent history. Missing baseline data leaves the starting stage unknown. Reading and Listening practice samples are separate from the baseline. The UI stores no new progress state. A missing history response leaves that stage unknown. Plan and dashboard reads can recover independently. The learner controls plan generation, duration and task selection.
 
 The learning record disclosure retains activity counts, measurements, dated achievements, feedback and eligible grammar practice links. My Progress and Mistake DNA remain directly accessible.
+
+The roadmap uses server dates and minutes. The saved daily duration is the default. A session override is scoped to the learner and profile revision. The calendar is advisory and does not generate a plan automatically.
 
 ## Verification
 

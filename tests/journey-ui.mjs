@@ -122,6 +122,18 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      activity:
+        mode === "missing-history"
+          ? undefined
+          : ["new", "empty"].includes(mode)
+            ? { today: "2026-12-11", currentDays: 0, bestDays: 0, studyDays: 0, recentDates: [] }
+            : {
+                today: "2026-12-11",
+                currentDays: 3,
+                bestDays: 5,
+                studyDays: 12,
+                recentDates: ["2026-12-05", "2026-12-08", "2026-12-09", "2026-12-10"],
+              },
       roadmap: {
         dailyMinutes: profile.dailyMinutes,
         targetBand: profile.targetBand,
@@ -189,7 +201,7 @@ await context.route("**/*", async (route) => {
               ? []
               : [
                   {
-                    comparisonKey: "agreement-v1",
+                    comparisonKey: "Academic|A2|exact-choice-v1",
                     achievedAt: "2026-12-10T03:00:00Z",
                     policyVersion: "fixture",
                   },
@@ -261,6 +273,10 @@ try {
       await page.getByRole("button", { name: "30 min", exact: true }).getAttribute("aria-pressed"),
       "true",
     );
+    await page.getByRole("heading", { name: "3-day streak" }).waitFor();
+    assert.equal(await page.locator(".study-week li").count(), 7);
+    assert.equal(await page.locator(".study-week .practiced").count(), 4);
+    await page.getByText(/Submit a task today/).waitFor();
     await page.getByText(/Practice focus/).waitFor();
     await page.getByText(/240 min total/).waitFor();
     assert.ok(
@@ -285,6 +301,8 @@ try {
     if ([390, 1440].includes(width))
       await page.screenshot({ path: resolve(artifacts, `journey-${width}.png`), fullPage: true });
   }
+  await page.locator(".journey-activity summary").click();
+  await page.locator(".journey-milestones time").waitFor();
   await page.getByRole("button", { name: "Continue learning" }).click();
   await page.waitForURL("**/#learning-session");
   assert.deepEqual(
@@ -326,6 +344,8 @@ try {
   mode = "new";
   await home();
   await page.getByRole("button", { name: "Open diagnostic" }).waitFor();
+  await page.getByRole("heading", { name: "Your first study day" }).waitFor();
+  assert.equal(await page.locator(".journey-activity summary").count(), 0);
   await page.screenshot({ path: resolve(artifacts, "new.png"), fullPage: true });
   await page.getByRole("button", { name: /Build your foundation/ }).click();
   await page.getByRole("button", { name: "Create my plan" }).waitFor();
@@ -359,6 +379,7 @@ try {
   await home();
   await loaded();
   await page.getByRole("button", { name: /Stage 4 · Status unknown/ }).waitFor();
+  assert.equal(await page.locator(".study-week").count(), 0);
   assert.equal(await page.getByText(/All four milestones reached/).count(), 0);
   mode = "empty";
   await home();

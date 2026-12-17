@@ -7,6 +7,7 @@ export function SpeakingStudioView() {
   return (
     <AppShell
       coachContext="Speaking Studio"
+      referenceTopic="Speaking fluency"
       coachInsightTitle="Recorded turn practice"
       coachInsightBody="Review your transcript before requesting provisional language feedback. Pronunciation and official band scores are unavailable."
     >

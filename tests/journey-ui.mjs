@@ -67,6 +67,8 @@ const task = (state, n) => ({
     contentHash: "fixture",
     reasonCode: "INDEPENDENT_TRANSFER_DUE",
     evidenceIds: [],
+    repeatedMistake: n === 3,
+    continuedFromYesterday: n === 3,
     difficulty: "B1",
   },
 });
@@ -122,9 +124,16 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
-      scheduledWords: 3,
+      scheduledWords: mode === "all-stages" ? 0 : 3,
       coverage: [
-        { skill: "READING", attempts: 2, independent: 1, lastActivity: "2026-12-10T01:00:00Z" },
+        {
+          skill: "READING",
+          attempts: 2,
+          independent: 1,
+          latestMisses: 2,
+          freshIndependent: 1,
+          lastActivity: "2026-12-10T01:00:00Z",
+        },
       ],
       activity:
         mode === "missing-history"
@@ -145,7 +154,7 @@ await context.route("**/*", async (route) => {
         strategy: "BUILD",
         examDate: "2027-01-01",
         dateStatus: "SCHEDULED",
-        focusSkill: mode === "new" ? null : "grammar.agreement",
+        focusSkill: ["new", "all-stages"].includes(mode) ? null : "grammar.agreement",
         phases: [
           ...(mode === "new"
             ? [{ stage: "DIAGNOSTIC", start: "2026-12-16", end: "2026-12-16", minutes: 30 }]
@@ -313,6 +322,10 @@ try {
     assert.equal(await page.locator(".journey-stage").count(), 4);
     assert.equal(await page.locator(".journey-stage[aria-expanded=true]").count(), 1);
     assert.match(await page.locator(".journey-next").innerText(), /Practice step 3/);
+    assert.match(await page.locator(".journey-next").innerText(), /Carried over from yesterday/);
+    assert.match(await page.locator(".journey-next").innerText(), /multiple independent attempts/);
+    assert.equal(await page.locator(".journey-stage[aria-current=step]").count(), 1);
+    assert.equal(await page.locator(".journey-track i").count(), 4);
     assert.match(await page.locator(".journey-next").innerText(), /5 of 15 planned min complete/);
     await page.getByText("1 skipped", { exact: true }).waitFor();
     assert.equal(await page.locator(".journey-step").count(), 4);
@@ -396,6 +409,14 @@ try {
   await home();
   await page.getByText(/All four milestones reached/).waitFor();
   assert.equal(await page.locator(".stage-marker.done").count(), 4);
+  await page
+    .getByText(/You missed 2 questions/)
+    .first()
+    .waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "Open Reading Studio" }).first().getAttribute("href"),
+    "#reading-studio",
+  );
   await page.getByRole("button", { name: /Find your starting point/ }).click();
   await page.getByText("4 of 5 correct").waitFor();
   await page
@@ -410,6 +431,7 @@ try {
   await home();
   await loaded();
   await page.getByRole("button", { name: /Stage 4 · Status unknown/ }).waitFor();
+  assert.equal(await page.locator(".journey-track").count(), 0);
   assert.equal(await page.locator(".study-week").count(), 0);
   assert.equal(await page.getByText(/All four milestones reached/).count(), 0);
   mode = "empty";

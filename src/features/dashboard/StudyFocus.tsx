@@ -4,6 +4,42 @@ import type { Dashboard } from "../../services/adaptive";
 import { GrammarLink } from "../knowledge/Grammar";
 import { skillLabel } from "../mistakes/labels";
 const studios = ["Listening", "Reading", "Writing", "Speaking"];
+// The planner owns assigned work. These links only suggest separate studio practice.
+export function studioSuggestion(data: Dashboard) {
+  if (!data.coverage) return;
+  const choices = studios.map((name) => {
+    const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
+    const objective = name === "Reading" || name === "Listening";
+    if (!row) return { name, priority: 3, reason: "No assessment recorded yet." };
+    if (objective && row.independent && row.freshIndependent === 0)
+      return { name, priority: 1, reason: "Your last check is due for review." };
+    if (objective && row.independent && row.latestMisses)
+      return {
+        name,
+        priority: 0,
+        reason: `You missed ${row.latestMisses} ${row.latestMisses === 1 ? "question" : "questions"} on your last independent check.`,
+      };
+    if (objective && !row.independent)
+      return { name, priority: 2, reason: "Try a check without hints." };
+  });
+  return choices.filter((c) => c !== undefined).sort((a, b) => a.priority - b.priority)[0];
+}
+
+function StudioStep({ data }: { data: Dashboard }) {
+  const step = studioSuggestion(data);
+  if (!step) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-sm my-sm">
+      <p className="grow">
+        <strong>{step.name}</strong> · {step.reason}
+      </p>
+      <a className="ui-button" href={"#" + step.name.toLowerCase() + "-studio"}>
+        Open {step.name} Studio
+      </a>
+    </div>
+  );
+}
+
 export function Coverage({ data }: { data: Dashboard }) {
   if (!data.coverage) return null;
   return (
@@ -13,6 +49,7 @@ export function Coverage({ data }: { data: Dashboard }) {
         Current track · Independent checks count answered, reviewed questions. Writing and Speaking
         provide feedback only.
       </p>
+      <StudioStep data={data} />
       <div className="grid gap-sm sm:grid-cols-2 xl:grid-cols-4">
         {studios.map((name) => {
           const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
@@ -57,7 +94,14 @@ export function Coverage({ data }: { data: Dashboard }) {
 export function StudyFocus({ data }: { data: Dashboard }) {
   const skill = data.roadmap?.focusSkill;
   const due = data.scheduledWords;
-  if (!due && !skill?.startsWith("grammar.")) return null;
+  const studio = !due && !skill?.startsWith("grammar.") && studioSuggestion(data);
+  if (!studio && !due && !skill?.startsWith("grammar.")) return null;
+  if (studio)
+    return (
+      <section className="ui-surface px-md py-sm" aria-label="Studio suggestion">
+        <StudioStep data={data} />
+      </section>
+    );
   return (
     <section
       className="ui-surface flex items-center flex-wrap gap-md p-md"
@@ -90,6 +134,19 @@ export function focusTip(data: Dashboard | null) {
     );
   if (data?.scheduledWords)
     return "Your vocabulary review is due. Recall the meaning before revealing the answer, then rate each word.";
+  const step = data && studioSuggestion(data);
+  if (step)
+    return (
+      step.reason +
+      " " +
+      (step.name === "Listening"
+        ? "Listen once, then compare the transcript after submitting."
+        : step.name === "Reading"
+          ? "Locate the sentence supporting each answer before submitting."
+          : step.name === "Writing"
+            ? "Outline a claim and one supporting example before writing."
+            : "Record one answer and listen for pauses before trying again.")
+    );
   return undefined;
 }
 

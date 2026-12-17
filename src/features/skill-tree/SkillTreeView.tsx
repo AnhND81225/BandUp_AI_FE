@@ -66,6 +66,7 @@ function Progress() {
   return (
     <AppShell
       coachContext="My Progress"
+      referenceTopic={data?.roadmap?.focusSkill ? skillLabel(data.roadmap.focusSkill) : undefined}
       coachInsightBody={focusTip(data)}
       coachPrompt={
         data?.roadmap?.focusSkill

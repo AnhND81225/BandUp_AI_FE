@@ -87,6 +87,13 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
   return (
     <AppShell
       coachContext={title}
+      referenceTopic={
+        !location.attemptId
+          ? listening
+            ? "Listening for detail"
+            : "Reading for evidence"
+          : undefined
+      }
       coachInsightTitle="Find the evidence"
       coachInsightBody={
         listening

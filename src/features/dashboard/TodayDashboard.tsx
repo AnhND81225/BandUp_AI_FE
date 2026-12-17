@@ -347,13 +347,21 @@ function Journey({ subject }: { subject: string }) {
     return first < 0 ? 1 : first;
   }
   const current = suggestedStage();
+  const knownStages = stages.every((stage) => stage.done !== undefined);
+  const reached = stages.filter((stage) => stage.done).length;
+  const inExam = exams?.some((t) => t.state === "ACTIVE");
+  const lesson =
+    nextTask && !inExam && (!plan?.refreshPending || nextTask.state === "ACTIVE")
+      ? nextTask.content
+      : undefined;
   const [selected, setSelected] = useState<number | null>(null);
   const expanded = selected ?? current;
   const blocked = plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT";
   return (
     <AppShell
       coachContext="Learning Journey"
-      coachInsightTitle="Choose a stage"
+      coachInsightTitle={lesson ? "Your next lesson" : "Choose a stage"}
+      referenceTopic={lesson ? skillLabel(lesson.skillId) : undefined}
       coachPrompt={
         data?.roadmap?.focusSkill
           ? "Use my saved writing to explain how I can practise " +
@@ -362,6 +370,12 @@ function Journey({ subject }: { subject: string }) {
           : undefined
       }
       coachInsightBody={
+        (lesson &&
+          (lesson.repeatedMistake
+            ? "Practise " +
+              skillLabel(lesson.skillId) +
+              " without hints. After submitting, compare your answer with your earlier work."
+            : missionReasons[lesson.reasonCode])) ??
         focusTip(data) ??
         "You can revisit any stage. Open your study plan to choose a lesson that fits your time."
       }
@@ -388,6 +402,16 @@ function Journey({ subject }: { subject: string }) {
               {roadmap?.targetBand.toFixed(1) ?? profile.targetBand.replace("Band ", "")}
             </h2>
             <p>{roadmap ? scheduleLabel(roadmap) : "Choose any of the four stages to begin."}</p>
+            {knownStages && (
+              <div className="journey-track">
+                <div aria-hidden="true">
+                  {stages.map((stage) => (
+                    <i key={stage.title} className={stage.done ? "reached" : ""} />
+                  ))}
+                </div>
+                <small>{reached} of 4 milestones reached</small>
+              </div>
+            )}
             {stages.every((s) => s.done) && (
               <p>All four milestones reached. Keep practising and review your results.</p>
             )}
@@ -411,7 +435,7 @@ function Journey({ subject }: { subject: string }) {
             <path fill="#e55752" d="M263 8q16 -7 33 2l-6 7 6 9q-15 -9 -33 -1Z" />
           </svg>
         </section>
-        {data && !exams?.some((t) => t.state === "ACTIVE") && <StudyFocus data={data} />}
+
         {recordError && <p role="alert">{recordError}</p>}
         {planError && <p role="alert">{planError}</p>}
         {(updateNote || plan?.refreshPending) && (
@@ -430,8 +454,12 @@ function Journey({ subject }: { subject: string }) {
               {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
                 <p>
                   {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min ·{" "}
-                  {missionReasons[nextTask.content.reasonCode] ??
-                    "Practise this skill in a new exercise."}
+                  {lesson?.continuedFromYesterday && "Carried over from yesterday. "}
+                  {lesson?.repeatedMistake &&
+                  nextTask.content.reasonCode === "INDEPENDENT_TRANSFER_DUE"
+                    ? "This pattern appeared in multiple independent attempts. Check it again without hints."
+                    : (missionReasons[nextTask.content.reasonCode] ??
+                      "Practise this skill in a new exercise.")}
                 </p>
               )}
               {mission && (
@@ -496,12 +524,13 @@ function Journey({ subject }: { subject: string }) {
             )}
           </section>
         )}
-        <ol className="journey-road">
+        <ol className="journey-road" aria-label="Journey milestones">
           {stages.map((stage, i) => {
             const phase = roadmap?.phases.find((item) => item.stage === phaseOrder[i]);
             return (
               <li key={stage.title} className={expanded === i ? "is-open" : ""}>
                 <button
+                  aria-current={i === current ? "step" : undefined}
                   className="journey-stage"
                   aria-expanded={expanded === i}
                   onClick={() => setSelected(expanded === i ? -1 : i)}
@@ -517,7 +546,11 @@ function Journey({ subject }: { subject: string }) {
                         : stage.done === undefined
                           ? " · Status unknown"
                           : ""}
-                      {i === current && stage.done === false && !total ? " · Today’s mission" : ""}
+                      {i === current && stage.done === false && !total
+                        ? " · Today’s mission"
+                        : i === current
+                          ? " · Current stage"
+                          : ""}
                     </small>
                     <strong>{stage.title}</strong>
                     {phase && (
@@ -703,6 +736,7 @@ function Journey({ subject }: { subject: string }) {
             );
           })}
         </ol>
+        {data && exams && !inExam && <StudyFocus data={data} />}
         <section className="journey-overview" aria-label="Study overview">
           <div className="journey-actions">
             <button className="ui-button" onClick={() => navigate("my-progress")}>

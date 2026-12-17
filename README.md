@@ -8,7 +8,7 @@ BandUp AI helps IELTS learners decide what to practise today and whether a corre
 
 **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**
 
-This checkout includes [M12 work in progress](docs/M12-LEARNING.md). The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
+This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md). The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
 | Status | Meaning | Scope |
 | --- | --- | --- |
@@ -32,10 +32,10 @@ These are captures of the running frontend with synthetic accounts and API respo
 ## 3. Core user journeys
 
 1. **Set a goal.** Sign in, choose a target band and study preferences, then take an available diagnostic. A target stays separate from assessed ability.
-2. **Choose a lesson.** [Learning Journey](docs/UI-LEARNING-JOURNEY-HANDOFF.md) shows stages toward the target, a daily plan and a study streak. Choose a time budget or resume an assigned step. A missing reviewed task can leave a step unavailable.
+2. **Choose a lesson.** [Learning Journey](docs/UI-LEARNING-JOURNEY-HANDOFF.md) shows stages toward the target, a daily plan and a study streak. Choose a time budget or resume an assigned step. The mission explains repeated mistakes and lessons carried over from yesterday. A missing reviewed task can leave a step unavailable.
 3. **Submit work.** Open Writing Task 1 or 2, edit a revision and check the save state. Submission freezes that version. Learning Hub reopens saved work by ID.
 4. **Review feedback.** Return to the assessment while processing continues. Inspect cited text, hints and a guided correction. [AI Coach](docs/UI-COACH-HANDOFF.md) uses a saved guided Writing attempt for personalized replies. General sidebar prompts are navigation guidance.
-5. **Check the skill again.** Mistake DNA groups findings. A guided correction starts repair. Fresh independent checks on separate dates supply evidence for resolution and mastery. My Progress separates skill accuracy from IELTS bands.
+5. **Check the skill again.** Mistake DNA groups findings. A guided correction starts repair. Fresh independent checks on separate dates supply evidence for resolution and mastery. My Progress suggests a studio based on recent misses, overdue checks and missing evidence. Milestones and skill accuracy stay separate from IELTS bands.
 6. **Manage account data.** Settings supports explicit legacy import and confirmed export or deletion requests. Export completion requires a final manifest. Deletion goes through controlled processing.
 
 | Practice area | Available interaction and limits |

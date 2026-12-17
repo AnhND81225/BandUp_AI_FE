@@ -72,6 +72,7 @@ export interface CoachRecentItem {
 interface AppShellProps {
   children: React.ReactNode;
   coachContext: string;
+  referenceTopic?: string;
   coachPrompt?: string;
   coachInsightTitle?: string;
   coachInsightBody?: string;
@@ -84,6 +85,7 @@ interface AppShellProps {
 export function AppShell({
   children,
   coachContext,
+  referenceTopic,
   coachPrompt,
   coachInsightTitle = "Evidence before progress",
   coachInsightBody = "Open a saved writing attempt for grounded coaching. Independent checks determine assessed progress.",
@@ -293,7 +295,11 @@ export function AppShell({
           ) : null}
 
           {route !== "exam-center" && (
-            <CoachReferences key={profile.examTrack + route} track={profile.examTrack} />
+            <CoachReferences
+              topic={referenceTopic}
+              key={profile.examTrack + route}
+              track={profile.examTrack}
+            />
           )}
           {!coachAttemptId ? (
             <div className="flex flex-col gap-sm text-body-sm">

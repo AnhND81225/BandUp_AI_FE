@@ -20,8 +20,15 @@ export function useSavedCoach(subject: string, locationKey: string) {
   const [revision, refresh] = useState(0);
   const scope = useRef(new AbortController());
   const sending = useRef(false);
-  const attemptId =
-    appLocation(locationKey).attemptId ?? recoveryGet(lastAttemptKey(subject), "session");
+  const location = appLocation(locationKey);
+  const blocked =
+    location.invalidResource ||
+    location.route === "diagnostic" ||
+    (location.route === "exam-center" && !!location.attemptId);
+  const writing = ["writing-task1", "writing-studio", "assessment"].includes(location.route);
+  const attemptId = blocked
+    ? null
+    : ((writing ? location.attemptId : null) ?? recoveryGet(lastAttemptKey(subject), "session"));
   const show = (thread: Thread) =>
     setMessages({
       saved: thread.messages.map((message) => ({

@@ -335,6 +335,13 @@ export function RagEvaluationPanel({
             {displayLabel(report.provider_mode || "Pending")}
           </summary>
           <p>{report.error_code}</p>
+          {report.metrics && (
+            <p>
+              Evidence · {String(report.metrics.answerableCases ?? "Unknown")} answerable ·{" "}
+              {String(report.metrics.noContextCases ?? "Unknown")} without context. Both groups are
+              required for release.
+            </p>
+          )}
           <p className="break-all">
             Target {report.target_index || "Current corpus"} · {report.model}
           </p>

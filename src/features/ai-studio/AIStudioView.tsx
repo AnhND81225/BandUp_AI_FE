@@ -15,7 +15,7 @@ const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: 
   },
   "AI Roleplay": {
     route: "speaking-studio",
-    subtitle: "Roleplay scenarios are unavailable.",
+    subtitle: "Choose a situation, record a response and request a follow-up.",
   },
   "Shadowing Studio": {
     route: "listening-studio",
@@ -38,7 +38,6 @@ export function AIStudioView() {
   } = useAppStore();
 
   const launchStudio = (studioName: string) => {
-    if (studioName === "AI Roleplay") return;
     setSelectedAIStudio(studioName);
     const cfg = STUDIO_ROUTES[studioName];
     if (cfg?.mode === "shadowing") {
@@ -173,15 +172,15 @@ export function AIStudioView() {
               id="roleplay-availability"
               className="font-label text-label-sm text-on-surface-secondary"
             >
-              Unavailable
+              Guided voice practice
             </span>
             <button
               type="button"
               aria-describedby="roleplay-availability"
-              onClick={() => setSelectedAIStudio("AI Roleplay")}
+              onClick={() => launchStudio("AI Roleplay")}
               className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
             >
-              View details
+              Choose a scenario
             </button>
           </footer>
         </article>
@@ -280,7 +279,7 @@ export function AIStudioView() {
         </div>
         <ActionPillButton
           type="button"
-          disabled={selectedAIStudio === "AI Roleplay"}
+
           onClick={() => launchStudio(selectedAIStudio)}
         >
           Launch Workspace

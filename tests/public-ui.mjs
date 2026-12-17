@@ -102,7 +102,7 @@ try {
     await page.locator("#features").scrollIntoViewIfNeeded();
     await page.getByText("More about learning and account controls").click();
     await page
-      .getByText("Full mock exams and spaced repetition are planned.", {
+      .getByText("Full mock exams are planned. Scheduled vocabulary review is available in Knowledge Hub.", {
         exact: false,
       })
       .waitFor();

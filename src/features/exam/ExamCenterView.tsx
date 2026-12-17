@@ -1,3 +1,4 @@
+import { CoverageCheck } from "../dashboard/StudyFocus";
 import { appLocation } from "../../services/routes";
 import { TimedExam, Simulations } from "./TimedExam";
 import { ClipboardList, FileCheck2, LockKeyhole, PenLine, RefreshCw } from "lucide-react";
@@ -106,6 +107,7 @@ function ExamCenter({ subject }: { subject: string }) {
       <h1 className="font-headline text-headline-lg">Exam Center</h1>
       <div className="@container grid gap-lg min-w-0">
         <Simulations />
+        <CoverageCheck />
         <section className="grid @xl:grid-cols-2 gap-md" aria-label="Practice options">
           <article className="ui-surface !bg-[var(--ui-pastel-blue)] p-lg @xl:p-xl flex flex-col gap-md items-start">
             <PenLine aria-hidden className="text-primary" />
@@ -246,7 +248,8 @@ function ExamCenter({ subject }: { subject: string }) {
         </section>
         <aside className="flex items-center gap-sm text-sm text-on-surface-variant">
           <LockKeyhole size={16} className="shrink-0" aria-hidden />
-          Full IELTS mock exams are not available yet.
+          Timed practice uses reviewed sections. Only Listening and Reading receive automatic
+          scores.
         </aside>
       </div>
     </AppShell>

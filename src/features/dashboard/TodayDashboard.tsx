@@ -11,6 +11,8 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import {
   dashboard,
+  studyWeek,
+  studyDate,
   todayPlan,
   makePlan,
   adaptiveSelectionKey,
@@ -29,13 +31,6 @@ const missionReasons: Record<string, string> = {
   COVERAGE_PRACTICE: "Broaden your practice with a new exercise.",
 };
 const phaseOrder = ["DIAGNOSTIC", "PRACTICE", "CHECK", "TIMED"];
-const studyDate = (value: string) =>
-  new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-
 function scheduleLabel(plan: Roadmap) {
   if (plan.dateStatus === "TODAY") return "Your exam is today. Give yourself time to rest.";
   if (plan.dateStatus === "EXPIRED") return "Your exam date has passed. Update it to plan ahead.";
@@ -54,15 +49,8 @@ function StudyWeek({
 }) {
   const [selected, setSelected] = useState<string>();
   const { today, currentDays, bestDays, studyDays, recentDates } = activity;
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(today + "T00:00:00Z");
-    date.setUTCDate(date.getUTCDate() - 6 + index);
-    return date.toISOString().slice(0, 10);
-  });
+  const { days, summaries } = studyWeek(activity, trend);
   const recorded = recentDates.includes(today);
-  const summaries = trend.filter(
-    (row) => days.includes(row.studyDate) && recentDates.includes(row.studyDate),
-  );
   const detail = summaries.find((row) => row.studyDate === selected) ?? summaries[0];
   return (
     <div className="study-week">
@@ -186,6 +174,8 @@ function PracticeSamples({ samples }: { samples: NonNullable<Dashboard["practice
   );
 }
 
+import { DailyNote } from "../settings/StudyReminder";
+import { StudyFocus, focusTip } from "./StudyFocus";
 export function TodayDashboard() {
   const subject = useSessionSubject();
   return <Journey key={subject} subject={subject} />;
@@ -364,7 +354,17 @@ function Journey({ subject }: { subject: string }) {
     <AppShell
       coachContext="Learning Journey"
       coachInsightTitle="Choose a stage"
-      coachInsightBody="You can revisit any stage. Open your study plan to choose a lesson that fits your time."
+      coachPrompt={
+        data?.roadmap?.focusSkill
+          ? "Use my saved writing to explain how I can practise " +
+            skillLabel(data.roadmap.focusSkill) +
+            ". Suggest one exercise without giving the answer."
+          : undefined
+      }
+      coachInsightBody={
+        focusTip(data) ??
+        "You can revisit any stage. Open your study plan to choose a lesson that fits your time."
+      }
     >
       <div className="learning-journey">
         <header className="journey-heading">
@@ -379,6 +379,7 @@ function Journey({ subject }: { subject: string }) {
             Refresh
           </button>
         </header>
+        {exams && !exams.some((t) => t.state === "ACTIVE") && <DailyNote subject={subject} />}
         <section className="journey-hero" aria-label="Study goal">
           <div>
             <span>{profile.examTrack} IELTS · Your goal</span>
@@ -410,6 +411,7 @@ function Journey({ subject }: { subject: string }) {
             <path fill="#e55752" d="M263 8q16 -7 33 2l-6 7 6 9q-15 -9 -33 -1Z" />
           </svg>
         </section>
+        {data && !exams?.some((t) => t.state === "ACTIVE") && <StudyFocus data={data} />}
         {recordError && <p role="alert">{recordError}</p>}
         {planError && <p role="alert">{planError}</p>}
         {(updateNote || plan?.refreshPending) && (

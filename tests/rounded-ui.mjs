@@ -544,6 +544,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
             ? `?content=${tasks[route === "writing-task1" ? 0 : 1].id}&version=${tasks[route === "writing-task1" ? 0 : 1].versionId}`
             : "";
       await page.goto(`${origin}/#${route}${query}`);
+      if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
       await page.locator("h1").first().waitFor();
       assert.ok(
         await page

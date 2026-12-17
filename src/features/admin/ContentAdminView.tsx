@@ -9,7 +9,9 @@ import { OwnerPracticePanel } from "./OwnerPracticePanel";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 
+import { BankReadiness, type BankStatus } from "./BankReadiness";
 export interface Revision {
+  bankStatus?: BankStatus;
   track?: string;
   type?: string;
   id: string;
@@ -252,6 +254,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   return (
     <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
+      {!busy && !message && <BankReadiness items={items} />}
       <ReadingBank
         sources={sources}
         rows={items.filter((row) => row.type === "READING")}

@@ -164,7 +164,13 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
-  if (process.argv.includes("--coach")) {
+  if (process.argv.includes("--m12")) {
+    const suite = await import("./m12-ui.mjs");
+    adminPermissions = ["admin:access", "content:author", "content:review", "content:publish"];
+    extraFixture = suite.fixture;
+    await suite.check(page,origin,artifacts);
+    assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--coach")) {
     const coach = await import("./coach-ui.mjs");
     extraFixture = coach.fixture;
     await coach.check(page, origin, artifacts);

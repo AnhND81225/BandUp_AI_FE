@@ -8,13 +8,13 @@ BandUp AI helps IELTS learners decide what to practise today and whether a corre
 
 **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**
 
-This checkout includes M11e. The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
+This checkout includes [M12 work in progress](docs/M12-LEARNING.md). The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
 | Status | Meaning | Scope |
 | --- | --- | --- |
 | IMPLEMENTED | Executable application path | Onboarding, Learning Journey, Learning Hub, Writing, saved sessions, assessment review, Mistake DNA, My Progress and Settings |
 | PARTIALLY IMPLEMENTED | Working subset with explicit limits | Diagnostic, AI Studio, Speaking, Reading, Listening, Knowledge Hub, Exam Center and Admin Console |
-| PLANNED | Target without a verified delivery here | Full four-skill timed simulation, externally validated grading and a monitored learner pilot |
+| PLANNED | Target without a verified delivery here | Full-length IELTS simulation, externally validated grading and a monitored learner pilot |
 | MOCKED | Fixtures or simulation only | Browser test responses and legacy development previews |
 
 ## 2. Product screenshots
@@ -42,7 +42,7 @@ These are captures of the running frontend with synthetic accounts and API respo
 | --- | --- |
 | [Speaking](docs/M10A-HANDOFF.md) | Consent, private recorded turns, transcript review and language feedback. No pronunciation score |
 | [Reading](docs/M10B-HANDOFF.md) and [Listening](docs/M10C-HANDOFF.md) | Published tasks, saved answers and review. Listening shadowing playback stays on the device |
-| [Exam Center](docs/M10D-HANDOFF.md) | Server-timed Listening and Reading sections |
+| [Exam Center](docs/M10D-HANDOFF.md) | Server-timed Listening and Reading, with optional paired Writing and recorded Speaking |
 | [Vocabulary and Grammar](docs/M10E-HANDOFF.md) | Free recall and guided rewrites support practice. Scheduled vocabulary reviews persist. Independent grammar checks feed progress |
 
 ## 4. Frontend architecture

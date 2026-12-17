@@ -1,4 +1,5 @@
 import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { StudyReminder } from "./StudyReminder";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { SettingsSurface, SettingsArrow } from "./SettingsSurface";
 import "./settings.css";
@@ -89,6 +90,7 @@ export function SettingsView() {
           </button>
         </header>
 
+        <StudyReminder />
         <div className="settings-grid">
           <SettingsSurface>
             <form onSubmit={handleSave} aria-label="Learning preferences" aria-busy={saving}>

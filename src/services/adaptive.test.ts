@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  studyWeek,
   decodeAnswers,
   taskAction,
   independentAttempt,
@@ -104,4 +105,35 @@ test("rate-limit recovery exposes Retry-After without replaying a mutation", asy
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("study week uses seven consecutive local dates even across a year boundary", () => {
+  const row = (studyDate: string) => ({
+    studyDate,
+    submittedAttemptCount: 1,
+    findingAttemptCount: 0,
+    objectiveMeasuredAttemptCount: 0,
+  });
+  const trend = ["2027-01-03", "2027-01-02", "2027-01-01", "2026-12-27", "2026-12-26"].map(row);
+  const week = studyWeek(
+    {
+      today: "2027-01-02",
+      currentDays: 1,
+      bestDays: 1,
+      studyDays: 3,
+      recentDates: ["2026-12-27", "2027-01-02"],
+    },
+    trend,
+  );
+  assert.deepEqual(week.days, [
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+  ]);
+  assert.deepEqual(week.summaries, [trend[1], trend[3]]);
+  assert.deepEqual(studyWeek(undefined, trend).days, trend.map((item) => item.studyDate).reverse());
 });

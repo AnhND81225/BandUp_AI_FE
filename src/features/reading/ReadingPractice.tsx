@@ -408,6 +408,34 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
         </p>
       )}
       {!error && !attempt && <p role="status">Opening exercise…</p>}
+      {submitted && rows && (
+        <details className="ui-surface p-md">
+          <summary className="font-semibold cursor-pointer">Review by question type</summary>
+          {(["PARAPHRASE", "DISTRACTOR"] as const).map((kind) => {
+            const group = rows.filter((r) => r.kind === kind);
+            if (!group.length) return null;
+            return (
+              <p key={kind} className="mt-sm">
+                <strong>
+                  {kind === "PARAPHRASE" ? "Paraphrases" : "Distractors"} ·{" "}
+                  {group.filter((r) => r.correct).length}/{group.length}
+                </strong>{" "}
+                ·{" "}
+                {kind === "PARAPHRASE"
+                  ? "Match the meaning even if the wording changes."
+                  : "Check whether a later detail changes the first impression."}{" "}
+                {group.some((r) => !r.correct) &&
+                  "Revisit questions " +
+                    rows
+                      .map((r, i) => (r.kind === kind && !r.correct ? i + 1 : null))
+                      .filter(Boolean)
+                      .join(", ") +
+                    "."}
+              </p>
+            );
+          })}
+        </details>
+      )}
       {submitted && !rows && !error && <p role="status">Checking answers…</p>}
       {attempt && p && (
         <div className="reading-grid">

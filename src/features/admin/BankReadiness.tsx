@@ -35,6 +35,14 @@ export function BankReadiness({ items }: { items: Revision[] }) {
           <option>General Training</option>
         </select>
       </label>
+      <p role="status" className="my-md text-sm">
+        {
+          kinds.filter((kind) => !rows.some((r) => r.type === kind && r.bankStatus === "ACTIVE"))
+            .length
+        }{" "}
+        of {kinds.length} categories have no visible active revision. Check missing categories
+        before planning practice.
+      </p>
       <div className="grid gap-md mt-md sm:grid-cols-2">
         {kinds.map((kind) => {
           const group = rows.filter((r) => r.type === kind);

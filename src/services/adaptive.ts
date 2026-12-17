@@ -66,6 +66,8 @@ export interface Task {
     contentHash: string;
     reasonCode: string;
     evidenceIds: string[];
+    repeatedMistake?: boolean;
+    continuedFromYesterday?: boolean;
     difficulty: string;
   };
 }
@@ -117,6 +119,7 @@ export interface Dashboard {
     attempts: number;
     independent: number;
     freshIndependent?: number;
+    latestMisses?: number;
     lastActivity: string;
   }[];
   activity?: {

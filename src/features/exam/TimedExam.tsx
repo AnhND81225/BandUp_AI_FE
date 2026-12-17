@@ -403,8 +403,20 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
     });
     return () => c.abort();
   }, [results, reload]);
-  const complete =
-    results.length === 2 && scores.length === 2 && scores.every((n) => typeof n === "number");
+  const sections = results.flatMap((r, i) => {
+    const score = scores[i];
+    return (r.type === "READING" || r.type === "LISTENING") &&
+      typeof score === "number" &&
+      r.total > 0
+      ? [{ type: r.type, score, total: r.total }]
+      : [];
+  });
+  const complete = sections.length === 2;
+  const review = complete
+    ? sections
+        .filter((s) => s.score < s.total)
+        .sort((a, b) => a.score / a.total - b.score / b.total)[0]
+    : undefined;
   return (
     <section className="ui-surface timed-list">
       <h2>{exam.state === "EXPIRED" ? "Time up" : "Exam submitted"}</h2>
@@ -449,14 +461,27 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
       })}
       {complete ? (
         <strong>
-          {scores.reduce<number>((n, v) => n + Number(v), 0)} /{" "}
-          {results.reduce((n, r) => n + r.total, 0)} correct overall
+          {sections.reduce((n, v) => n + v.score, 0)} / {sections.reduce((n, r) => n + r.total, 0)}{" "}
+          {results.length === 2 ? "correct overall" : "correct in Reading and Listening"}
         </strong>
       ) : (
         <button className="ui-button" onClick={() => setReload((n) => n + 1)}>
           Refresh exam results
         </button>
       )}
+      <p>
+        {review && (
+          <span>
+            Start with {review.type === "READING" ? "Reading" : "Listening"}. Review{" "}
+            {review.total - review.score} missed or skipped{" "}
+            {review.total - review.score === 1 ? "question" : "questions"} before the next timed
+            session.{" "}
+          </span>
+        )}
+        <a href="#today" className="ui-button">
+          Return to Learning Journey
+        </a>
+      </p>
       <p>
         Practice results only. Writing and Speaking are unscored. IELTS readiness cannot be
         determined.

@@ -446,3 +446,24 @@ button.day-mark:focus-visible {
     font-size: 11px;
   }
 }
+.journey-track {
+  margin-top: 16px;
+  max-width: 310px;
+}
+.journey-track > div {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.journey-track i {
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+  background: #ded9ef;
+}
+.journey-track .reached {
+  background: #6952cc;
+}
+.journey-stage[aria-current="step"] .stage-marker:not(.done) {
+  box-shadow: 0 0 0 4px #7057cc24;
+}

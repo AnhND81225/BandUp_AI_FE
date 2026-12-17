@@ -1,3 +1,4 @@
+import { GrammarLink } from "../knowledge/Grammar";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { attempts, patternLabel, skillLabel } from "./labels";
 import { StatusBadge } from "../../components/common/StatusBadge";
@@ -213,6 +214,17 @@ function MistakeHistory({ subject }: { subject: string }) {
                     )}
                   </article>
                 ))}
+                <GrammarLink skill={detail.skillId} />
+                {["reading", "listening", "writing", "speaking"].includes(
+                  detail.skillId.split(".")[0],
+                ) && (
+                  <a
+                    className="ui-button self-start"
+                    href={"#" + detail.skillId.split(".")[0] + "-studio"}
+                  >
+                    Practise {skillLabel(detail.skillId)}
+                  </a>
+                )}
                 {detail.transfers.map((t) => (
                   <p key={t.id}>Independent transfer due {new Date(t.dueAt).toLocaleString()}</p>
                 ))}

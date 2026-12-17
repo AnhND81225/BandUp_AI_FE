@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { knowledgePage, knowledgeDetail, type KnowledgeDetail } from "../../services/knowledge";
 
-export function CoachReferences({ track }: { track: string }) {
+export function CoachReferences({ track, topic }: { track: string; topic?: string }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -30,6 +30,20 @@ export function CoachReferences({ track }: { track: string }) {
   return (
     <details className="text-body-sm p-sm">
       <summary className="cursor-pointer font-semibold">Find a reviewed explanation</summary>
+      {topic && (
+        <button
+          type="button"
+          disabled={busy}
+          className="ui-button mt-sm"
+          onClick={() => {
+            setQuery(topic);
+            setSource(undefined);
+            setNotice("");
+          }}
+        >
+          Use topic · {topic}
+        </button>
+      )}
       <form
         className="flex flex-col gap-sm mt-sm"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { Outline } from "./Outline";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { appLocation, routeHash } from "../../services/routes";
 import { localRecovery, sessionRecovery } from "../../services/recoveryStorage";
@@ -72,7 +73,7 @@ export function CatalogWritingView() {
   if (!item)
     return (
       <main className="p-xl flex flex-col gap-lg">
-        <h1>Writing Studio</h1>
+        <h1 className="font-headline text-title-md">Writing Studio</h1>
         <p role="status">{error || "Loading published task…"}</p>
         <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Choose a task
@@ -107,6 +108,7 @@ function PracticeEditor({
   const { navigate, route } = useAppStore();
   const root = `bandup_practice_v1:${encodeURIComponent(subject)}:${item.versionId}`;
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [versions, setVersions] = useState<Attempt[]>([]);
   const [text, setText] = useState("");
   const [status, setStatus] = useState("Loading saved attempt…");
   const [retainedText, setRetainedText] = useState<string | null>(null);
@@ -222,6 +224,13 @@ function PracticeEditor({
       try {
         const next = await saveDraft(current.id, value, current.revision);
         if (!mounted.current) return;
+        if (current.text.trim())
+          setVersions((old) =>
+            [
+              current,
+              ...old.filter((v) => v.id === current.id && v.revision !== current.revision),
+            ].slice(0, 5),
+          );
         adopt(next, true);
         if (editor.current !== next.text) {
           keepBuffer(next.id, editor.current, next.revision);
@@ -413,7 +422,7 @@ function PracticeEditor({
   if (!attempt)
     return (
       <main className="p-xl">
-        <h1>Writing Studio</h1>
+        <h1 className="font-headline text-title-md">Writing Studio</h1>
         <p role="status">{status}</p>
         {problem ? <p role="alert">{problem}</p> : null}
         <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
@@ -443,6 +452,26 @@ function PracticeEditor({
           <p>
             Content revision {attempt.contentVersion} · {attempt.content.minWords} suggested words
           </p>
+          {attempt.mode === "GUIDED" && attempt.state === "DRAFT" && !submitting && !conflict && (
+            <Outline
+              key={attempt.id}
+              attempt={{ ...attempt, text }}
+              insert={(block) => edit([text, block].filter(Boolean).join("\n\n"))}
+            />
+          )}
+          {versions.some((v) => v.id === attempt.id) && (
+            <details>
+              <summary>Earlier drafts in this session</summary>
+              {versions
+                .filter((v) => v.id === attempt.id)
+                .map((v) => (
+                  <details key={v.revision}>
+                    <summary>Revision {v.revision}</summary>
+                    <p className="whitespace-pre-wrap break-words">{v.text}</p>
+                  </details>
+                ))}
+            </details>
+          )}
           <details className="text-body-sm ui-muted">
             <summary>Attempt details</summary>
             <p className="break-all">Attempt: {attempt.id}</p>

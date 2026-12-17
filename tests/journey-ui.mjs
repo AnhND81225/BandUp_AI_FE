@@ -122,6 +122,10 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      scheduledWords: 3,
+      coverage: [
+        { skill: "READING", attempts: 2, independent: 1, lastActivity: "2026-12-10T01:00:00Z" },
+      ],
       activity:
         mode === "missing-history"
           ? undefined
@@ -223,6 +227,7 @@ await context.route("**/*", async (route) => {
               skillIds: ["reading", "writing.task2"],
             },
             { studyDate: "2026-12-09", submittedAttemptCount: 1 },
+            { studyDate: "2026-11-20", submittedAttemptCount: 5, skillIds: ["listening"] },
           ],
     });
   }
@@ -284,6 +289,10 @@ try {
       "true",
     );
     await page.getByRole("heading", { name: "3-day streak" }).waitFor();
+    assert.equal(
+      await page.getByRole("link", { name: "Review vocabulary", exact: true }).getAttribute("href"),
+      "#knowledge-hub?study=due",
+    );
     await page.getByText("4 of 7 days studied").waitFor();
     await page.getByText(/2 in the previous 7 days/).waitFor();
     assert.equal(await page.locator(".study-week li").count(), 7);
@@ -450,6 +459,32 @@ try {
   await page.getByRole("button", { name: "Explore your progress" }).click();
   await page.waitForURL("**/#my-progress");
   await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
+  await page.getByText("2 assessed · 1 independent").waitFor();
+  assert.equal(await page.getByText("No assessed work yet").count(), 3);
+  const chart = page.getByRole("region", { name: "Assessment activity" });
+  await chart.getByText("Last 7 days · 5 Dec – 11 Dec").waitFor();
+  assert.equal(await chart.locator("ol time").count(), 7);
+  assert.equal(await chart.locator("ol button").count(), 2);
+  assert.equal(await chart.getByLabel("5 Dec, details unavailable").count(), 1);
+  assert.equal(await chart.getByLabel("11 Dec, no assessed attempts").count(), 1);
+  await chart.getByText("Reading · Writing Task 2").waitFor();
+  await chart.getByRole("button", { name: "9 Dec, 1 attempt" }).press("Enter");
+  assert.equal(await chart.getByRole("status").innerText(), "9 Dec · 1 attempt");
+  await chart.getByText(/Studied, attempt count unavailable/).waitFor();
+  await chart.getByRole("button", { name: "10 Dec, 2 attempts" }).click();
+  await chart.getByText("Reading · Writing Task 2").waitFor();
+  await chart.getByText("Earlier study days (1)").click();
+  await chart.getByText("20 Nov 2026").waitFor();
+  await chart.getByText("Listening", { exact: true }).waitFor();
+  for (const width of [320, 390, 768, 1024, 1440, 1680]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert.ok(
+      await chart.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      "Activity overflow " + width,
+    );
+    if ([390, 1440].includes(width))
+      await chart.screenshot({ path: resolve(artifacts, `progress-week-${width}.png`) });
+  }
   assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
   console.log(
@@ -458,6 +493,7 @@ try {
 } finally {
   release?.();
   await context.unrouteAll({ behavior: "ignoreErrors" });
+  await context.close();
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
 }

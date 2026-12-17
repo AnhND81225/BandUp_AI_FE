@@ -9,7 +9,7 @@ import {
   validateVoiceMedia,
   getVoiceSession,
   listVoiceSessions,
-  mediaPath,
+  saveVoiceMedia,
   speechJob,
   voiceEvaluation,
   type SpeechJob,
@@ -20,7 +20,9 @@ import { Mic, RefreshCw } from "lucide-react";
 import "./speaking.css";
 import { MAX_RECORDING_SECONDS, startRecording, type Recording } from "./recording";
 
+import { useAppStore } from "../../store/useAppStore";
 export function RecordedSpeaking() {
+  const roleplay = useAppStore().selectedAIStudio === "AI Roleplay";
   const subject = useSessionSubject();
   const [sessions, setSessions] = useState<
     { id: string; cue: VoiceSession["cue"]; state: string }[]
@@ -60,7 +62,7 @@ export function RecordedSpeaking() {
       listVoiceSessions(signal).then(async (rows) => {
         if (signal.aborted) return;
         setSessions(rows);
-        if (rows[0]) setVoice(await getVoiceSession(rows[0].id, signal));
+        if (!roleplay && rows[0]) setVoice(await getVoiceSession(rows[0].id, signal));
       }),
       api<{ id: string; label: string }[]>("/content/skills", { signal }).then((rows) => {
         const eligible = rows.filter(
@@ -281,27 +283,7 @@ export function RecordedSpeaking() {
         sha: [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, "0")).join(""),
       };
     }
-    const request = upload.current;
-    let value = await api<VoiceMedia>("/practice/media", {
-      method: "POST",
-      headers: { "Idempotency-Key": request.id },
-      body: JSON.stringify({
-        sessionId: voice.id,
-        bytes: blob.size,
-        sha256: request.sha,
-        consentVersion: "voice-consent-v1",
-      }),
-    });
-    value = validateVoiceMedia(value);
-    if (value.state === "CREATED" && value.uploadUrl)
-      value = await api<VoiceMedia>(mediaPath(value.uploadUrl), {
-        method: "PUT",
-        headers: { "Content-Type": "audio/wav" },
-        body: blob,
-      });
-    if (["CREATED", "UPLOADED"].includes(value.state))
-      value = await api<VoiceMedia>(`/practice/media/${value.id}/complete`, { method: "POST" });
-    value = validateVoiceMedia(value);
+    const value = await saveVoiceMedia(voice.id, upload.current);
     setMedia(value);
     setBlob(null);
     setElapsed(0);
@@ -403,6 +385,33 @@ export function RecordedSpeaking() {
       {!voice ? (
         <>
           <h2>New voice session</h2>
+          <details open={roleplay}>
+            <summary className="cursor-pointer font-semibold">Roleplay scenarios</summary>
+            <p>
+              Choose a situation to set your discussion topic. Record your side first, then request
+              a follow-up.
+            </p>
+            <div className="flex flex-wrap gap-sm my-md">
+              {Object.entries({
+                Seminar:
+                  "Seminar roleplay. You are a student proposing a change to assessment. Explain it to a lecturer and answer their concerns.",
+                Housing:
+                  "Housing roleplay. You are a tenant reporting a repair. Describe the problem to a housing officer and agree on a time.",
+                Workplace:
+                  "Workplace roleplay. You are a team member asking a manager for a deadline change. Explain the trade-offs and suggest a solution.",
+              }).map(([label, cue]) => (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={busy}
+                  className="ui-button"
+                  onClick={() => setTopic(cue)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </details>
           <label htmlFor="voice-topic">Your discussion topic</label>
           <textarea
             id="voice-topic"

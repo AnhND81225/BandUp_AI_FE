@@ -44,3 +44,9 @@ The calendar shows days studied in the last seven days including today. It compa
 Select a checked date to see its attempt count and task skills. The newest available summary opens initially. Dates without a matching trend row keep their static markers. A missing skill list leaves the count visible. Selection uses the current dashboard only and does not persist or trigger a request.
 
 Run `npm run test:journey-ui` after the isolated build. The six-width fixture checks keyboard and pointer selection, counts, names and older payloads. Revert the calendar changes to return to the static strip.
+
+## M11h · My Progress calendar
+
+Select a bar in Assessment activity to inspect attempts and skills. The chart shares the profile calendar with Learning Journey. A check indicates recorded activity with a missing count. A dash indicates no recorded assessment. Expand Earlier study days to inspect older dates available in the dashboard response. The server limits the history to 30 study dates.
+
+Run npm run test:api for the calendar boundary tests and npm run test:journey-ui after the isolated build for pointer, keyboard and responsive checks. npm run test:rounded-ui covers the older dashboard response and the empty state.

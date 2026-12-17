@@ -6,7 +6,13 @@ import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { ListeningPlayer } from "../listening/ListeningPlayer";
 import "../reading/reading.css";
 import "./exam.css";
-type RefItem = { id: string; versionId: string; title: string; type: "LISTENING" | "READING" };
+import { ExamResponse } from "./ExamResponse";
+type RefItem = {
+  id: string;
+  versionId: string;
+  title: string;
+  type: "LISTENING" | "READING" | "WRITING" | "SPEAKING";
+};
 export type Blueprint = {
   id: string;
   title: string;
@@ -36,7 +42,7 @@ type Section = {
   };
 };
 type Result = { attemptId: string; total: number; answered: number; type: RefItem["type"] };
-type Exam = Summary & { section?: Section; results?: Result[] };
+type Exam = Summary & { sectionCount?: number; section?: Section; results?: Result[] };
 const base = "/practice/exams";
 export function Simulations() {
   const { navigate, profile } = useAppStore();
@@ -100,8 +106,8 @@ export function Simulations() {
         Timed practice
       </h2>
       <p>
-        Listening, then Reading. Both sections share one timer. No hints or feedback until you
-        finish.
+        All sections share one timer. Four-skill practice includes an essay and a private recording.
+        No hints or feedback until you finish.
       </p>
       {error && (
         <p role="alert">
@@ -123,7 +129,8 @@ export function Simulations() {
         available.map((b) => (
           <div key={b.id} className="reading-row">
             <strong>
-              {b.title} · {b.minutes} min
+              {b.title} · {b.minutes} min ·{" "}
+              {b.sections?.length === 4 ? "Four skills · microphone needed" : "Listening + Reading"}
             </strong>
             <ActionPillButton disabled={busy || !!error} onClick={() => start(b)}>
               Start exam
@@ -196,7 +203,11 @@ export function TimedExam({ id }: { id: string }) {
     }, 250);
     return () => clearInterval(timer);
   }, [exam, busy, error]);
-  async function change(section: Section, answers?: Record<string, number>) {
+  async function change(
+    section: Section,
+    answers?: Record<string, number>,
+    response?: { writing?: string; mediaId?: string },
+  ) {
     if (busy || error || !remaining) return;
     const submit = !answers;
     if (
@@ -204,11 +215,14 @@ export function TimedExam({ id }: { id: string }) {
       !window.confirm(
         section.position === 1
           ? "Lock Listening and continue to Reading? You cannot return."
-          : "Finish this exam? Unanswered questions will be skipped.",
+          : section.position < (exam?.sectionCount ?? 2)
+            ? "Lock this section and continue? You cannot return."
+            : "Finish this exam? Unanswered questions will be skipped.",
       )
     )
       return;
-    if (answers && exam) setExam({ ...exam, section: { ...section, answers } });
+    if (answers && exam && section.position <= 2)
+      setExam({ ...exam, section: { ...section, answers } });
     const token = section.position + "-" + section.revision;
     if (intent.current.token !== token) intent.current = { token, key: crypto.randomUUID() };
     setBusy(true);
@@ -219,7 +233,8 @@ export function TimedExam({ id }: { id: string }) {
           method: submit ? "POST" : "PATCH",
           headers: submit ? { "Idempotency-Key": intent.current.key } : {},
           body: JSON.stringify({
-            answers: answers ?? section.answers,
+            answers: section.position > 2 ? {} : (answers ?? section.answers),
+            ...response,
             expectedRevision: section.revision,
           }),
         },
@@ -270,18 +285,22 @@ export function TimedExam({ id }: { id: string }) {
         <>
           <div className="reading-row">
             <h2>
-              Section {section.position} of 2 ·{" "}
-              {content.type === "LISTENING" ? "Listening" : "Reading"}
+              Section {section.position} of {exam?.sectionCount ?? 2} ·{" "}
+              {content.type[0] + content.type.slice(1).toLowerCase()}
             </h2>
             <span role="status">
               {busy
                 ? "Saving…"
                 : error
                   ? "Save unconfirmed"
-                  : Object.keys(section.answers).length +
-                    " / " +
-                    content.questions.length +
-                    " saved"}
+                  : section.position > 2
+                    ? Object.keys(section.answers).length
+                      ? "Response saved"
+                      : "No saved response"
+                    : Object.keys(section.answers).length +
+                      " / " +
+                      content.questions.length +
+                      " saved"}
             </span>
           </div>
           <div className="reading-grid" key={section.position}>
@@ -296,30 +315,47 @@ export function TimedExam({ id }: { id: string }) {
               </small>
             </article>
             <section className="ui-surface reading-stack">
-              {content.questions.map((q, i) => (
-                <fieldset key={q.id} disabled={busy || !!error || !remaining}>
-                  <legend>
-                    {i + 1}. {q.prompt}
-                  </legend>
-                  {q.choices.map((choice, j) => (
-                    <label className="reading-choice" key={j}>
-                      <input
-                        type="radio"
-                        name={q.id}
-                        checked={section.answers[q.id] === j}
-                        onChange={() => change(section, { ...section.answers, [q.id]: j })}
-                      />
-                      {choice}
-                    </label>
+              {section.position > 2 ? (
+                <ExamResponse
+                  id={id}
+                  speaking={section.position === 4}
+                  saved={section.answers as unknown as { writing?: string; mediaId?: string }}
+                  disabled={busy || !!error || !remaining}
+                  onChange={(value, submit) => change(section, submit ? undefined : {}, value)}
+                />
+              ) : (
+                <>
+                  {" "}
+                  {content.questions.map((q, i) => (
+                    <fieldset key={q.id} disabled={busy || !!error || !remaining}>
+                      <legend>
+                        {i + 1}. {q.prompt}
+                      </legend>
+                      {q.choices.map((choice, j) => (
+                        <label className="reading-choice" key={j}>
+                          <input
+                            type="radio"
+                            name={q.id}
+                            checked={section.answers[q.id] === j}
+                            onChange={() => change(section, { ...section.answers, [q.id]: j })}
+                          />
+                          {choice}
+                        </label>
+                      ))}
+                    </fieldset>
                   ))}
-                </fieldset>
-              ))}
-              <ActionPillButton
-                disabled={busy || !!error || !remaining}
-                onClick={() => change(section)}
-              >
-                {section.position === 1 ? "Submit Listening" : "Finish exam"}
-              </ActionPillButton>
+                  <ActionPillButton
+                    disabled={busy || !!error || !remaining}
+                    onClick={() => change(section)}
+                  >
+                    {section.position === 1
+                      ? "Submit Listening"
+                      : exam?.sectionCount === 4
+                        ? "Submit Reading"
+                        : "Finish exam"}
+                  </ActionPillButton>
+                </>
+              )}
             </section>
           </div>
         </>
@@ -338,6 +374,8 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
     const c = new AbortController();
     Promise.all(
       results.map(async (r) => {
+        if (r.type === "WRITING" || r.type === "SPEAKING")
+          return r.answered ? "Submitted · unscored" : "Skipped";
         try {
           const data = await api<{
             status: string;
@@ -374,6 +412,12 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
         {new Date(exam.startedAt).toLocaleString()} · {exam.track}
       </p>
       {results.map((r, i) => {
+        if (r.type === "WRITING" || r.type === "SPEAKING")
+          return (
+            <div key={r.attemptId}>
+              {r.type === "WRITING" ? "Writing" : "Speaking"} · {scores[i] ?? "Checking…"}
+            </div>
+          );
         const listening = r.type === "LISTENING",
           Icon = listening ? Headphones : BookOpen;
         return (
@@ -414,7 +458,7 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
         </button>
       )}
       <p>
-        Practice results only. Writing and Speaking were not assessed. IELTS readiness cannot be
+        Practice results only. Writing and Speaking are unscored. IELTS readiness cannot be
         determined.
       </p>
     </section>

@@ -45,6 +45,13 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
       <RetrievalMetrics retrieval={status.retrieval} />
       <p>
         {status.productionQualityGate}. Reviewed cases: {status.reviewedCases}.
+        {status.reviewedCases < 100 && (
+          <span>
+            {" "}
+            At least {100 - status.reviewedCases} more approved cases needed. Check corpus and
+            category coverage before running an evaluation.
+          </span>
+        )}
       </p>
       <div className="grid sm:grid-cols-3 gap-md">
         {(

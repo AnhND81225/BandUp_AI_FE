@@ -111,6 +111,14 @@ export interface Roadmap {
   }[];
 }
 export interface Dashboard {
+  scheduledWords?: number;
+  coverage?: {
+    skill: "READING" | "LISTENING" | "SPEAKING" | "WRITING";
+    attempts: number;
+    independent: number;
+    freshIndependent?: number;
+    lastActivity: string;
+  }[];
   activity?: {
     today: string;
     currentDays: number;
@@ -134,6 +142,30 @@ export interface Dashboard {
     objectiveMeasuredAttemptCount: number;
   }[];
 }
+export const studyDate = (value: string) =>
+  new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+
+// Use the profile calendar date even when the device is in another timezone.
+export function studyWeek(activity: Dashboard["activity"], trend: Dashboard["trend"]) {
+  if (!activity) {
+    const summaries = trend.slice(0, 7);
+    return { days: summaries.map((row) => row.studyDate).reverse(), summaries };
+  }
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(activity.today + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() - 6 + index);
+    return date.toISOString().slice(0, 10);
+  });
+  const summaries = trend.filter(
+    (row) => days.includes(row.studyDate) && activity.recentDates.includes(row.studyDate),
+  );
+  return { days, summaries };
+}
+
 export const dashboard = (signal?: AbortSignal) => api<Dashboard>("/profile/dashboard", { signal });
 export const skills = (signal?: AbortSignal) =>
   api<{ items: Skill[]; projection: Projection }>("/profile/skills", { signal });

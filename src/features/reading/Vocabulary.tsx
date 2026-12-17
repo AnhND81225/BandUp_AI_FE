@@ -40,6 +40,7 @@ export function Vocabulary() {
       });
     return () => c.abort();
   }, [cursor, retry]);
+  const [query, setQuery] = useState("");
   const card = page?.items[index];
   if (error)
     return (
@@ -82,6 +83,34 @@ export function Vocabulary() {
         setShow(false);
       }}
     >
+      <details>
+        <summary className="cursor-pointer font-semibold">Look up a saved word</summary>
+        <label>
+          Search this page by word, meaning or context
+          <input
+            type="search"
+            className="ui-control w-full"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {query.trim() && (
+          <ul>
+            {page.items
+              .filter((w) =>
+                [w.lemma, w.sense, w.context].some((v) =>
+                  v.toLowerCase().includes(query.trim().toLowerCase()),
+                ),
+              )
+              .map((w) => (
+                <li key={w.id} className="my-md">
+                  <strong>{w.lemma}</strong> · {w.sense}
+                  <p>{w.context}</p>
+                </li>
+              ))}
+          </ul>
+        )}
+      </details>
       <WordCard card={card} index={index} count={page.items.length} shown={show} />
       <div className="study-actions">
         {index > 0 && (

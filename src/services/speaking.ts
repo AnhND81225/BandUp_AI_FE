@@ -213,3 +213,31 @@ export async function voiceEvaluation(id: string, signal?: AbortSignal) {
     );
   return value;
 }
+
+export async function saveVoiceMedia(
+  sessionId: string,
+  request: { blob: Blob; id: string; sha: string },
+) {
+  const { blob } = request;
+  let value = await api<VoiceMedia>("/practice/media", {
+    method: "POST",
+    headers: { "Idempotency-Key": request.id },
+    body: JSON.stringify({
+      sessionId,
+      bytes: blob.size,
+      sha256: request.sha,
+      consentVersion: "voice-consent-v1",
+    }),
+  });
+  value = validateVoiceMedia(value);
+  if (value.state === "CREATED" && value.uploadUrl)
+    value = await api<VoiceMedia>(mediaPath(value.uploadUrl), {
+      method: "PUT",
+      headers: { "Content-Type": "audio/wav" },
+      body: blob,
+    });
+  if (["CREATED", "UPLOADED"].includes(value.state))
+    value = await api<VoiceMedia>(`/practice/media/${value.id}/complete`, { method: "POST" });
+  value = validateVoiceMedia(value);
+  return value;
+}

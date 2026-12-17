@@ -1,3 +1,4 @@
+import { CoachReferences } from "./CoachReferences";
 import { Brand } from "../common/Brand";
 import {
   Maximize2,
@@ -71,6 +72,7 @@ export interface CoachRecentItem {
 interface AppShellProps {
   children: React.ReactNode;
   coachContext: string;
+  coachPrompt?: string;
   coachInsightTitle?: string;
   coachInsightBody?: string;
 
@@ -82,6 +84,7 @@ interface AppShellProps {
 export function AppShell({
   children,
   coachContext,
+  coachPrompt,
   coachInsightTitle = "Evidence before progress",
   coachInsightBody = "Open a saved writing attempt for grounded coaching. Independent checks determine assessed progress.",
 
@@ -110,6 +113,23 @@ export function AppShell({
   const [coachExpanded, setCoachExpanded] = useState(false);
   const [coachInput, setCoachInput] = useState("");
 
+  const prompts: Partial<Record<typeof route, string>> = {
+    "mistake-dna":
+      "Which repeated pattern should I look for in my saved essay? Give one example and a hint.",
+    "knowledge-hub":
+      "Choose one expression in my saved writing and explain a more precise alternative.",
+    "reading-studio":
+      "Show me how to paraphrase one sentence from my saved writing while preserving its meaning.",
+    "listening-studio":
+      "Give me two similar phrases from my saved writing and explain how to tell them apart.",
+    "speaking-studio": "Ask me one oral follow-up based on the topic of my saved writing.",
+    "ai-studio":
+      "Help me plan an argument for my saved task. Ask me for evidence before suggesting an outline.",
+    "my-progress":
+      "Use my saved writing and any available learning evidence to suggest one next exercise.",
+    today: "Suggest a short exercise based on the weaknesses in my saved writing.",
+  };
+  const suggested = coachPrompt ?? prompts[route];
   const messages = coachMessages.saved ?? [];
   const stream = React.useRef<HTMLDivElement>(null);
   const expandButton = React.useRef<HTMLButtonElement>(null);
@@ -216,6 +236,19 @@ export function AppShell({
             <strong className="text-body-sm">{coachInsightTitle}</strong>
             <p className="text-body-sm text-on-surface-secondary">{coachInsightBody}</p>
           </div>
+          {coachAttemptId && suggested && (
+            <div className="flex flex-col gap-xs text-body-sm">
+              <span>Chat uses your guided Writing task.</span>
+              <button
+                type="button"
+                className="ui-button"
+                disabled={!!coachInput || coachLoading}
+                onClick={() => setCoachInput(suggested)}
+              >
+                Draft a question for this page
+              </button>
+            </div>
+          )}
           {coachQuickActions && coachQuickActions.length > 0 ? (
             <div className="flex flex-col gap-sm">
               <span className="font-label text-label-md text-on-surface-secondary">
@@ -259,6 +292,9 @@ export function AppShell({
             </div>
           ) : null}
 
+          {route !== "exam-center" && (
+            <CoachReferences key={profile.examTrack + route} track={profile.examTrack} />
+          )}
           {!coachAttemptId ? (
             <div className="flex flex-col gap-sm text-body-sm">
               <strong>Start a conversation</strong>

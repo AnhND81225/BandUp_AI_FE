@@ -1,3 +1,4 @@
+import { CoverageCheck } from "../dashboard/StudyFocus";
 import { skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { ClipboardList, RefreshCw } from "lucide-react";
@@ -238,6 +239,7 @@ export function DiagnosticView() {
           got right. Skipped questions are listed separately.
         </p>
         {!noWork && <p role="status">{message}</p>}
+        {!attempt && !selected && <CoverageCheck />}
         {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
         {error ? <p role="alert">{error}</p> : null}
         {!noWork && (

@@ -5,11 +5,18 @@ import { useEffect, useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
 import { AppShell } from "../../components/layout/AppShell";
-import { dashboard, type Dashboard, type Skill } from "../../services/adaptive";
+import {
+  dashboard,
+  studyWeek,
+  studyDate,
+  type Dashboard,
+  type Skill,
+} from "../../services/adaptive";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
-import { patternLabel, skillLabel } from "../mistakes/labels";
+import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
 
+import { Coverage, focusTip } from "../dashboard/StudyFocus";
 export function SkillTreeView() {
   const subject = useSessionSubject();
   return <Progress key={subject} />;
@@ -57,7 +64,17 @@ function Progress() {
   ] as const;
 
   return (
-    <AppShell coachContext="My Progress">
+    <AppShell
+      coachContext="My Progress"
+      coachInsightBody={focusTip(data)}
+      coachPrompt={
+        data?.roadmap?.focusSkill
+          ? "Use my saved writing to explain how I can practise " +
+            skillLabel(data.roadmap.focusSkill) +
+            ". Suggest one exercise without giving the answer."
+          : undefined
+      }
+    >
       <header className="flex flex-wrap items-center justify-between gap-md">
         <div>
           <h1 className="font-headline text-headline-lg">My Progress</h1>
@@ -90,6 +107,7 @@ function Progress() {
       )}
       {data && (
         <div className="@container grid gap-lg min-w-0 [overflow-wrap:anywhere]">
+          <Coverage data={data} />
           <section
             aria-label="Progress summary"
             className="brand-grid grid @lg:grid-cols-3 gap-sm @lg:gap-md"
@@ -113,7 +131,7 @@ function Progress() {
             ))}
           </section>
           <div className="grid @2xl:grid-cols-[1.35fr_1fr] gap-lg">
-            <Activity trend={data.trend} />
+            <Activity trend={data.trend} activity={data.activity} />
             <section className="ui-surface flex flex-col items-start p-md @lg:p-xl gap-md">
               <h2 className="font-title text-title-lg">Mistake DNA</h2>
               {data.mistakes.length ? (
@@ -170,44 +188,108 @@ function Progress() {
   );
 }
 
-function Activity({ trend }: Pick<Dashboard, "trend">) {
-  const days = trend.slice(0, 7).reverse();
-  const max = Math.max(1, ...days.map((t) => t.submittedAttemptCount));
+function Activity({ trend, activity }: Pick<Dashboard, "trend" | "activity">) {
+  const [selected, setSelected] = useState<string>();
+  const { days, summaries } = studyWeek(activity, trend);
+  const detail = summaries.find((row) => row.studyDate === selected) ?? summaries[0];
+  const max = Math.max(1, ...summaries.map((row) => row.submittedAttemptCount));
+  const earlier = trend.filter((row) => row.studyDate < days[0]);
   return (
-    <section className="ui-surface p-md @lg:p-xl flex flex-col gap-sm">
+    <section
+      className="ui-surface p-md @lg:p-xl flex flex-col gap-sm min-w-0"
+      aria-label="Assessment activity"
+    >
       <h2 className="font-title text-title-lg">Assessment activity</h2>
-      {!days.length ? (
+      {!trend.length && !activity?.studyDays ? (
         <p className="text-on-surface-variant">Your first assessed task will appear here.</p>
       ) : (
         <>
-          <p className="text-sm text-on-surface-variant">Assessed attempts by study day</p>
-          <ol className="flex items-end justify-around gap-xs mt-auto pt-md">
+          <p className="text-sm text-on-surface-variant">
+            {activity
+              ? `Last 7 days · ${studyDate(days[0])} – ${studyDate(activity.today)}`
+              : "Most recent assessed days"}
+          </p>
+          <ol className="progress-days" aria-label="Assessed attempts by date">
             {days.map((day) => {
-              const date = new Date(day.studyDate + "T00:00:00");
-              return (
-                <li
-                  key={day.studyDate}
-                  className="flex flex-col items-center gap-sm flex-1 min-w-0"
-                >
-                  <strong>{day.submittedAttemptCount}</strong>
+              const row = summaries.find((item) => item.studyDate === day);
+              const missing = !row && activity?.recentDates.includes(day);
+              const count = row?.submittedAttemptCount;
+              const label =
+                studyDate(day) +
+                ", " +
+                (row
+                  ? attempts(row.submittedAttemptCount)
+                  : missing
+                    ? "details unavailable"
+                    : "no assessed attempts");
+              const content = (
+                <>
+                  <strong>{count ?? (missing ? "✓" : "–")}</strong>
                   <span
                     aria-hidden="true"
-                    className="bg-primary rounded-t-lg w-3/4 max-w-10"
-                    style={{ height: (104 * day.submittedAttemptCount) / max }}
+                    className="progress-bar"
+                    style={{ height: count ? (104 * count) / max : 3 }}
                   />
-                  <time
-                    dateTime={day.studyDate}
-                    aria-label={date.toLocaleDateString(undefined, { dateStyle: "long" })}
-                    className="text-xs text-center text-on-surface-variant"
-                  >
-                    {date.toLocaleDateString("en", { month: "short" })}
-                    <br />
-                    {date.getDate()}
-                  </time>
+                  <time dateTime={day}>{studyDate(day).replace(" ", "\n")}</time>
+                </>
+              );
+              return (
+                <li key={day} aria-current={day === activity?.today ? "date" : undefined}>
+                  {row ? (
+                    <button
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={detail === row}
+                      onClick={() => setSelected(day)}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <span role="img" aria-label={label}>
+                      {content}
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ol>
+          {activity && activity.recentDates.length > summaries.length && (
+            <p className="text-xs text-on-surface-variant">✓ Studied, attempt count unavailable</p>
+          )}
+          <div role="status" className="progress-day-note">
+            {detail ? (
+              <>
+                <strong>
+                  {studyDate(detail.studyDate)} · {attempts(detail.submittedAttemptCount)}
+                </strong>
+                {!!detail.skillIds?.length && (
+                  <span>{detail.skillIds.map(skillLabel).join(" · ")}</span>
+                )}
+              </>
+            ) : activity?.recentDates.length ? (
+              "Study day details are unavailable."
+            ) : (
+              "No assessed attempts in the last 7 days."
+            )}
+          </div>
+          {earlier.length > 0 && (
+            <details className="progress-earlier">
+              <summary>Earlier study days ({earlier.length})</summary>
+              <ul>
+                {earlier.map((row) => (
+                  <li key={row.studyDate}>
+                    <time dateTime={row.studyDate}>
+                      {studyDate(row.studyDate)} {row.studyDate.slice(0, 4)}
+                    </time>
+                    <strong>{attempts(row.submittedAttemptCount)}</strong>
+                    {!!row.skillIds?.length && (
+                      <span>{row.skillIds.map(skillLabel).join(" · ")}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </>
       )}
     </section>

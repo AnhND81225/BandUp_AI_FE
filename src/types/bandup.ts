@@ -116,7 +116,20 @@ export interface WritingIssue {
   resolved?: boolean;
 }
 
-export interface CoachMessage {
+export interface CoachEvidence {
+  groundingStatus?: "GROUNDED" | "UNAVAILABLE";
+  providerMode?: "OPENAI" | "SIMULATED";
+  learnerContextNotice?: string;
+  citations?: {
+    chunkId: string;
+    documentVersionId: string;
+    quote: string;
+    label?: string | null;
+    attribution?: string | null;
+    url?: string | null;
+  }[];
+}
+export interface CoachMessage extends CoachEvidence {
   id: string;
   role: "user" | "assistant" | "error";
   text: string;

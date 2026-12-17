@@ -1,4 +1,4 @@
-import { CoachReferences } from "./CoachReferences";
+import { CoachReferences, ReplySources } from "./CoachReferences";
 import { Brand } from "../common/Brand";
 import {
   Maximize2,
@@ -333,7 +333,8 @@ export function AppShell({
                         ? "Conversation update"
                         : "AI Coach"}
                   </strong>
-                  <p className="whitespace-pre-wrap">{m.text}</p>
+                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+                  {m.role === "assistant" && <ReplySources reply={m} />}
                 </div>
               ))}
               {coachLoading && (

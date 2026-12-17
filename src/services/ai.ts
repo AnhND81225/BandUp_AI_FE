@@ -1,3 +1,4 @@
+import type { CoachEvidence } from "../types/bandup";
 import { recoveryGet, recoverySet } from "./recoveryStorage";
 import { api } from "./api";
 import type { Feedback } from "./assessment";
@@ -19,7 +20,12 @@ export interface Thread {
   id: string;
   attempt_id: string;
   kind: "COACH" | "SPEAKING_TEXT";
-  messages: { id: string; role: "USER" | "ASSISTANT"; text: string; jobId: string }[];
+  messages: (CoachEvidence & {
+    id: string;
+    role: "USER" | "ASSISTANT";
+    text: string;
+    jobId: string;
+  })[];
   jobs: AiJob[];
 }
 export const listThreads = (attemptId: string, signal?: AbortSignal) =>

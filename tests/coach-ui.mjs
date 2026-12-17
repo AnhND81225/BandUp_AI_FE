@@ -9,6 +9,26 @@ let posts = 0,
   finish = false;
 export function fixture(request, url) {
   const path = url.pathname.slice(7);
+  if (path === "/content/knowledge") {
+    const items = ["Agreement", "Verb forms"].map((title, i) => ({
+      title,
+      id: String(i),
+      versionId: "one",
+      track: url.searchParams.get("track"),
+    }));
+    return { body: { items, nextCursor: null } };
+  }
+  if (path.startsWith("/content/knowledge/")) {
+    const id = path.split("/").pop();
+    return {
+      body: {
+        id,
+        track: "Academic",
+        versionId: "one",
+        chunks: [{ text: id === "0" ? "First explanation" : "Second explanation" }],
+      },
+    };
+  }
   if (path === "/ai/coach/threads") {
     assert.equal(url.searchParams.get("attemptId"), attempt);
     return { body: [thread] };
@@ -31,6 +51,19 @@ export function fixture(request, url) {
     if (finish && messages.length === 1)
       messages.push({
         id: "reply",
+        groundingStatus: "GROUNDED",
+        providerMode: "SIMULATED",
+        learnerContextNotice: "PROFILE_CONTEXT_UNAVAILABLE",
+        citations: [
+          {
+            chunkId: "one",
+            documentVersionId: "v1",
+            label: "Position",
+            quote: "Support your position with examples.",
+            attribution: "Fixture only",
+            url: "javascript:alert(1)",
+          },
+        ],
         role: "ASSISTANT",
         text: "Start with your position, then give one concrete example.",
         jobId: job.id,
@@ -47,6 +80,13 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("link", { name: "Choose a writing task", exact: true }).waitFor();
   assert.equal(await page.getByText("Saved AI Coach", { exact: true }).count(), 0);
   assert.equal(await input.count(), 0);
+  await page.getByText("Find a reviewed explanation").click();
+  await page.getByLabel("Topic across skills").fill("verbs");
+  await button("Find reference").click();
+  await page.getByText("First explanation").waitFor();
+  await button("Verb forms").click();
+  await page.getByText("Second explanation").waitFor();
+  assert.equal(posts, 0);
   await page.evaluate(
     (id) => sessionStorage.setItem("bandup_last_attempt:settings-fixture", id),
     attempt,
@@ -76,6 +116,10 @@ export async function check(page, origin, artifacts) {
   await button("Expand AI Coach").click();
   await dialog.waitFor();
   await dialog.getByText(/Start with your position/).waitFor();
+  await dialog.getByText("Simulated reply").waitFor();
+  await dialog.getByText("Sources (1)").click();
+  await dialog.getByText("Support your position with examples.").waitFor();
+  assert.equal(await dialog.getByRole("link", { name: "Open source" }).count(), 0);
   await page.screenshot({ path: artifacts + "/coach-full.png" });
   await button("Close full screen").click();
   await page.locator(".ui-coach-panel").screenshot({ path: artifacts + "/coach-panel.png" });
@@ -88,9 +132,12 @@ export async function check(page, origin, artifacts) {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1280, height: 800 });
+  messages[1].groundingStatus = "UNAVAILABLE";
   job.state = "REVIEW_NEEDED";
   await button("Refresh saved conversation").click();
   await page.getByText(/The reply needs review/).waitFor();
   assert.equal(posts, 1);
+  await page.getByText(/We can’t verify the sources/).waitFor();
+  assert.equal(await page.getByText(/Start with your position|Sources \(1\)/).count(), 0);
   console.log("Coach history, draft, pending reload and mobile passed");
 }

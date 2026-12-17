@@ -34,7 +34,18 @@ export function useSavedCoach(subject: string, locationKey: string) {
       saved: thread.messages.map((message) => ({
         id: message.id,
         role: message.role === "USER" ? "user" : "assistant",
-        text: message.text,
+        text:
+          message.groundingStatus === "UNAVAILABLE"
+            ? "We can’t verify the sources for this reply. Refresh the conversation to check again."
+            : message.text,
+        ...(message.role === "ASSISTANT" && message.groundingStatus === "GROUNDED"
+          ? {
+              groundingStatus: message.groundingStatus,
+              citations: message.citations,
+              providerMode: message.providerMode,
+              learnerContextNotice: message.learnerContextNotice,
+            }
+          : {}),
       })),
     });
   const showError = (message: string) =>

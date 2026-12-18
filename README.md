@@ -8,7 +8,7 @@ BandUp AI helps IELTS learners decide what to practise today and whether a corre
 
 **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**
 
-This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
+This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). [M16](docs/M16-SKILL-BANK.md) adds four themed sets of editable practice templates and four personal roleplays in Speaking Studio. The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
 | Status | Meaning | Scope |
 | --- | --- | --- |
@@ -80,6 +80,7 @@ flowchart LR
 
 | Operator task | Integration |
 | --- | --- |
+| Prepare practice drafts | [Four-skill templates](src/features/admin/SkillBankTemplates.tsx) loads `GET /admin/content/bank/templates` for authors. Each save needs verified display rights and a reviewer. Listening also needs a matching WAV |
 | Investigate work | [AI operations](src/features/admin/AiOperationsView.tsx) lists AI and assessment jobs. Eligible retry and cancel commands require operational grants |
 | Review spend | Usage summaries and time series show token counts and estimated cost. Unknown amounts remain distinct from zero |
 | Manage limits | Budget managers enable or disable policies via `PATCH /admin/ai/quotas/{id}` with a version and reason |

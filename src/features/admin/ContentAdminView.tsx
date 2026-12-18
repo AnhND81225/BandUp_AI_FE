@@ -1,3 +1,4 @@
+import { SkillBankTemplates } from "./SkillBankTemplates";
 import { GrammarDraft } from "./GrammarDraft";
 import { ExamBank } from "./ExamBank";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
@@ -255,6 +256,9 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
     <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
       {!busy && !message && <BankReadiness items={items} />}
+      {canAuthor && (
+        <SkillBankTemplates sources={sources} refresh={() => setAttempt((n) => n + 1)} />
+      )}
       <ReadingBank
         sources={sources}
         rows={items.filter((row) => row.type === "READING")}

@@ -393,6 +393,14 @@ export function RecordedSpeaking() {
             </p>
             <div className="flex flex-wrap gap-sm my-md">
               {Object.entries({
+                "Repair cafe":
+                  "You volunteer at a repair cafe. Explain a repair to a visitor and suggest how to prevent another breakdown.",
+                "Night bus":
+                  "You work at a hospital. Ask a transport planner for a new night bus stop and explain who would use it.",
+                "Rooftop garden":
+                  "You want to start a garden on a shared roof. Persuade a neighbour to help and agree on a watering schedule.",
+                "Library of things":
+                  "You are joining a tool library. Ask how to borrow a drill and what to do if it breaks.",
                 Seminar:
                   "Seminar roleplay. You are a student proposing a change to assessment. Explain it to a lecturer and answer their concerns.",
                 Housing:

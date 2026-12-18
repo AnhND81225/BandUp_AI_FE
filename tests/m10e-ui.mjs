@@ -5,6 +5,9 @@ const word = {
   id: id(1),
   revision: 0,
   lemma: "shelter",
+  topic: "Housing",
+  ipa: "/ˈʃeltə/",
+  collocation: "seek shelter",
   context: "We found shelter.",
   sense: "protection",
 };
@@ -76,6 +79,13 @@ export function fixture(request, url) {
     draft = true;
     return reply({ state: "DRAFT" });
   }
+  if (path === "/profile/vocabulary/notes") {
+    assert.equal(request.postDataJSON().origin, "LISTENING");
+    assert.equal(request.postDataJSON().lemma, "workshop");
+    return reply({ id: id(110), created: true });
+  }
+  if (path === "/profile/vocabulary/stats")
+    return reply({ total: 4, due: 1, recalled: 3, retained: 1, reviews: 4 });
   if (path === "/profile/vocabulary")
     return reply({
       items: [
@@ -238,6 +248,21 @@ export async function check(page, origin, artifacts) {
   unchecked = false;
   await page.goto(origin + "/#knowledge-hub");
   await open("My vocabulary");
+  await page.getByText("Save a word", { exact: true }).click();
+  const note = page.locator(".language-tool");
+  await note.locator('[name="origin"]').selectOption("Listening");
+  await note.getByLabel("Word or phrase").fill("workshop");
+  await note.getByLabel("Meaning").fill("practical class");
+  await note.getByLabel("Example sentence").fill("No matching word.");
+  await click("Save personal card");
+  await note.getByRole("alert").waitFor();
+  await note.getByLabel("Example sentence").fill("We ran a workshop.");
+  await click("Save personal card");
+  await note.getByText(/Added to My vocabulary/).waitFor();
+  await page.getByText("Save a word", { exact: true }).click();
+  await page.getByLabel("Practise on this page").selectOption("topic-Housing");
+  assert.equal(await page.getByRole("button", { name: /02 orchard/ }).count(), 0);
+  await page.getByLabel("Practise on this page").selectOption("");
   await page.getByRole("button", { name: /02 orchard/ }).click();
   await page.getByRole("heading", { name: "orchard" }).waitFor();
   await page.getByRole("button", { name: /01 shelter/ }).click();
@@ -277,6 +302,22 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("button", { name: /02 Past continuous/ }).click();
   await page.getByRole("heading", { name: "Past continuous" }).waitFor();
   await page.getByRole("button", { name: /01 Past simple/ }).click();
+  await click("Choose");
+  await page.getByLabel(lesson.correction, { exact: true }).check();
+  await click("Check practice");
+  await page.getByText("Matches the example").waitFor();
+  await click("Fill the gap");
+  await page.getByLabel("Missing word").fill("go");
+  await click("Check practice");
+  await page.getByText("Compare with the model").waitFor();
+  await page.getByLabel("Missing word").fill("went");
+  await click("Check practice");
+  await page.getByText("Matches the example").waitFor();
+  await click("Word order");
+  for (const part of lesson.correction.split(" ")) await click(part);
+  await click("Check practice");
+  await page.getByText("Matches the example").waitFor();
+  await click("Rewrite");
   const rewrite = page.getByLabel("Your rewrite");
   await rewrite.fill("Yesterday he went.");
   await click("Compare with example");

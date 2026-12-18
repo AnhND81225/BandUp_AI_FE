@@ -1,3 +1,4 @@
+import { RecallStats } from "../knowledge/LanguageTools";
 import { BookOpenText, ChevronDown, PenLine } from "lucide-react";
 import "./skills.css";
 import { GrammarLink } from "../knowledge/Grammar";
@@ -95,6 +96,7 @@ function Progress() {
           Refresh
         </button>
       </header>
+      <RecallStats key={refresh} />
       {error && (
         <p role="alert">
           {error} {data && "Showing the last saved results."}

@@ -1,3 +1,5 @@
+import { GrammarDrills } from "./GrammarDrills";
+import { AskCoach } from "./LanguageTools";
 import { BookOpenText, PencilLine, CircleCheck, Columns2 } from "lucide-react";
 import { StudyStudio } from "./StudyStudio";
 import { useEffect, useState, useRef } from "react";
@@ -15,6 +17,7 @@ interface Lesson {
   track: string;
   skillId: string;
   attribution: string;
+  difficulty?: string;
   lesson: {
     topic: string;
     rule: string;
@@ -34,6 +37,7 @@ export function GrammarLink({ skill, compact = false }: { skill: string; compact
   );
 }
 export function Grammar({ track, focus }: { track: string; focus: string }) {
+  const [level, setLevel] = useState("");
   const [rows, setRows] = useState<Lesson[]>(),
     [selected, setSelected] = useState(""),
     [error, setError] = useState(""),
@@ -44,6 +48,7 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
     api<Lesson[]>("/content/grammar?track=" + encodeURIComponent(track), { signal: c.signal })
       .then((data) => {
         if (!c.signal.aborted) {
+          data.sort((a, b) => (a.difficulty ?? "").localeCompare(b.difficulty ?? ""));
           setRows(data);
           setSelected((data.find((row) => row.skillId === focus) ?? data[0])?.versionId ?? "");
         }
@@ -63,19 +68,48 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
       </p>
     );
   if (!rows) return <p role="status">Loading lessons…</p>;
-  const row = rows.find((v) => v.versionId === selected);
+  const levels = [...new Set(rows.map((r) => r.difficulty).filter(Boolean))];
+  const list = rows.filter((r) => !level || r.difficulty === level);
+  const row =
+    list.find((v) => v.versionId === selected) ?? list.find((v) => v.skillId === focus) ?? list[0];
   if (!row) return <p>No reviewed grammar lessons for {track} yet.</p>;
   return (
     <StudyStudio
       lessons
-      items={rows.map((r) => r.title)}
-      index={rows.indexOf(row)}
-      choose={(i) => setSelected(rows[i].versionId)}
+      items={list.map((r) => r.title)}
+      index={list.indexOf(row)}
+      choose={(i) => setSelected(list[i].versionId)}
     >
-      {focus && !rows.some((r) => r.skillId === focus) && (
+      {levels.length > 0 && (
+        <label>
+          Lesson level
+          <select
+            className="ui-control"
+            value={level}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              setSelected("");
+            }}
+          >
+            <option value="">All levels</option>
+            {levels.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {focus && !list.some((r) => r.skillId === focus) && (
         <p>No lesson for this skill yet. Explore another topic below.</p>
       )}
       <Exercise key={row.versionId} row={row} />
+      {list.indexOf(row) + 1 < list.length && (
+        <ActionPillButton
+          tone="secondary"
+          onClick={() => setSelected(list[list.indexOf(row) + 1].versionId)}
+        >
+          Next lesson
+        </ActionPillButton>
+      )}
     </StudyStudio>
   );
 }
@@ -119,60 +153,65 @@ function Exercise({ row }: { row: Lesson }) {
           {lesson.example}
         </div>
       </div>
-      <div className="study-prompt">
-        <h3>
-          <PencilLine size={18} aria-hidden />
-          Guided correction
-        </h3>
-        <p>{lesson.sentence}</p>
-      </div>
-      <label>
-        Your rewrite
-        <textarea
-          ref={input}
-          className="ui-control w-full"
-          maxLength={500}
-          rows={2}
-          value={answer}
-          placeholder="Rewrite the sentence here"
-          onChange={(e) => {
-            setAnswer(e.target.value);
-            setShown(false);
-          }}
-        />
-      </label>
-      {!shown ? (
-        <ActionPillButton disabled={!answer.trim()} onClick={() => setShown(true)}>
-          Compare with example
-        </ActionPillButton>
-      ) : (
-        <div className="study-result" data-match={matches}>
+      <GrammarDrills key={row.versionId} lesson={lesson}>
+        <div className="study-prompt">
           <h3>
-            {matches ? (
-              <>
-                <CircleCheck size={18} aria-hidden />
-                Matches the example
-              </>
-            ) : (
-              <>
-                <Columns2 size={18} aria-hidden />
-                Suggested rewrite
-              </>
-            )}
+            <PencilLine size={18} aria-hidden />
+            Guided correction
           </h3>
-          <Correction original={lesson.sentence} model={lesson.correction} />
-          <p>{lesson.explanation}</p>
-          <ActionPillButton
-            tone="secondary"
-            onClick={() => {
-              setShown(false);
-              input.current?.select();
-            }}
-          >
-            Try again
-          </ActionPillButton>
+          <p>{lesson.sentence}</p>
         </div>
-      )}
+        <label>
+          Your rewrite
+          <textarea
+            ref={input}
+            className="ui-control w-full"
+            maxLength={500}
+            rows={2}
+            value={answer}
+            placeholder="Rewrite the sentence here"
+            onChange={(e) => {
+              setAnswer(e.target.value);
+              setShown(false);
+            }}
+          />
+        </label>
+        {!shown ? (
+          <ActionPillButton disabled={!answer.trim()} onClick={() => setShown(true)}>
+            Compare with example
+          </ActionPillButton>
+        ) : (
+          <div className="study-result" data-match={matches}>
+            <h3>
+              {matches ? (
+                <>
+                  <CircleCheck size={18} aria-hidden />
+                  Matches the example
+                </>
+              ) : (
+                <>
+                  <Columns2 size={18} aria-hidden />
+                  Suggested rewrite
+                </>
+              )}
+            </h3>
+            <Correction original={lesson.sentence} model={lesson.correction} />
+            <p>{lesson.explanation}</p>
+            <ActionPillButton
+              tone="secondary"
+              onClick={() => {
+                setShown(false);
+                input.current?.select();
+              }}
+            >
+              Try again
+            </ActionPillButton>
+          </div>
+        )}
+      </GrammarDrills>
+      <AskCoach
+        question={`Explain ${row.title} in my writing using a reviewed source and a short example.`}
+      />
       <div className="study-actions study-check">
         <p className="study-note">Only the independent check counts toward My Progress.</p>
         <ActionPillButton tone={shown ? "dark" : "secondary"} disabled={busy} onClick={start}>

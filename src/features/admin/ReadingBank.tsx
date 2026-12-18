@@ -270,6 +270,11 @@ export function ReadingBank({
                 <strong>{word.lemma}</strong> · {word.sense}
                 <br />
                 {word.context}
+                {[word.topic, word.ipa, word.collocation].some(Boolean) && (
+                  <span className="block">
+                    {[word.topic, word.ipa, word.collocation].filter(Boolean).join(" · ")}
+                  </span>
+                )}
               </p>
             ))}
           {options.length > 0 && (

@@ -1,3 +1,4 @@
+import { CoachDraft } from "../../features/knowledge/LanguageTools";
 import { CoachReferences, ReplySources } from "./CoachReferences";
 import { Brand } from "../common/Brand";
 import {
@@ -618,7 +619,18 @@ export function AppShell({
             </button>
           </p>
         ) : null}
-        {children}
+        <CoachDraft.Provider
+          value={
+            coachAttemptId && !coachInput && !coachLoading && route !== "diagnostic"
+              ? (question) => {
+                  setCoachInput(question);
+                  setCoachExpanded(true);
+                }
+              : null
+          }
+        >
+          {children}
+        </CoachDraft.Provider>
       </main>
 
       {/* Desktop Collapsible AI Coach Right Panel */}

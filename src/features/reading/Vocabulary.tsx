@@ -1,3 +1,4 @@
+import { AddWord } from "../knowledge/LanguageTools";
 import { WordCard } from "./WordCard";
 import { StudyStudio } from "../knowledge/StudyStudio";
 import { useEffect, useState } from "react";
@@ -10,6 +11,12 @@ export interface Word {
   lemma: string;
   sense: string;
   context: string;
+  topic?: string | null;
+  ipa?: string | null;
+  collocation?: string | null;
+  origin?: string;
+  repetitions?: number;
+  revision?: number;
 }
 interface Page {
   items: (Word & { id: string })[];
@@ -17,6 +24,15 @@ interface Page {
 }
 
 export function Vocabulary() {
+  const [version, setVersion] = useState(0);
+  return (
+    <>
+      <AddWord saved={() => setVersion((x) => x + 1)} />
+      <Deck key={version} />
+    </>
+  );
+}
+function Deck() {
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState("");
@@ -41,7 +57,20 @@ export function Vocabulary() {
     return () => c.abort();
   }, [cursor, retry]);
   const [query, setQuery] = useState("");
-  const card = page?.items[index];
+  const [filter, setFilter] = useState("");
+  const all = page?.items ?? [];
+  const topics = [...new Set(all.map((w) => w.topic).filter(Boolean))];
+  const again = all.filter((w) => w.repetitions === 0 && !!w.revision);
+  const cards =
+    filter === "again" ? again : filter ? all.filter((w) => "topic-" + w.topic === filter) : all;
+  const card = cards[index];
+  const nextCursor = filter ? null : page?.nextCursor;
+  function chooseFilter(value: string) {
+    setFilter(value);
+    setShow(false);
+    setIndex(0);
+    setQuery("");
+  }
   if (error)
     return (
       <div role="alert">
@@ -58,7 +87,7 @@ export function Vocabulary() {
         <p>
           {page.items.length || cursor
             ? "Practice complete."
-            : "Save a word from a Reading review to start your deck."}
+            : "Add your own card above or save a word from a Reading review."}
         </p>
         <ActionPillButton href="#reading-studio">Open Reading</ActionPillButton>
         {(!!page.items.length || cursor) && (
@@ -66,7 +95,7 @@ export function Vocabulary() {
             className="ui-button"
             onClick={() => {
               setCursor("");
-              setIndex(0);
+              chooseFilter("");
             }}
           >
             Practice again
@@ -76,17 +105,35 @@ export function Vocabulary() {
     );
   return (
     <StudyStudio
-      items={page.items.map((item) => item.lemma)}
+      items={cards.map((item) => item.lemma)}
       index={index}
       choose={(i) => {
         setIndex(i);
         setShow(false);
       }}
     >
+      {(topics.length > 0 || again.length > 0) && (
+        <label>
+          Practise on this page
+          <select
+            className="ui-control"
+            value={filter}
+            onChange={(e) => chooseFilter(e.target.value)}
+          >
+            <option value="">All words ({all.length})</option>
+            {again.length > 0 && <option value="again">Rated Again ({again.length})</option>}
+            {topics.map((t) => (
+              <option key={t} value={"topic-" + t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <details>
         <summary className="cursor-pointer font-semibold">Look up a saved word</summary>
         <label>
-          Search this page by word, meaning or context
+          Search this page by word, topic, meaning or context
           <input
             type="search"
             className="ui-control w-full"
@@ -96,22 +143,32 @@ export function Vocabulary() {
         </label>
         {query.trim() && (
           <ul>
-            {page.items
+            {cards
               .filter((w) =>
-                [w.lemma, w.sense, w.context].some((v) =>
+                [w.lemma, w.sense, w.context, w.topic ?? "", w.collocation ?? ""].some((v) =>
                   v.toLowerCase().includes(query.trim().toLowerCase()),
                 ),
               )
               .map((w) => (
                 <li key={w.id} className="my-md">
-                  <strong>{w.lemma}</strong> · {w.sense}
+                  <button
+                    className="ui-button"
+                    onClick={() => {
+                      setIndex(cards.indexOf(w));
+                      setShow(false);
+                      setQuery("");
+                    }}
+                  >
+                    {w.lemma}
+                  </button>{" "}
+                  · {w.sense}
                   <p>{w.context}</p>
                 </li>
               ))}
           </ul>
         )}
       </details>
-      <WordCard card={card} index={index} count={page.items.length} shown={show} />
+      <WordCard card={card} index={index} count={cards.length} shown={show} />
       <div className="study-actions">
         {index > 0 && (
           <ActionPillButton
@@ -132,13 +189,11 @@ export function Vocabulary() {
             <ActionPillButton
               onClick={() => {
                 setShow(false);
-                if (index + 1 === page.items.length && page.nextCursor) setCursor(page.nextCursor);
+                if (index + 1 === cards.length && nextCursor) setCursor(nextCursor);
                 else setIndex(index + 1);
               }}
             >
-              {index + 1 === page.items.length && !page.nextCursor
-                ? "Finish practice"
-                : "Next word"}
+              {index + 1 === cards.length && !nextCursor ? "Finish practice" : "Next word"}
             </ActionPillButton>
           </>
         ) : (

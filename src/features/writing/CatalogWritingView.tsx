@@ -1,3 +1,4 @@
+import { AddWord } from "../knowledge/LanguageTools";
 import { Outline } from "./Outline";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { appLocation, routeHash } from "../../services/routes";
@@ -557,6 +558,9 @@ function PracticeEditor({
         </section>
         <aside className="ui-editor-pane lg:col-span-3 p-lg bg-surface border-l border-border">
           <h2>Assessment</h2>
+          {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
+            <AddWord skill="Writing" />
+          )}
           <button
             className="ui-button"
             type="button"

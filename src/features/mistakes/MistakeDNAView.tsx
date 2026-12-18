@@ -214,7 +214,18 @@ function MistakeHistory({ subject }: { subject: string }) {
                     )}
                   </article>
                 ))}
-                <GrammarLink skill={detail.skillId} />
+                <GrammarLink
+                  skill={
+                    ["agreement", "articles", "tense"].includes(detail.patternKey)
+                      ? "grammar." + detail.patternKey
+                      : detail.skillId
+                  }
+                />
+                {detail.patternKey === "lexical_resource" && (
+                  <a className="ui-button" href="#knowledge-hub?study=words">
+                    Practise vocabulary
+                  </a>
+                )}
                 {["reading", "listening", "writing", "speaking"].includes(
                   detail.skillId.split(".")[0],
                 ) && (

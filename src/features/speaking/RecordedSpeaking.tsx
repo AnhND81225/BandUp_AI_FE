@@ -1,3 +1,4 @@
+import { AddWord } from "../knowledge/LanguageTools";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { useEffect, useRef, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -351,6 +352,7 @@ export function RecordedSpeaking() {
       className="voice-workspace ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
       aria-label="Recorded speaking practice"
     >
+      <AddWord skill="Speaking" />
       <div className="voice-toolbar">
         <label htmlFor="voice-session">Saved voice session</label>
         <select

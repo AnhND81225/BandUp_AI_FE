@@ -168,7 +168,13 @@ try {
     const suite = await import("./m12-ui.mjs");
     adminPermissions = ["admin:access", "content:author", "content:review", "content:publish"];
     extraFixture = suite.fixture;
-    await suite.check(page,origin,artifacts);
+    await suite.check(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--skill-bank")) {
+    const suite = await import("./skill-bank-ui.mjs");
+    adminPermissions = ["admin:access", "content:author"];
+    extraFixture = suite.fixture;
+    await suite.check(page, origin);
     assert.deepEqual(errors, []);
   } else if (process.argv.includes("--coach")) {
     const coach = await import("./coach-ui.mjs");

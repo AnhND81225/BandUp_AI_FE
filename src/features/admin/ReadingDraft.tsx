@@ -133,8 +133,32 @@ export function readingInput(
   };
 }
 
-function Entries({ words = false, listening = false }: { words?: boolean; listening?: boolean }) {
-  const [ids, setIds] = useState(["first"]);
+export type BankTemplate = Omit<
+  ReturnType<typeof readingInput>,
+  "listening" | "sourceId" | "reviewerId" | "coverageReviewRef"
+> & {
+  reading?: {
+    passage: string;
+    evidence: ReadingBody["evidence"];
+    vocabulary: ReadingBody["vocabulary"];
+  };
+  listening?: { transcript: Cue[]; evidence: Record<string, number> };
+};
+function Entries({
+  words = false,
+  listening = false,
+  template,
+}: {
+  words?: boolean;
+  listening?: boolean;
+  template?: BankTemplate;
+}) {
+  const [ids, setIds] = useState(
+    () =>
+      (words ? template?.reading?.vocabulary : template?.questions)?.map((_, i) => String(i)) ?? [
+        "first",
+      ],
+  );
   const noun = words ? "word" : "question";
   return (
     <section className="bank-stack">
@@ -142,6 +166,9 @@ function Entries({ words = false, listening = false }: { words?: boolean; listen
         {words ? "Vocabulary" : "Questions"} · {ids.length}
       </h4>
       {ids.map((key, i) => {
+        const word = template?.reading?.vocabulary[Number(key)];
+        const q = template?.questions[Number(key)];
+        const evidence = q && template?.reading?.evidence[q.id];
         const id = words ? "w" + i : "q" + (i + 1);
         return (
           <fieldset key={key} className="bank-entry bank-grid">
@@ -153,22 +180,32 @@ function Entries({ words = false, listening = false }: { words?: boolean; listen
               <>
                 <label>
                   Word or phrase
-                  <input required name={id + "lemma"} maxLength={80} />
+                  <input required name={id + "lemma"} defaultValue={word?.lemma} maxLength={80} />
                 </label>
                 <label>
                   Meaning
-                  <input required name={id + "sense"} maxLength={200} />
+                  <input required name={id + "sense"} defaultValue={word?.sense} maxLength={200} />
                 </label>
                 <label className="bank-wide">
                   Context from passage
-                  <textarea required name={id + "context"} maxLength={500} />
+                  <textarea
+                    required
+                    name={id + "context"}
+                    defaultValue={word?.context}
+                    maxLength={500}
+                  />
                 </label>
               </>
             ) : (
               <>
                 <label className="bank-wide">
                   Question text
-                  <textarea required name={id + "prompt"} maxLength={4000} />
+                  <textarea
+                    required
+                    name={id + "prompt"}
+                    defaultValue={q?.prompt}
+                    maxLength={4000}
+                  />
                 </label>
                 <label>
                   Choices, one per line
@@ -176,36 +213,63 @@ function Entries({ words = false, listening = false }: { words?: boolean; listen
                     required
                     rows={4}
                     name={id + "choices"}
+                    defaultValue={q?.choices.join("\n")}
                     placeholder={"Library\nMuseum\nStation"}
                   />
                 </label>
                 <label>
                   Correct choice number (starts at 1)
-                  <input required type="number" min={1} max={6} name={id + "answer"} />
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={6}
+                    name={id + "answer"}
+                    defaultValue={q && q.answer + 1}
+                  />
                 </label>
                 {listening ? (
                   <label>
                     Transcript line number (starts at 1)
-                    <input type="number" name={id + "cue"} min={1} max={80} required />
+                    <input
+                      type="number"
+                      name={id + "cue"}
+                      defaultValue={
+                        q && template?.listening && template.listening.evidence[q.id] + 1
+                      }
+                      min={1}
+                      max={80}
+                      required
+                    />
                   </label>
                 ) : (
                   <>
                     <label>
                       Evidence type
-                      <select name={id + "kind"}>
+                      <select name={id + "kind"} defaultValue={evidence?.kind}>
                         <option value="PARAPHRASE">Paraphrase</option>
                         <option value="DISTRACTOR">Distractor</option>
                       </select>
                     </label>
                     <label>
                       Exact quote from passage
-                      <textarea required maxLength={500} name={id + "quote"} />
+                      <textarea
+                        required
+                        maxLength={500}
+                        name={id + "quote"}
+                        defaultValue={evidence?.quote}
+                      />
                     </label>
                   </>
                 )}
                 <label className="bank-wide">
                   Answer explanation
-                  <textarea required name={id + "explanation"} maxLength={2000} />
+                  <textarea
+                    required
+                    name={id + "explanation"}
+                    defaultValue={q?.explanation}
+                    maxLength={2000}
+                  />
                 </label>
               </>
             )}
@@ -236,8 +300,12 @@ export function ReadingDraft({
   sources,
   saved,
   listening = false,
+  template,
+  cancel,
 }: {
   listening?: boolean;
+  template?: BankTemplate;
+  cancel?: () => void;
   sources: Source[];
   saved: () => void;
 }) {
@@ -276,11 +344,11 @@ export function ReadingDraft({
         <div className="bank-grid">
           <label>
             {listening ? "Recording title" : "Passage title"}
-            <input required name="title" maxLength={200} />
+            <input required name="title" defaultValue={template?.title} maxLength={200} />
           </label>
           <label>
             {listening ? "Listening" : "Reading"} track
-            <select name="track">
+            <select name="track" defaultValue={template?.track}>
               <option>Academic</option>
               <option>General Training</option>
             </select>
@@ -302,19 +370,39 @@ export function ReadingDraft({
           </label>
           <label>
             Learning objective
-            <input required name="objective" maxLength={1000} />
+            <input required name="objective" defaultValue={template?.objective} maxLength={1000} />
           </label>
           <label>
             Difficulty
-            <input required name="difficulty" placeholder="B1" maxLength={30} />
+            <input
+              required
+              name="difficulty"
+              defaultValue={template?.difficulty}
+              placeholder="B1"
+              maxLength={30}
+            />
           </label>
           <label>
             Minutes
-            <input type="number" required name="minutes" min={1} max={60} defaultValue={10} />
+            <input
+              type="number"
+              required
+              name="minutes"
+              min={1}
+              max={60}
+              defaultValue={template?.minutes ?? 10}
+            />
           </label>
           <label>
             Review interval in days
-            <input required name="days" type="number" min={1} max={365} defaultValue={30} />
+            <input
+              required
+              name="days"
+              type="number"
+              min={1}
+              max={365}
+              defaultValue={template?.reviewAfterDays ?? 30}
+            />
           </label>
           <label className="bank-wide">
             Coverage review reference
@@ -330,6 +418,9 @@ export function ReadingDraft({
                 Transcript · one segment per line (start ms, end ms, text)
                 <textarea
                   name="lines"
+                  defaultValue={template?.listening?.transcript
+                    .map((c) => [c.startMs, c.endMs, c.text].join(" "))
+                    .join("\n")}
                   required
                   rows={5}
                   placeholder="0 1500 Welcome to the library."
@@ -339,16 +430,27 @@ export function ReadingDraft({
           ) : (
             <label className="bank-wide">
               Passage text
-              <textarea required rows={9} maxLength={16000} name="passage" />
+              <textarea
+                required
+                rows={9}
+                maxLength={16000}
+                name="passage"
+                defaultValue={template?.reading?.passage}
+              />
             </label>
           )}
         </div>
-        <Entries listening={listening} />
-        {!listening && <Entries words />}
+        <Entries template={template} listening={listening} />
+        {!listening && <Entries template={template} words />}
         {error && <p role="alert">{error}</p>}
         <button className="ui-button" disabled={!sources.length} type="submit">
           {busy ? "Saving…" : listening ? "Save Listening draft" : "Save Reading draft"}
         </button>
+        {cancel && (
+          <button type="button" className="ui-button" onClick={cancel}>
+            Discard edits
+          </button>
+        )}{" "}
       </fieldset>
     </form>
   );

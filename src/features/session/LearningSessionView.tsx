@@ -1,3 +1,4 @@
+import { ApiError } from "../../services/api";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
@@ -35,6 +36,19 @@ export function LearningSessionView() {
           if (!c.signal.aborted) {
             setPlan(p);
             const current = p.tasks.find((t) => t.id === selection.taskId) || null;
+            if (
+              selection.version != null &&
+              (p.id !== selection.planId ||
+                p.version !== selection.version ||
+                current?.attemptId !== selection.attemptId ||
+                current?.state !== selection.state)
+            ) {
+              setTask(null);
+              setError(
+                "Your plan changed. Return to Learning Journey to check the latest assignment.",
+              );
+              return;
+            }
             setTask(current);
             if (!current)
               setError(
@@ -101,6 +115,10 @@ export function LearningSessionView() {
       setTask(updated);
       if (action === "start") open(next, updated);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        setTask(null);
+        setRefresh((n) => n + 1);
+      }
       setError(e instanceof Error ? e.message : "Check saved lesson state before retrying.");
     } finally {
       setBusy(false);
@@ -119,6 +137,10 @@ export function LearningSessionView() {
             <>
               <StatusBadge state={task.state} /> · {task.minutes} min
             </>
+          ) : error ? (
+            <a href="#today" className="ui-button">
+              Back to Learning Journey
+            </a>
           ) : (
             "Loading saved lesson…"
           )}

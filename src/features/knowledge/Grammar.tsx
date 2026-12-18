@@ -45,6 +45,8 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
   useEffect(() => {
     const c = new AbortController();
     setError("");
+    setRows(undefined);
+    setLevel("");
     api<Lesson[]>("/content/grammar?track=" + encodeURIComponent(track), { signal: c.signal })
       .then((data) => {
         if (!c.signal.aborted) {
@@ -68,6 +70,15 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
       </p>
     );
   if (!rows) return <p role="status">Loading lessons…</p>;
+  if (focus.startsWith("grammar.") && !rows.some((r) => r.skillId === focus))
+    return (
+      <p role="status">
+        No reviewed lesson for this topic yet.{" "}
+        <a className="ui-button" href="#today">
+          Return to Learning Journey
+        </a>
+      </p>
+    );
   const levels = [...new Set(rows.map((r) => r.difficulty).filter(Boolean))];
   const list = rows.filter((r) => !level || r.difficulty === level);
   const row =

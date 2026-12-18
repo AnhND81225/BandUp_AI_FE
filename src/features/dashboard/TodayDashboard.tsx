@@ -1,3 +1,4 @@
+import { recommendation } from "../../services/nextAction";
 import { Award, Check, ChevronDown, RefreshCw } from "lucide-react";
 import { api } from "../../services/api";
 import { GrammarLink } from "../knowledge/Grammar";
@@ -178,7 +179,8 @@ import { DailyNote } from "../settings/StudyReminder";
 import { StudyFocus, focusTip } from "./StudyFocus";
 export function TodayDashboard() {
   const subject = useSessionSubject();
-  return <Journey key={subject} subject={subject} />;
+  const track = useAppStore().profile.examTrack;
+  return <Journey key={subject + "|" + track} subject={subject} />;
 }
 
 function Journey({ subject }: { subject: string }) {
@@ -195,7 +197,7 @@ function Journey({ subject }: { subject: string }) {
     const c = new AbortController();
     setRecordError("");
     setData(null);
-    dashboard(c.signal)
+    dashboard(c.signal, Number(selectedDuration))
       .then((d) => {
         if (!c.signal.aborted) setData(d);
       })
@@ -203,7 +205,7 @@ function Journey({ subject }: { subject: string }) {
         if (!c.signal.aborted) setRecordError(e.message);
       });
     return () => c.abort();
-  }, [refresh, recordRefresh]);
+  }, [refresh, recordRefresh, selectedDuration]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -277,6 +279,8 @@ function Journey({ subject }: { subject: string }) {
     ? plan?.tasks.find((t) => t.id === mission.nextTaskId)
     : (plan?.tasks.find((task) => task.state === "ACTIVE") ??
       plan?.tasks.find((task) => task.state === "READY"));
+  const advice = data && plan ? recommendation(data, plan, nextTask) : null;
+  const restricted = advice === "refresh" || !data;
   const completed = plan?.completedTasks ?? 0;
   const total = plan?.tasks.length ?? 0;
   const assigned = total - (mission?.skippedTasks ?? 0);
@@ -293,7 +297,13 @@ function Journey({ subject }: { subject: string }) {
   function openTask(task: Task) {
     sessionRecovery.setItem(
       adaptiveSelectionKey(subject),
-      JSON.stringify({ planId: plan?.id, taskId: task.id }),
+      JSON.stringify({
+        planId: plan?.id,
+        taskId: task.id,
+        version: plan?.version,
+        attemptId: task.attemptId,
+        state: task.state,
+      }),
     );
     navigate("learning-session");
   }
@@ -351,7 +361,7 @@ function Journey({ subject }: { subject: string }) {
   const reached = stages.filter((stage) => stage.done).length;
   const inExam = exams?.some((t) => t.state === "ACTIVE");
   const lesson =
-    nextTask && !inExam && (!plan?.refreshPending || nextTask.state === "ACTIVE")
+    nextTask && !restricted && !inExam && (!plan?.refreshPending || nextTask.state === "ACTIVE")
       ? nextTask.content
       : undefined;
   const [selected, setSelected] = useState<number | null>(null);
@@ -363,7 +373,7 @@ function Journey({ subject }: { subject: string }) {
       coachInsightTitle={lesson ? "Your next lesson" : "Choose a stage"}
       referenceTopic={lesson ? skillLabel(lesson.skillId) : undefined}
       coachPrompt={
-        data?.roadmap?.focusSkill
+        data?.roadmap?.focusSkill && !restricted
           ? "Use my saved writing to explain how I can practise " +
             skillLabel(data.roadmap.focusSkill) +
             ". Suggest one exercise without giving the answer."
@@ -441,52 +451,102 @@ function Journey({ subject }: { subject: string }) {
         {(updateNote || plan?.refreshPending) && (
           <p role="status">{updateNote || "Updating upcoming lessons. Your work is saved."}</p>
         )}
-        {plan && total > 0 && !exams?.some((t) => t.state === "ACTIVE") && (
+        {exams && !inExam && advice === "refresh" && (
+          <section className="journey-next" role="status">
+            <div>
+              <strong>Check your latest progress</strong>
+              <h3>Your learning record is updating</h3>
+              <p>Refresh before choosing your next lesson.</p>
+            </div>
+            <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
+              Reload journey
+            </button>
+          </section>
+        )}
+        {exams && !inExam && advice && typeof advice === "object" && (
           <section className="journey-next" aria-label="Daily mission">
             <div>
-              <strong>Today’s mission · {studyDate(plan.studyDate)}</strong>
-              <h3>
-                {plan.refreshPending && nextTask?.state !== "ACTIVE"
-                  ? "Finding your next lesson…"
-                  : (nextTask?.content.title ??
-                    (finished ? "Today’s plan is complete" : "No more lessons in this session"))}
-              </h3>
-              {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
-                <p>
-                  {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min ·{" "}
-                  {lesson?.continuedFromYesterday && "Carried over from yesterday. "}
-                  {lesson?.repeatedMistake &&
-                  nextTask.content.reasonCode === "INDEPENDENT_TRANSFER_DUE"
-                    ? "This pattern appeared in multiple independent attempts. Check it again without hints."
-                    : (missionReasons[nextTask.content.reasonCode] ??
-                      "Practise this skill in a new exercise.")}
-                </p>
-              )}
-              {mission && (
-                <div className="mission-progress">
-                  {mission.plannedMinutes > 0 && (
-                    <>
-                      <progress
-                        aria-label="Completed lesson minutes"
-                        max={mission.plannedMinutes}
-                        value={mission.completedMinutes}
-                      />
-                      <span>
-                        {mission.completedMinutes} of {mission.plannedMinutes} planned min complete
-                      </span>
-                    </>
-                  )}
-                  {mission.skippedTasks > 0 && <span>{mission.skippedTasks} skipped</span>}
-                </div>
-              )}
+              <strong>{finished ? "Plan complete · Optional practice" : "Your next step"}</strong>
+              <h3>{advice.title}</h3>
+              <p>{advice.body}</p>
+              {blocked && <p>No reviewed lesson fits this session yet.</p>}
             </div>
-            {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
-              <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
-                {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
-              </ActionPillButton>
+            {advice.href ? (
+              <a className="ui-button" href={advice.href}>
+                {advice.label}
+              </a>
+            ) : (
+              <button
+                className="ui-button"
+                onClick={() => {
+                  setSelected(1);
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLButtonElement>(
+                        ".journey-duration button[aria-pressed=true]",
+                      )
+                      ?.focus(),
+                  );
+                }}
+              >
+                {advice.label}
+              </button>
             )}
           </section>
         )}
+        {plan &&
+          total > 0 &&
+          (advice === "assigned" ||
+            advice === "legacy" ||
+            (!data && nextTask?.state === "ACTIVE")) &&
+          !inExam && (
+            <section className="journey-next" aria-label="Daily mission">
+              <div>
+                <strong>Today’s mission · {studyDate(plan.studyDate)}</strong>
+                <h3>
+                  {plan.refreshPending && nextTask?.state !== "ACTIVE"
+                    ? "Finding your next lesson…"
+                    : (nextTask?.content.title ??
+                      (finished ? "Today’s plan is complete" : "No more lessons in this session"))}
+                </h3>
+                {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
+                  <p>
+                    {skillLabel(nextTask.content.skillId)} · {nextTask.minutes} min ·{" "}
+                    {lesson?.continuedFromYesterday && "Carried over from yesterday. "}
+                    {nextTask.state === "ACTIVE" && "You have a saved attempt. "}
+                    {lesson?.repeatedMistake &&
+                    nextTask.content.reasonCode === "INDEPENDENT_TRANSFER_DUE"
+                      ? "This pattern appeared in multiple independent attempts. Check it again without hints."
+                      : (missionReasons[nextTask.content.reasonCode] ??
+                        "Practise this skill in a new exercise.")}
+                  </p>
+                )}
+                {mission && (
+                  <div className="mission-progress">
+                    {mission.plannedMinutes > 0 && (
+                      <>
+                        <progress
+                          aria-label="Completed lesson minutes"
+                          max={mission.plannedMinutes}
+                          value={mission.completedMinutes}
+                        />
+                        <span>
+                          {mission.completedMinutes} of {mission.plannedMinutes} planned min
+                          complete
+                        </span>
+                      </>
+                    )}
+                    {mission.skippedTasks > 0 && <span>{mission.skippedTasks} skipped</span>}
+                  </div>
+                )}
+              </div>
+              {nextTask && (!plan.refreshPending || nextTask.state === "ACTIVE") && (
+                <ActionPillButton disabled={busy} onClick={() => openTask(nextTask)}>
+                  {nextTask.state === "ACTIVE" ? "Continue learning" : "Start next lesson"}
+                </ActionPillButton>
+              )}
+            </section>
+          )}
         {(data?.activity || milestones.length > 0) && (
           <section className="journey-activity" aria-label="Study streak and achievements">
             {data?.activity && <StudyWeek activity={data.activity} trend={data.trend} />}
@@ -608,7 +668,12 @@ function Journey({ subject }: { subject: string }) {
                       <PracticeSamples samples={data.practiceSamples} />
                     )}
                     {i !== 1 ? (
-                      <ActionPillButton onClick={stage.open}>{stage.action}</ActionPillButton>
+                      <ActionPillButton
+                        tone={advice && advice !== "legacy" ? "secondary" : "dark"}
+                        onClick={stage.open}
+                      >
+                        {stage.action}
+                      </ActionPillButton>
                     ) : (
                       <>
                         {roadmap?.focusSkill && (
@@ -652,7 +717,9 @@ function Journey({ subject }: { subject: string }) {
                                   {task.state !== "SKIPPED" && (
                                     <button
                                       disabled={
-                                        busy || (plan?.refreshPending && task.state === "READY")
+                                        busy ||
+                                        ((restricted || plan?.refreshPending) &&
+                                          task.state === "READY")
                                       }
                                       className="ui-button"
                                       onClick={() => openTask(task)}
@@ -712,7 +779,13 @@ function Journey({ subject }: { subject: string }) {
                               setSelected(1);
                               generate();
                             }}
-                            tone={blocked || nextTask ? "secondary" : "dark"}
+                            tone={
+                              blocked ||
+                              nextTask ||
+                              (advice && advice !== "legacy" && data?.nextAction?.kind !== "PLAN")
+                                ? "secondary"
+                                : "dark"
+                            }
                           >
                             {busy
                               ? "Planning…"
@@ -736,7 +809,21 @@ function Journey({ subject }: { subject: string }) {
             );
           })}
         </ol>
-        {data && exams && !inExam && <StudyFocus data={data} />}
+        {data && exams && !inExam && advice === "legacy" && <StudyFocus data={data} />}
+        {data?.relatedPatterns?.length && !inExam ? (
+          <details className="journey-overview">
+            <summary>Patterns across your independent checks</summary>
+            {data.relatedPatterns.map((group) => (
+              <p key={group.skillId}>
+                <strong>{skillLabel(group.skillId)}</strong> · {attempts(group.attemptCount)} ·{" "}
+                {group.skills.map(skillLabel).join(", ")}
+              </p>
+            ))}
+            <a href="#mistake-dna" className="ui-button">
+              Inspect your evidence
+            </a>
+          </details>
+        ) : null}
         <section className="journey-overview" aria-label="Study overview">
           <div className="journey-actions">
             <button className="ui-button" onClick={() => navigate("my-progress")}>

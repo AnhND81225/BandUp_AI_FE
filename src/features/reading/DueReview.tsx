@@ -1,3 +1,4 @@
+import { ApiError } from "../../services/api";
 import { WordCard } from "./WordCard";
 import { StudyStudio } from "../knowledge/StudyStudio";
 import { useEffect, useState } from "react";
@@ -55,7 +56,10 @@ export function DueReview() {
       if (!remaining?.length) setRefresh((n) => n + 1);
       setIndex(0);
     } catch (e) {
-      setError((e as Error).message);
+      if (e instanceof ApiError && e.status === 409) {
+        setReceipt("This card changed. Check your updated queue.");
+        setRefresh((n) => n + 1);
+      } else setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -97,6 +101,11 @@ export function DueReview() {
         </StudyStudio>
       ) : (
         <p>{receipt ? "Review complete." : "No cards due right now."}</p>
+      )}
+      {queue && !card && (
+        <a className="ui-button" href="#today">
+          Return to Learning Journey
+        </a>
       )}
       {(error || (queue && !card)) && (
         <button

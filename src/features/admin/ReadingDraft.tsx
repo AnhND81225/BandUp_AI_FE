@@ -44,7 +44,14 @@ export interface ReadingBody {
     critical: boolean;
   }[];
   evidence: Record<string, { kind: string; quote: string }>;
-  vocabulary: { lemma: string; sense: string; context: string }[];
+  vocabulary: {
+    lemma: string;
+    sense: string;
+    context: string;
+    topic?: string;
+    ipa?: string;
+    collocation?: string;
+  }[];
 }
 
 export function readingInput(
@@ -111,7 +118,20 @@ export function readingInput(
       throw new Error(
         "Copy the context for word " + (i + 1) + " from the passage, including the word.",
       );
-    return { lemma, sense, context };
+    return {
+      lemma,
+      sense,
+      context,
+      ...Object.fromEntries(
+        ["topic", "ipa", "collocation"]
+          .map((k) => [
+            k,
+            String(data.get(id + k) ?? "").trim() ||
+              (k === "topic" ? String(data.get("deckTopic") ?? "").trim() : ""),
+          ])
+          .filter(([, v]) => v),
+      ),
+    };
   });
   return {
     type: clip ? "LISTENING" : "READING",
@@ -165,6 +185,16 @@ function Entries({
       <h4>
         {words ? "Vocabulary" : "Questions"} · {ids.length}
       </h4>
+      {words && (
+        <label>
+          Shared topic for this set (optional)
+          <input
+            name="deckTopic"
+            maxLength={80}
+            placeholder="Applies to words without their own topic"
+          />
+        </label>
+      )}
       {ids.map((key, i) => {
         const word = template?.reading?.vocabulary[Number(key)];
         const q = template?.questions[Number(key)];
@@ -193,6 +223,22 @@ function Entries({
                     name={id + "context"}
                     defaultValue={word?.context}
                     maxLength={500}
+                  />
+                </label>
+                <label>
+                  Topic (optional)
+                  <input name={id + "topic"} defaultValue={word?.topic} maxLength={80} />
+                </label>
+                <label>
+                  IPA (optional)
+                  <input name={id + "ipa"} defaultValue={word?.ipa} maxLength={100} />
+                </label>
+                <label>
+                  Collocation (optional)
+                  <input
+                    name={id + "collocation"}
+                    defaultValue={word?.collocation}
+                    maxLength={160}
                   />
                 </label>
               </>

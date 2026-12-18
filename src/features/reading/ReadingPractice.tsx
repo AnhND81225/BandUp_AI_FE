@@ -1,3 +1,4 @@
+import { AddWord } from "../knowledge/LanguageTools";
 import { useEffect, useRef, useState } from "react";
 import {
   ListeningPlayer,
@@ -473,6 +474,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                 cues={outcome?.feedback?.transcript}
               />
             )}
+            {outcome && <AddWord skill={listening ? "Listening" : "Reading"} />}
             <small>
               {p.source?.label} {p.source?.attribution}
             </small>

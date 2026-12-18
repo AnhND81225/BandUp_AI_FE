@@ -1,3 +1,4 @@
+import { AskCoach, Pronounce } from "../knowledge/LanguageTools";
 import { BookOpen, Layers3 } from "lucide-react";
 import type { Word } from "./Vocabulary";
 
@@ -27,6 +28,18 @@ export function WordCard({
       </div>
       {!scheduled && <progress aria-label="Card position" value={index + 1} max={count} />}
       <h2>{lemma}</h2>
+      <div className="study-actions">
+        {card.ipa && <span>{card.ipa}</span>}
+        <Pronounce key={lemma} word={lemma} />
+        {card.origin && (
+          <span className="study-note">
+            {card.origin === "REVIEWED_READING"
+              ? "Reviewed reading"
+              : "Personal · " + card.origin.charAt(0) + card.origin.slice(1).toLowerCase()}
+          </span>
+        )}
+        {card.topic && <strong>{card.topic}</strong>}
+      </div>
       <p>
         {match ? (
           <>
@@ -45,6 +58,16 @@ export function WordCard({
         </div>
         {shown ? <strong>{sense}</strong> : <span>What does this word mean here?</span>}
       </div>
+      {shown && card.collocation && (
+        <p>
+          <strong>Common pairing</strong> · {card.collocation}
+        </p>
+      )}
+      {shown && !scheduled && (
+        <AskCoach
+          question={`How can I use “${lemma}” naturally in my writing? Give one example and explain a common mistake.`}
+        />
+      )}
     </div>
   );
 }

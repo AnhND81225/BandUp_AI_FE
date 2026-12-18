@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useRef, useEffect, useState, type FormEvent } from "react";
 import { api } from "../../services/api";
 import type { Source } from "./ContentAdminView";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -28,6 +28,7 @@ export function GrammarDraft({ sources, refresh }: { sources: Source[]; refresh:
   );
 }
 function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void }) {
+  const last = useRef({ body: "", key: "" });
   const actor = useSessionSubject();
   const [templates, setTemplates] = useState<Template[]>([]),
     [index, setIndex] = useState(0),
@@ -64,19 +65,44 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
     setBusy(true);
     setError("");
     try {
+      const take = (key: string) => {
+        const value = String(f.get(key) ?? "").trim();
+        f.delete(key);
+        return value;
+      };
+      const grammar = { ...t.grammar };
+      for (const key of ["rule", "example", "sentence", "correction", "explanation"])
+        grammar[key] = take("guided-" + key);
+      const prompt = take("check-prompt"),
+        choices = take("check-options")
+          .split(/\r?\n/)
+          .map((v) => v.trim()),
+        answer = Number(take("check-answer")) - 1,
+        explanation = take("check-reason");
+      if (
+        choices.length < 2 ||
+        choices.length > 6 ||
+        !choices[answer] ||
+        choices.some((c) => !c) ||
+        new Set(choices.map((c) => c.toLowerCase())).size !== choices.length
+      )
+        throw new Error("Provide 2–6 different options and select an existing answer number.");
+      const body = JSON.stringify({
+        ...t,
+        ...Object.fromEntries(f),
+        grammar,
+        questions: [{ ...q, prompt, choices, answer, explanation }, ...t.questions.slice(1)],
+        type: "TRANSFER",
+        minutes: 3,
+        reviewAfterDays: Number(f.get("reviewAfterDays")),
+        objective: "Choose the correct form in context.",
+        prerequisites: [],
+      });
+      if (last.current.body !== body) last.current = { body, key: crypto.randomUUID() };
       const result = await api<{ state: string }>("/admin/content/bank", {
         method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({
-          ...t,
-          ...Object.fromEntries(f),
-          type: "TRANSFER",
-          minutes: 3,
-          reviewAfterDays: Number(f.get("reviewAfterDays")),
-          objective: "Choose the correct form in context.",
-
-          prerequisites: [],
-        }),
+        headers: { "Idempotency-Key": last.current.key },
+        body,
       });
       if (result.state !== "DRAFT") throw new Error("Refresh to confirm your draft.");
       setSaved(true);
@@ -110,21 +136,53 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
         </label>
         {t && (
           <>
-            <article className="bank-stack">
-              <strong>{t.grammar.rule}</strong>
-              <p>{t.grammar.example}</p>
-              <p>
-                {t.grammar.sentence} → {t.grammar.correction}
-              </p>
-              <p>{t.grammar.explanation}</p>
-              <strong>Independent check · 3 min</strong>
-              <p>
-                {q.prompt} ({q.choices.join(" / ")})
-              </p>
-              <p>
-                {q.choices[q.answer]} · {q.explanation}
-              </p>
-            </article>
+            <fieldset key={index} className="bank-grid">
+              <legend>Guided lesson</legend>
+              <label className="bank-wide">
+                Lesson title
+                <input required name="title" maxLength={200} defaultValue={t.title} />
+              </label>
+              {["rule", "example", "sentence", "correction", "explanation"].map((key) => (
+                <label key={key}>
+                  {key === "sentence" ? "Sentence to correct" : key[0].toUpperCase() + key.slice(1)}
+                  <textarea
+                    required
+                    name={"guided-" + key}
+                    maxLength={key === "rule" || key === "explanation" ? 800 : 500}
+                    defaultValue={t.grammar[key]}
+                  />
+                </label>
+              ))}
+              <strong className="bank-wide">Independent check · use a different sentence</strong>
+              <label>
+                Question
+                <textarea required name="check-prompt" maxLength={4000} defaultValue={q.prompt} />
+              </label>
+              <label>
+                Choices, one per line
+                <textarea required name="check-options" defaultValue={q.choices.join("\n")} />
+              </label>
+              <label>
+                Correct choice number
+                <input
+                  required
+                  name="check-answer"
+                  type="number"
+                  min={1}
+                  max={6}
+                  defaultValue={q.answer + 1}
+                />
+              </label>
+              <label>
+                Answer explanation
+                <textarea
+                  required
+                  name="check-reason"
+                  maxLength={2000}
+                  defaultValue={q.explanation}
+                />
+              </label>
+            </fieldset>
             {eligible.length === 0 && (
               <p role="status">
                 No verified source has current display rights. An independent reviewer must verify a

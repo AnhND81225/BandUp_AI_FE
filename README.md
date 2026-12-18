@@ -8,7 +8,7 @@ BandUp AI helps IELTS learners decide what to practise today and whether a corre
 
 **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**
 
-This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). [M16](docs/M16-SKILL-BANK.md) adds four themed sets of editable practice templates and four personal roleplays in Speaking Studio. The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
+This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). [M16](docs/M16-SKILL-BANK.md) adds four themed sets of editable practice templates and four personal roleplays in Speaking Studio. [M17 Vocabulary and Grammar](docs/M17-LANGUAGE-STUDIO.md) adds personal word cards, recall statistics and level-based exercises. The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
 | Status | Meaning | Scope |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ These are captures of the running frontend with synthetic accounts and API respo
 | [Speaking](docs/M10A-HANDOFF.md) | Consent, private recorded turns, transcript review and language feedback. No pronunciation score |
 | [Reading](docs/M10B-HANDOFF.md) and [Listening](docs/M10C-HANDOFF.md) | Published tasks, saved answers and review. Listening shadowing playback stays on the device |
 | [Exam Center](docs/M10D-HANDOFF.md) | Server-timed Listening and Reading, with optional paired Writing and recorded Speaking |
-| [Vocabulary and Grammar](docs/M10E-HANDOFF.md) | Free recall and guided rewrites support practice. Scheduled vocabulary reviews persist. Independent grammar checks feed progress |
+| [Vocabulary and Grammar](docs/M10E-HANDOFF.md) | Save personal words from four skills, review by topic and track self-rated recall. Guided drills use approved lessons. Independent grammar checks feed progress |
 
 ## 4. Frontend architecture
 
@@ -80,6 +80,7 @@ flowchart LR
 
 | Operator task | Integration |
 | --- | --- |
+| Edit language material | Set a shared topic for a Reading word set, add IPA and collocations, or edit guided Grammar material and the separate check before review |
 | Prepare practice drafts | [Four-skill templates](src/features/admin/SkillBankTemplates.tsx) loads `GET /admin/content/bank/templates` for authors. Each save needs verified display rights and a reviewer. Listening also needs a matching WAV |
 | Investigate work | [AI operations](src/features/admin/AiOperationsView.tsx) lists AI and assessment jobs. Eligible retry and cancel commands require operational grants |
 | Review spend | Usage summaries and time series show token counts and estimated cost. Unknown amounts remain distinct from zero |
@@ -140,6 +141,7 @@ For optional browser checks, install Playwright and Chromium using the [backend 
 
 ```sh
 export BANDUP_PLAYWRIGHT_MODULE="$PWD/../BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs"
+node tests/settings-ui.mjs --m10e
 npm run test:journey-ui
 npm run test:rounded-ui
 ```

@@ -113,6 +113,8 @@ export interface Roadmap {
   }[];
 }
 export interface Dashboard {
+  nextAction?: import("./nextAction").NextAction;
+  relatedPatterns?: { skillId: string; skills: string[]; attemptCount: number }[];
   scheduledWords?: number;
   coverage?: {
     skill: "READING" | "LISTENING" | "SPEAKING" | "WRITING";
@@ -169,7 +171,8 @@ export function studyWeek(activity: Dashboard["activity"], trend: Dashboard["tre
   return { days, summaries };
 }
 
-export const dashboard = (signal?: AbortSignal) => api<Dashboard>("/profile/dashboard", { signal });
+export const dashboard = (signal?: AbortSignal, minutes = 15) =>
+  api<Dashboard>("/profile/dashboard" + (minutes === 15 ? "" : "?minutes=" + minutes), { signal });
 export const skills = (signal?: AbortSignal) =>
   api<{ items: Skill[]; projection: Projection }>("/profile/skills", { signal });
 export const mistakes = (signal?: AbortSignal) =>

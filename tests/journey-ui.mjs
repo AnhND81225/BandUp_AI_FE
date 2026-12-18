@@ -11,12 +11,13 @@ const server = createServer(async (request, response) => {
   const path = resolve(root, "." + new URL(request.url, "http://localhost").pathname);
   if (path !== root && !path.startsWith(root + "/")) return response.writeHead(403).end();
   try {
+    const file=await readFile(path === root ? resolve(root, "index.html") : path);
     response.writeHead(200, {
       "Content-Type":
         { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" }[extname(path)] ||
         (path === root ? "text/html" : "application/octet-stream"),
     });
-    response.end(await readFile(path === root ? resolve(root, "index.html") : path));
+    response.end(file);
   } catch {
     response.writeHead(404).end();
   }
@@ -52,6 +53,7 @@ const profile = {
   examDateStatus: "NOT_BOOKED",
 };
 let mode = "active";
+let advice;
 let release;
 const task = (state, n) => ({
   id: `task-${n}`,
@@ -124,6 +126,7 @@ await context.route("**/*", async (route) => {
     if (mode === "loading") await new Promise((resolve) => (release = resolve));
     if (mode === "error") return json({ detail: "Synthetic learning record unavailable" }, 503);
     return json({
+      ...advice,
       scheduledWords: mode === "all-stages" ? 0 : 3,
       coverage: [
         {
@@ -288,6 +291,21 @@ const home = async () => {
 const loaded = () => page.getByRole("button", { name: "Continue learning" }).waitFor();
 try {
   await mkdir(artifacts, { recursive: true });
+  mode="complete";
+  advice={nextAction:{kind:"REVIEW_WORDS",reasonCode:"WORDS_DUE",dueCount:3},relatedPatterns:[]};
+  for (const width of [320,390,767,768,1024,1440]){
+    await page.setViewportSize({width,height:1000});
+    await home();
+    const mission=page.getByRole("region",{name:"Daily mission"});
+    await mission.getByText("3 words are due").waitFor();
+    assert.equal(await mission.locator("a").getAttribute("href"),"#knowledge-hub?study=due");
+    assert.equal(await page.locator(".learning-journey").evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  }
+  mode="active";
+  await home();
+  await page.getByRole("button",{name:"Reload journey"}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Continue learning"}).count(),0);
+  advice=undefined;
   for (const width of [320, 390, 768, 1024, 1440, 1680]) {
     await page.setViewportSize({ width, height: 1000 });
     await home();
@@ -351,7 +369,7 @@ try {
         sessionStorage.getItem("bandup_adaptive_selection:journey-fixture"),
       ),
     ),
-    { planId: "journey-plan", taskId: "task-3" },
+    { planId: "journey-plan", taskId: "task-3",version:1,attemptId:null,state:"ACTIVE" },
   );
   await home();
   await loaded();

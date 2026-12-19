@@ -1,3 +1,6 @@
+import { AppShell } from "../../components/layout/AppShell";
+import { StudyMascotCorner } from "../../components/common/StudyMascotCorner";
+import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
 import { Outline } from "./Outline";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -74,14 +77,14 @@ export function CatalogWritingView() {
   if (!item)
     return (
       <main className="p-xl flex flex-col gap-lg">
-        <h1 className="font-headline text-title-md">Writing Studio</h1>
+        <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
         <p role="status">{error || "Loading published task…"}</p>
         <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
-          Choose a task
+          {tr("Choose a task")}
         </button>
         {error ? (
           <button className="ui-button" type="button" onClick={() => setRetry((n) => n + 1)}>
-            Retry task
+            {tr("Retry task")}
           </button>
         ) : null}
       </main>
@@ -423,35 +426,38 @@ function PracticeEditor({
   if (!attempt)
     return (
       <main className="p-xl">
-        <h1 className="font-headline text-title-md">Writing Studio</h1>
-        <p role="status">{status}</p>
+        <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
+        <p role="status">{tr(status)}</p>
         {problem ? <p role="alert">{problem}</p> : null}
         <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
-          Reload saved attempt
+          {tr("Reload saved attempt")}
         </button>
         <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
-          Back to catalog
+          {tr("Back to catalog")}
         </button>
       </main>
     );
   return (
-    <div className="min-h-screen text-on-surface">
+    <AppShell coachContext="Writing Studio" coachEnabled={attempt.mode === "GUIDED"}>
       <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
         <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
           Back to Learning Hub
         </button>
-        <h1 className="font-headline text-title-md">Writing Studio · {attempt.content.title}</h1>
+        <h1 className="font-headline text-title-md">
+          {tr("Writing Studio ·")} {attempt.content.title}
+        </h1>
         <span>
-          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} practice · Started{" "}
+          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} {tr("practice · Started")}{" "}
           {new Date(attempt.startedAt).toLocaleTimeString()}
         </span>
       </header>
-      <main className="ui-editor-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
-        <aside className="ui-editor-pane lg:col-span-3 p-lg bg-surface border-r border-border flex flex-col gap-md">
-          <h2>Task prompt</h2>
+      <div className="ui-editor-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
+        <aside className="ui-editor-pane lg:col-span-5 p-lg bg-surface border-r border-border flex flex-col gap-md">
+          <h2>{tr("Task prompt")}</h2>
           <p className="whitespace-pre-wrap">{attempt.content.prompt}</p>
           <p>
-            Content revision {attempt.contentVersion} · {attempt.content.minWords} suggested words
+            {tr("Content revision")} {attempt.contentVersion} · {attempt.content.minWords}{" "}
+            {tr("suggested words")}
           </p>
           {attempt.mode === "GUIDED" && attempt.state === "DRAFT" && !submitting && !conflict && (
             <Outline
@@ -462,24 +468,28 @@ function PracticeEditor({
           )}
           {versions.some((v) => v.id === attempt.id) && (
             <details>
-              <summary>Earlier drafts in this session</summary>
+              <summary>{tr("Earlier drafts in this session")}</summary>
               {versions
                 .filter((v) => v.id === attempt.id)
                 .map((v) => (
                   <details key={v.revision}>
-                    <summary>Revision {v.revision}</summary>
+                    <summary>
+                      {tr("Revision")} {v.revision}
+                    </summary>
                     <p className="whitespace-pre-wrap break-words">{v.text}</p>
                   </details>
                 ))}
             </details>
           )}
           <details className="text-body-sm ui-muted">
-            <summary>Attempt details</summary>
-            <p className="break-all">Attempt: {attempt.id}</p>
+            <summary>{tr("Attempt details")}</summary>
+            <p className="break-all">
+              {tr("Attempt:")} {attempt.id}
+            </p>
           </details>
         </aside>
-        <section className="ui-editor-pane lg:col-span-6 p-lg flex flex-col gap-lg min-w-0">
-          <label htmlFor="essay-editor">Your draft</label>
+        <section className="ui-editor-pane lg:col-span-7 p-lg flex flex-col gap-lg min-w-0">
+          <label htmlFor="essay-editor">{tr("Your draft")}</label>
           <textarea
             id="essay-editor"
             maxLength={100000}
@@ -488,24 +498,25 @@ function PracticeEditor({
             onChange={(e) => edit(e.target.value)}
             className="ui-control min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
           />
-          <p role="status">{status}</p>
+          <p role="status">{tr(status)}</p>
           <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
-            Direct link to saved work
+            {tr("Direct link to saved work")}
           </a>
           {problem ? <p role="alert">{problem}</p> : null}
           {retainedText ? (
             <details>
-              <summary>Unsynced device buffer (not submitted)</summary>
+              <summary>{tr("Unsynced device buffer (not submitted)")}</summary>
               <pre className="whitespace-pre-wrap break-words">{retainedText}</pre>
               <p>
-                You can copy this text into a linked reattempt. The submitted response stays
-                unchanged.
+                {tr(
+                  "You can copy this text into a linked reattempt. The submitted response stays unchanged.",
+                )}
               </p>
             </details>
           ) : null}
           {conflict ? (
             <section className="ui-panel border border-border p-md">
-              <h2>Server draft for comparison</h2>
+              <h2>{tr("Server draft for comparison")}</h2>
               <pre className="whitespace-pre-wrap break-words">{remote.current?.text}</pre>
               <button
                 className="ui-button"
@@ -513,7 +524,7 @@ function PracticeEditor({
                 disabled={!conflictReady}
                 onClick={chooseServer}
               >
-                Use server version
+                {tr("Use server version")}
               </button>
               <button
                 className="ui-button"
@@ -521,13 +532,13 @@ function PracticeEditor({
                 disabled={!conflictReady}
                 onClick={chooseLocal}
               >
-                Keep my text and save against latest revision
+                {tr("Keep my text and save against latest revision")}
               </button>
             </section>
           ) : null}
           <div className="flex flex-wrap gap-md">
             <button className="ui-button" type="button" disabled={busy} onClick={checkServer}>
-              Check saved status
+              {tr("Check saved status")}
             </button>
             {attempt.state === "DRAFT" ? (
               <>
@@ -539,25 +550,25 @@ function PracticeEditor({
                     void flush().catch(() => {});
                   }}
                 >
-                  Save draft
+                  {tr("Save draft")}
                 </button>
                 <ActionPillButton
                   type="button"
                   disabled={busy || conflict || !!problem || !text.trim()}
                   onClick={submit}
                 >
-                  Submit response
+                  {tr("Submit response")}
                 </ActionPillButton>
               </>
             ) : (
               <button className="ui-button" type="button" disabled={busy} onClick={reattempt}>
-                Start linked reattempt
+                {tr("Start linked reattempt")}
               </button>
             )}
           </div>
         </section>
-        <aside className="ui-editor-pane lg:col-span-3 p-lg bg-surface border-l border-border">
-          <h2>Assessment</h2>
+        <aside className="ui-editor-pane lg:col-span-12 p-lg bg-surface border-l border-border">
+          <h2>{tr("Assessment")}</h2>
           {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
             <AddWord skill="Writing" />
           )}
@@ -566,12 +577,13 @@ function PracticeEditor({
             type="button"
             onClick={() => navigate("assessment", { attempt: attempt.id })}
           >
-            Open saved assessment
+            {tr("Open saved assessment")}
           </button>
           {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (
             <p role="alert">
-              Your submitted response is saved, but delivery needs operator support. Keep this
-              attempt reference; do not submit a duplicate.
+              {tr(
+                "Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.",
+              )}
             </p>
           ) : null}
           <p>
@@ -580,7 +592,10 @@ function PracticeEditor({
               : "Save and submit your response. AI feedback requires eligible reviewed knowledge and available quota."}
           </p>
         </aside>
-      </main>
-    </div>
+        <div className="studio-companion">
+          <StudyMascotCorner emotion="focused" />
+        </div>
+      </div>
+    </AppShell>
   );
 }

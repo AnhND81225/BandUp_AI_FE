@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { Download } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
@@ -164,7 +165,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
     >
       <div className="ui-section-head">
         <h3 id="owner-practice-title" className="font-title text-title-lg">
-          Writing practice
+          {tr("Writing practice")}
         </h3>
         <a className="ui-button self-start" href="/practice/writing-starter-v1.json" download>
           <Download size={16} aria-hidden /> Download starter pack (10 prompts)
@@ -174,7 +175,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         Import a practice pack, preview each prompt and confirm publication yourself. No second
         account is required.
       </p>
-      <label htmlFor="owner-practice-file">Writing practice pack</label>
+      <label htmlFor="owner-practice-file">{tr("Writing practice pack")}</label>
       <input
         id="owner-practice-file"
         aria-describedby="owner-practice-file-help"
@@ -187,9 +188,9 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         Version 1 JSON · up to 1 MB and 20 prompts. Only Writing prompts are imported.
       </p>
       {pack ? (
-        <section aria-label="Practice pack preview" className="flex flex-col gap-md">
+        <section aria-label={tr("Practice pack preview")} className="flex flex-col gap-md">
           <p>
-            {pack.title} · {pack.tasks.length} prompts
+            {pack.title} · {pack.tasks.length} {tr("prompts")}
           </p>
           {pack.tasks.map((task, index) => (
             <details key={index} className="border border-border rounded p-md">
@@ -197,7 +198,8 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
                 {task.title} · {displayLabel(task.type)}
               </summary>
               <p>
-                {task.minutes} minutes · at least {task.minWords} words · {task.track}
+                {task.minutes} {tr("minutes · at least")} {task.minWords} {tr("words ·")}{" "}
+                {task.track}
               </p>
               <p className="whitespace-pre-wrap break-words">{task.prompt}</p>
             </details>
@@ -207,7 +209,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             disabled={busy}
             onClick={() => void importDrafts()}
           >
-            Import practice drafts
+            {tr("Import practice drafts")}
           </ActionPillButton>
         </section>
       ) : null}
@@ -216,9 +218,9 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
           {message}
         </p>
       ) : null}
-      {busy ? <p role="status">Checking saved practice…</p> : null}
+      {busy ? <p role="status">{tr("Checking saved practice…")}</p> : null}
       {results.length ? (
-        <ul aria-label="Publication results" className="flex flex-col gap-sm">
+        <ul aria-label={tr("Publication results")} className="flex flex-col gap-sm">
           {results.map((result) => (
             <li key={result.id}>
               {result.title} · <StatusBadge state={result.status} />
@@ -228,7 +230,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         </ul>
       ) : null}
       {drafts.length ? (
-        <div className="ui-actions admin-selection" aria-label="Practice selection">
+        <div className="ui-actions admin-selection" aria-label={tr("Practice selection")}>
           <label className="owner-practice-confirmation">
             <input
               type="checkbox"
@@ -246,17 +248,18 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             disabled={busy || !selectedRows.length}
             onClick={() => select([])}
           >
-            Clear selection
+            {tr("Clear selection")}
           </button>
           <ActionPillButton
             disabled={busy || !selectedRows.length}
             onClick={() => void inspect(selectedRows)}
           >
-            Review selected ({selectedRows.length})
+            {tr("Review selected (")}
+            {selectedRows.length})
           </ActionPillButton>
         </div>
       ) : null}
-      <ul aria-label="Owner practice drafts" className="admin-drafts">
+      <ul aria-label={tr("Owner practice drafts")} className="admin-drafts">
         {owned.map((row) => (
           <li
             key={row.id}
@@ -286,7 +289,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
               </span>
             </label>
             <button className="ui-button" disabled={busy} onClick={() => void inspect([row])}>
-              Preview {row.title}
+              {tr("Preview")} {row.title}
             </button>
           </li>
         ))}
@@ -294,15 +297,15 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
       {owned.length === 0 ? <p>No owner practice drafts saved yet.</p> : null}
       {previews.length ? (
         <section
-          aria-label="Owner practice preview"
+          aria-label={tr("Owner practice preview")}
           className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
         >
           {previews.map((draft) => (
             <article key={draft.id} className="flex flex-col gap-sm">
               <h4 className="font-title">{draft.title}</h4>
               <p>
-                {displayLabel(draft.type)} · {draft.body.minutes} minutes · at least{" "}
-                {draft.body.minWords} words
+                {displayLabel(draft.type)} · {draft.body.minutes} {tr("minutes · at least")}{" "}
+                {draft.body.minWords} {tr("words")}
               </p>
               <p className="whitespace-pre-wrap break-words">{draft.body.prompt}</p>
             </article>
@@ -352,7 +355,7 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
             </p>
           )}
           <button className="ui-button self-start" disabled={busy} onClick={() => setPreviews([])}>
-            Close practice preview
+            {tr("Close practice preview")}
           </button>
         </section>
       ) : null}

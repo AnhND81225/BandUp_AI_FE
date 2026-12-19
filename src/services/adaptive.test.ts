@@ -134,6 +134,23 @@ test("study week uses seven consecutive local dates even across a year boundary"
     "2027-01-01",
     "2027-01-02",
   ]);
+  assert.equal(week.total, 2);
   assert.deepEqual(week.summaries, [trend[1], trend[3]]);
   assert.deepEqual(studyWeek(undefined, trend).days, trend.map((item) => item.studyDate).reverse());
+});
+
+test("weekly totals require a single confirmed count for each study date", () => {
+  const today = "2026-12-19";
+  const activity = { today, currentDays: 1, bestDays: 1, studyDays: 1, recentDates: [today] };
+  const row = {
+    studyDate: today,
+    submittedAttemptCount: 3,
+    findingAttemptCount: 0,
+    objectiveMeasuredAttemptCount: 0,
+  };
+  assert.equal(studyWeek(activity, [row]).total, 3);
+  assert.equal(studyWeek(undefined, [row]).total, null);
+  assert.equal(studyWeek(activity, []).total, null);
+  assert.equal(studyWeek(activity, [row, row]).total, null);
+  assert.equal(studyWeek(activity, [{ ...row, submittedAttemptCount: -1 }]).total, null);
 });

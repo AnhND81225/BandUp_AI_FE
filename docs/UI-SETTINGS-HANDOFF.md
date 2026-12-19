@@ -1,5 +1,7 @@
 # Settings visual polish — 09/12/2026
 
+This historical handoff describes the earlier design. See the [current study theme](UI-ROUNDED-HANDOFF.md) and [guided learning flow](M20-GUIDED-LEARNING.md).
+
 Owner requested clearer UI and subtle effects with high-end-visual-design, preserving features. Branch `ui-settings-polish` uses merged FE M10a main `61835edb31a486924785120bd1d9df7d52545377` (PR21, unchanged source tree from `601061a`). Review against `main`; do not start M10b through this task.
 
 ## Change

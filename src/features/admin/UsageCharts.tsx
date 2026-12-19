@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useId } from "react";
 import type { UsageDay, UsageSummary } from "../../services/admin";
 
@@ -23,41 +24,41 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
     <div className="admin-analytics">
       <dl className="admin-kpis">
         <div>
-          <dt>Provider calls</dt>
+          <dt>{tr("Provider calls")}</dt>
           <dd>{number.format(summary.requests)}</dd>
-          <p>Recorded in this range</p>
+          <p>{tr("Recorded in this range")}</p>
         </div>
         <div>
-          <dt>Estimated USD</dt>
+          <dt>{tr("Estimated USD")}</dt>
           <dd>{money(summary.estimatedCostUsd)}</dd>
           <p>{summary.unknownCostRequests} calls without a cost estimate</p>
         </div>
         <div>
-          <dt>Recorded call latency p95</dt>
+          <dt>{tr("Recorded call latency p95")}</dt>
           <dd>
             {summary.p95LatencyMs === null
               ? "No measurement"
               : `${number.format(summary.p95LatencyMs)} ms`}
           </dd>
-          <p>Recorded provider latency</p>
+          <p>{tr("Recorded provider latency")}</p>
         </div>
       </dl>
       <figure className="admin-chart admin-activity-chart">
         <figcaption>
           <div>
-            <h3>Daily provider calls</h3>
+            <h3>{tr("Daily provider calls")}</h3>
             <p>Recorded activity · UTC dates</p>
           </div>
           <span className="admin-chart-key">
             <i />
-            Provider calls
+            {tr("Provider calls")}
           </span>
         </figcaption>
         {days.length ? (
           <div
             className="admin-chart-scroll"
             role="region"
-            aria-label="Daily provider calls chart"
+            aria-label={tr("Daily provider calls chart")}
             tabIndex={0}
           >
             <svg
@@ -65,7 +66,7 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
               role="img"
               aria-labelledby={`${chartId}-activity-title ${chartId}-activity-desc`}
             >
-              <title id={`${chartId}-activity-title`}>Daily provider calls</title>
+              <title id={`${chartId}-activity-title`}>{tr("Daily provider calls")}</title>
               <desc id={`${chartId}-activity-desc`}>
                 {days.map((day) => `${day.day}: ${day.requests} calls`).join("; ")}. Only dates with
                 recorded calls are shown.
@@ -105,7 +106,7 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
                       className="admin-chart-bar"
                     >
                       <title>
-                        {day.day}: {number.format(day.requests)} calls
+                        {day.day}: {number.format(day.requests)} {tr("calls")}
                       </title>
                     </rect>
                     {index === 0 ||
@@ -139,8 +140,8 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
         <figure className="admin-chart">
           <figcaption>
             <div>
-              <h3>Input / output tokens</h3>
-              <p>Reported token distribution</p>
+              <h3>{tr("Input / output tokens")}</h3>
+              <p>{tr("Reported token distribution")}</p>
             </div>
           </figcaption>
           <div className="admin-token-chart">
@@ -198,26 +199,26 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
             </dl>
           </div>
           <p className="admin-chart-note">
-            {summary.unknownUsageRequests} calls with unknown usage · {summary.simulatedRequests}{" "}
-            simulated calls
+            {summary.unknownUsageRequests} {tr("calls with unknown usage ·")}{" "}
+            {summary.simulatedRequests} {tr("simulated calls")}
           </p>
         </figure>
-        <section className="admin-chart" aria-label="Audio usage">
-          <h3>Audio usage</h3>
+        <section className="admin-chart" aria-label={tr("Audio usage")}>
+          <h3>{tr("Audio usage")}</h3>
           <p className="admin-chart-note">Reported duration in this range</p>
           <p className="admin-audio-value">
             {summary.audioSeconds === null
               ? "No reported seconds"
               : number.format(summary.audioSeconds)}
-            {summary.audioSeconds === null ? null : <span> seconds</span>}
+            {summary.audioSeconds === null ? null : <span> {tr("seconds")}</span>}
           </p>
           <dl className="admin-audio-meta">
             <div>
-              <dt>Audio calls</dt>
+              <dt>{tr("Audio calls")}</dt>
               <dd>{number.format(summary.audioRequests)}</dd>
             </div>
             <div>
-              <dt>Unknown duration</dt>
+              <dt>{tr("Unknown duration")}</dt>
               <dd>{number.format(summary.unknownAudioRequests)}</dd>
             </div>
           </dl>
@@ -227,19 +228,19 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
         </section>
       </div>
       <details className="admin-chart-data">
-        <summary>View chart data</summary>
+        <summary>{tr("View chart data")}</summary>
         {days.length ? (
           <div className="admin-chart-scroll">
             <table className="ui-table">
-              <caption>Recorded usage by UTC date</caption>
+              <caption>{tr("Recorded usage by UTC date")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Date (UTC)</th>
-                  <th scope="col">Calls</th>
-                  <th scope="col">Input tokens</th>
-                  <th scope="col">Output tokens</th>
-                  <th scope="col">Unknown usage calls</th>
-                  <th scope="col">Estimated USD</th>
+                  <th scope="col">{tr("Date (UTC)")}</th>
+                  <th scope="col">{tr("Calls")}</th>
+                  <th scope="col">{tr("Input tokens")}</th>
+                  <th scope="col">{tr("Output tokens")}</th>
+                  <th scope="col">{tr("Unknown usage calls")}</th>
+                  <th scope="col">{tr("Estimated USD")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -257,12 +258,12 @@ export function UsageCharts({ summary, days }: { summary: UsageSummary; days: Us
             </table>
           </div>
         ) : (
-          <p>No recorded daily usage.</p>
+          <p>{tr("No recorded daily usage.")}</p>
         )}
       </details>
       <p className="admin-chart-note">
-        Updated {new Date(summary.asOf).toLocaleString()} · Costs are estimates; missing costs are
-        not zero.
+        {tr("Updated")} {new Date(summary.asOf).toLocaleString()} · Costs are estimates; missing
+        costs are not zero.
       </p>
     </div>
   );

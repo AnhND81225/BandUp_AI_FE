@@ -1,596 +1,308 @@
-import { Brand } from "../../components/common/Brand";
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { BowlGlowCanvas } from "./BowlGlowCanvas";
-import { LandingFeaturesSection } from "./LandingFeaturesSection";
-import {
-  applyLetterReveal,
-  LetterReveal,
-  LetterRevealHandle,
-  TextLineSegment,
-} from "./LetterReveal";
-import { StudyIllustration } from "./StudyIllustration";
+import { Mascot } from "../../components/common/Mascot";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import type { Lang, SkillId } from "../../data/studyCopy";
+import { SKILL_META, UI, t } from "../../data/studyCopy";
+
+import { DotArrowButton } from "../../components/common/DotArrowButton";
+import { LetterReveal, type RevealSegment } from "./HeroLetters";
+import { BrandMark } from "../../components/common/BrandMark";
 
 interface LandingViewProps {
-  onOpenLogin: () => void;
-  reducedMotion: boolean;
+  lang: Lang;
+  onNavigate: () => void;
+  onLandingCtaChange: (visible: boolean) => void;
+  scrollRefMap: React.MutableRefObject<Record<string, HTMLElement | null>>;
 }
 
-function clamp01(v: number): number {
+function clamp01(v: number) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-const HERO_LINES: TextLineSegment[][] = [
-  [{ text: "Your IELTS practice," }],
-  [{ text: "with a clearer " }, { text: "next step.", finalColor: "#6b55cd" }],
-];
+export function LandingView({
+  lang,
+  onNavigate,
+  onLandingCtaChange,
+  scrollRefMap,
+}: LandingViewProps) {
+  const [heroProgress, setHeroProgress] = useState(0);
+  const [stmtProgress, setStmtProgress] = useState(0);
+  const [stmtShift, setStmtShift] = useState(0);
 
-const STATEMENT_LINES: TextLineSegment[][] = [
-  [{ text: "Practice. Review. Try again." }],
-  [{ text: "Let your learning evidence guide the next step." }],
-];
-
-const DARK_LINES: TextLineSegment[][] = [
-  [{ text: "Practice with purpose." }],
-  [{ text: "Review with context." }],
-];
-
-const FEATURES = [
-  {
-    targetId: "feature-writing",
-    title: "Writing practice",
-    detail: "Reviewed Task 1 and Task 2 practice.",
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        className="w-[18px] h-[18px] text-[#6b55cd]"
-        aria-hidden="true"
-      >
-        <path
-          d="M3.5 14.2V16.5H5.8L14.4 7.9L12.1 5.6L3.5 14.2Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path d="M10.8 6.9L13.1 9.2" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M9.5 16.5H16.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    targetId: "feature-speaking",
-    title: "Recorded Speaking",
-    detail: "Private audio and transcript review.",
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        className="w-[18px] h-[18px] text-[#6b55cd]"
-        aria-hidden="true"
-      >
-        <rect
-          x="7.2"
-          y="3"
-          width="5.6"
-          height="9.2"
-          rx="2.8"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M4.5 9.8C4.5 12.8 6.9 15 10 15C13.1 15 15.5 12.8 15.5 9.8"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path d="M10 15V17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    targetId: "feature-mistake-dna",
-    title: "Mistake DNA",
-    detail: "Track recurring grammar and phrasing patterns across attempts.",
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        className="w-[18px] h-[18px] text-[#6b55cd]"
-        aria-hidden="true"
-      >
-        <circle cx="6" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="14" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="6" cy="14" r="2.2" stroke="currentColor" strokeWidth="1.5" />
-        <path
-          d="M8 6.9L12 9.1M12 10.9L8 13.1"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    targetId: "feature-todays-plan",
-    title: "Study plans",
-    detail: "Build your next session directly from saved evidence.",
-    icon: (
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        className="w-[18px] h-[18px] text-[#6b55cd]"
-        aria-hidden="true"
-      >
-        <rect
-          x="3.5"
-          y="4.2"
-          width="13"
-          height="12.3"
-          rx="2.5"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-        <path d="M3.5 8.2H16.5" stroke="currentColor" strokeWidth="1.5" />
-        <path
-          d="M7 11.8L9.1 13.7L13.2 10"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-];
-
-export const LandingView: React.FC<LandingViewProps> = ({ onOpenLogin, reducedMotion }) => {
-  const heroHandleRef = useRef<LetterRevealHandle>({
-    spans: [],
-    finalColors: [],
-    totalCount: 0,
-  });
-  const statementHandleRef = useRef<LetterRevealHandle>({
-    spans: [],
-    finalColors: [],
-    totalCount: 0,
-  });
-  const darkHandleRef = useRef<LetterRevealHandle>({
-    spans: [],
-    finalColors: [],
-    totalCount: 0,
-  });
-
-  const statementWrapRef = useRef<HTMLDivElement | null>(null);
-  const darkSplitRef = useRef<HTMLElement | null>(null);
-  const illustrationRef = useRef<HTMLDivElement | null>(null);
-
-  const [navCtaExpanded, setNavCtaExpanded] = useState(reducedMotion);
-  const [darkBodyVisible, setDarkBodyVisible] = useState(reducedMotion);
-  const navExpandedRef = useRef(reducedMotion);
-  const darkBodyVisibleRef = useRef(reducedMotion);
-
-  // Sync reducedMotion changes
   useEffect(() => {
-    if (reducedMotion) {
-      navExpandedRef.current = true;
-      darkBodyVisibleRef.current = true;
-      setNavCtaExpanded(true);
-      setDarkBodyVisible(true);
-    }
-  }, [reducedMotion]);
-
-  // Hero time-based letter reveal (1250ms, spread 0.35)
-  useLayoutEffect(() => {
-    if (reducedMotion) {
-      applyLetterReveal(heroHandleRef.current, 1, 0.35, {
-        ghostHex: "#ffffff",
-        accentHex: "#6b55cd",
-        defaultFinalHex: "#19191d",
-      });
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      setHeroProgress(1);
       return;
     }
 
+    const start = performance.now();
     const duration = 1250;
-    const startTime = performance.now();
-    let rafId = 0;
+    let raf = 0;
 
-    // Set initial invisible state before first paint
-    applyLetterReveal(heroHandleRef.current, 0, 0.35, {
-      ghostHex: "#ffffff",
-      accentHex: "#6b55cd",
-      defaultFinalHex: "#19191d",
-    });
+    const tick = (now: number) => {
+      const p = clamp01((now - start) / duration);
+      setHeroProgress(p);
+      if (p < 1) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [lang]);
 
-    const step = (now: number) => {
-      if (document.hidden) {
-        rafId = window.requestAnimationFrame(step);
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const update = () => {
+      const vh = Math.max(1, window.innerHeight);
+      const q = window.scrollY / vh;
+
+      if (prefersReduced) {
+        setStmtProgress(1);
+        setStmtShift(0);
+        onLandingCtaChange(q > 0.7);
         return;
       }
-      const p = clamp01((now - startTime) / duration);
-      applyLetterReveal(heroHandleRef.current, p, 0.35, {
-        ghostHex: "#ffffff",
-        accentHex: "#6b55cd",
-        defaultFinalHex: "#19191d",
-      });
-      if (p < 1) {
-        rafId = window.requestAnimationFrame(step);
-      }
+
+      const s = clamp01((q - 0.55) / 0.65);
+      setStmtShift(Math.round(0.16 * (1 - s) * (1 - s) * vh));
+      const pStmt = clamp01((q - 0.52) / 1.45);
+      setStmtProgress(pStmt);
+      onLandingCtaChange(pStmt > 0.36);
     };
 
-    rafId = window.requestAnimationFrame(step);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      onLandingCtaChange(false);
     };
-  }, [reducedMotion]);
+  }, [onLandingCtaChange]);
 
-  // Scroll-driven choreography for Scene 2 statement, navbar morph, and Scene 3 dark split
-  useEffect(() => {
-    if (reducedMotion) {
-      applyLetterReveal(statementHandleRef.current, 1, 0.16, {
-        ghostHex: "#ffffff",
-        accentHex: "#6b55cd",
-        defaultFinalHex: "#19191d",
-      });
-      applyLetterReveal(darkHandleRef.current, 1, 0.35, {
-        ghostHex: "#52506b",
-        accentHex: "#a5f3ee",
-        defaultFinalHex: "#ffffff",
-      });
-      if (statementWrapRef.current) {
-        statementWrapRef.current.style.transform = "translateY(0px)";
-      }
-      if (illustrationRef.current) {
-        illustrationRef.current.style.transform = "scale(1)";
-      }
-      return;
-    }
+  const heroSegments = useMemo<RevealSegment[]>(
+    () =>
+      lang === "vi"
+        ? [
+            { text: "Học " },
+            { text: "IELTS", highlight: true },
+            { text: " dễ dàng hơn." },
+            { text: "", br: true },
+            { text: "Tiến bộ mỗi ngày." },
+          ]
+        : [
+            { text: "Learn " },
+            { text: "IELTS", highlight: true },
+            { text: " with clarity." },
+            { text: "", br: true },
+            { text: "Progress every day." },
+          ],
+    [lang],
+  );
 
-    let rafPending = false;
-    let scrollFrame = 0;
+  const stmtSegments = useMemo<RevealSegment[]>(
+    () => [
+      { text: t(UI.landing.stmtLine1, lang) },
+      { text: "", br: true },
+      { text: t(UI.landing.stmtLine2, lang) },
+      { text: "", br: true },
+      { text: t(UI.landing.stmtLine3, lang) },
+    ],
+    [lang],
+  );
 
-    const updateFromScroll = () => {
-      rafPending = false;
-      if (document.hidden) return;
-
-      const vh = Math.max(window.innerHeight, 1);
-      const q = Math.max(0, window.scrollY / vh);
-
-      // Scene 2: statement letter reveal & vertical rise
-      const stmtProgress = clamp01((q - 0.56) / 2.03);
-      applyLetterReveal(statementHandleRef.current, stmtProgress, 0.16, {
-        ghostHex: "#ffffff",
-        accentHex: "#6b55cd",
-        defaultFinalHex: "#19191d",
-      });
-
-      const s = clamp01((q - 0.69) / 0.74);
-      const translateY = 0.205 * Math.pow(1 - s, 2) * vh;
-      if (statementWrapRef.current) {
-        statementWrapRef.current.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
-      }
-
-      // Navbar CTA morph threshold at ~40% statement reveal (with slight hysteresis)
-      if (stmtProgress >= 0.4 && !navExpandedRef.current) {
-        navExpandedRef.current = true;
-        setNavCtaExpanded(true);
-      } else if (stmtProgress < 0.34 && navExpandedRef.current) {
-        navExpandedRef.current = false;
-        setNavCtaExpanded(false);
-      }
-
-      // Scene 3: dark split headline reveal & illustration zoom-out
-      if (darkSplitRef.current) {
-        const splitTop = darkSplitRef.current.getBoundingClientRect().top;
-        const darkProgress = clamp01((0.8 - splitTop / vh) / 0.65);
-
-        applyLetterReveal(darkHandleRef.current, darkProgress, 0.35, {
-          ghostHex: "#52506b",
-          accentHex: "#a5f3ee",
-          defaultFinalHex: "#ffffff",
-        });
-
-        if (darkProgress > 0.92 && !darkBodyVisibleRef.current) {
-          darkBodyVisibleRef.current = true;
-          setDarkBodyVisible(true);
-        } else if (darkProgress < 0.85 && darkBodyVisibleRef.current) {
-          darkBodyVisibleRef.current = false;
-          setDarkBodyVisible(false);
-        }
-
-        const zoomProgress = clamp01((1.05 - splitTop / vh) / 0.85);
-        const scale = 1.08 - 0.08 * zoomProgress;
-        if (illustrationRef.current) {
-          illustrationRef.current.style.transform = `scale(${scale.toFixed(4)})`;
-        }
-      }
-    };
-
-    const scheduleUpdate = () => {
-      if (!rafPending) {
-        rafPending = true;
-        scrollFrame = window.requestAnimationFrame(updateFromScroll);
-      }
-    };
-
-    // Initial synchronous sync for current scroll position
-    updateFromScroll();
-
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
-    document.addEventListener("visibilitychange", scheduleUpdate);
-
-    return () => {
-      window.cancelAnimationFrame(scrollFrame);
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      document.removeEventListener("visibilitychange", scheduleUpdate);
-    };
-  }, [reducedMotion]);
-
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
-    }
-  };
+  const skillOrder: SkillId[] = ["listening", "reading", "writing", "speaking"];
 
   return (
-    <div className="public-landing relative min-h-screen bg-[#f2f2f8] text-[#19191d] overflow-x-clip">
-      {/* 96x60 mathematical bowl-glow canvas */}
-      <BowlGlowCanvas reducedMotion={reducedMotion} />
+    <div className="relative z-10">
+      {/* Scene 1: Ultra-clean Hero with floating transparent 3D mascot */}
+      <section className="relative flex min-h-screen items-center px-[var(--gut)] pb-12 pt-[108px]">
+        <div className="grid w-full items-center gap-12 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-7">
+            <h1 className="text-balance text-[clamp(38px,5vw,74px)] font-normal leading-[1.02] tracking-[-0.035em] text-[#0b1d3a]">
+              <LetterReveal
+                segments={heroSegments}
+                progress={heroProgress}
+                spread={0.35}
+                ghostColor={[255, 255, 255]}
+                accentColor={[63, 124, 255]}
+                finalColor={[11, 29, 58]}
+                highlightColor={[91, 124, 240]}
+              />
+            </h1>
 
-      <header className="public-nav animate-nav-enter">
-        <button type="button" className="public-brand" onClick={() => scrollToSection("practice")}>
-          <Brand />
-        </button>
-        <nav aria-label="Introduction sections">
-          <button type="button" onClick={() => scrollToSection("features")}>
-            Practice
-          </button>
-          <button type="button" onClick={() => scrollToSection("learning-approach")}>
-            Our approach
-          </button>
-          <button type="button" onClick={() => scrollToSection("workspace")}>
-            Workspace
-          </button>
-        </nav>
-        <div className="public-nav-actions">
-          <button type="button" onClick={onOpenLogin}>
-            Sign in
-          </button>
+            <div
+              className="fade-up mt-10 flex flex-wrap items-center gap-6"
+              style={{ "--d": "0.95s" } as React.CSSProperties}
+            >
+              <DotArrowButton size="lg" onClick={() => onNavigate()}>
+                {t(UI.landing.ctaPrimary, lang)}
+              </DotArrowButton>
+              <button
+                type="button"
+                onClick={() =>
+                  scrollRefMap.current["statement-section"]?.scrollIntoView({
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "instant"
+                      : "smooth",
+                  })
+                }
+                className="cursor-pointer rounded-full bg-white/80 px-6 py-3.5 text-[15px] font-medium tracking-[-0.01em] text-[#0b1d3a] ring-1 ring-[#0b1d3a]/10 backdrop-blur-sm transition-colors hover:bg-white"
+              >
+                {t(UI.landing.ctaSecondary, lang)}
+              </button>
+            </div>
+          </div>
+
+          {/* Mascot floating naturally in the bowl-glow */}
           <div
-            className={`public-nav-cta ${navCtaExpanded ? "is-expanded" : ""}`}
-            inert={!navCtaExpanded}
+            className="fade-up flex flex-col items-center lg:col-span-5 lg:items-end"
+            style={{ "--d": "0.65s" } as React.CSSProperties}
           >
-            <ActionPillButton label="Get started" onClick={onOpenLogin} />
+            <div className="flex w-full max-w-[400px] flex-col items-center">
+              <Mascot
+                variant="hero"
+                autoCycle
+                ariaLabel="BandUp AI 3D mascot"
+                className="h-[320px] max-w-full w-[320px] sm:h-[370px] sm:w-[370px]"
+              />
+              <button
+                type="button"
+                onClick={() => onNavigate()}
+                className="mt-4 inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-white/92 px-5 py-2.5 text-[14px] font-medium tracking-[-0.01em] text-[#0b1d3a] shadow-[0_14px_36px_-18px_rgba(11,29,58,0.22)] ring-1 ring-[#0b1d3a]/6 backdrop-blur-md transition-transform duration-200 hover:-translate-y-0.5 tabular-nums"
+              >
+                <span>{t(UI.landing.mascotCaption, lang)}</span>
+                <ArrowUpRight className="h-4 w-4 text-[#5b7cf0]" />
+              </button>
+            </div>
           </div>
         </div>
-      </header>
+      </section>
 
-      {/* Main document flow */}
-      <main id="public-main" tabIndex={-1} className="relative z-10">
-        {/* SCENE 1 — BOWL-GLOW HERO */}
-        <section
-          id="practice"
-          className="relative min-h-[100svh] flex flex-col justify-between pt-[108px] md:pt-[124px] pb-10 md:pb-14"
-          style={{
-            paddingLeft: "clamp(20px, 5.7vw, 82px)",
-            paddingRight: "clamp(20px, 5.7vw, 82px)",
-          }}
-        >
-          <div className="mx-auto w-full max-w-[1360px] flex-1 flex flex-col justify-between gap-10 lg:gap-12">
-            {/* Top-left large headline + supporting copy + CTA */}
-            <div className="max-w-[920px] pt-2 md:pt-4">
-              <LetterReveal
-                as="h1"
-                lines={HERO_LINES}
-                accessibleText="Your IELTS practice, with a clearer next step."
-                handleRef={heroHandleRef}
-                defaultFinalHex="#19191d"
-                reducedMotion={reducedMotion}
-                className="font-display font-medium text-[#19191d]"
-                style={{
-                  fontSize: "clamp(36px, 4.65vw, 70px)",
-                  lineHeight: 1.06,
-                  letterSpacing: "-0.035em",
-                  textWrap: "balance",
-                }}
-              />
-
-              <p
-                className="animate-hero-rise mt-6 md:mt-7 max-w-[540px] text-[16px] md:text-[18px] leading-[1.55] text-[#676772]"
-                style={{ animationDelay: "220ms" }}
-              >
-                Writing, recorded Speaking, and a plan for what comes next.
-              </p>
-
-              <div
-                className="animate-hero-rise mt-7 md:mt-8 flex flex-wrap items-center gap-4 sm:gap-6"
-                style={{ animationDelay: "360ms" }}
-              >
-                <ActionPillButton size="hero" label="Get started" onClick={() => onOpenLogin()} />
-
-                <a
-                  href="#learning-approach"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollToSection("learning-approach");
-                  }}
-                  className="ui-button inline-flex items-center gap-2 min-h-[44px] px-3 text-[15px] font-medium text-[#19191d] hover:text-[#6b55cd] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#6b55cd] rounded-full"
-                >
-                  <span>Explore the approach</span>
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-4 h-4 text-[#676772]"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M8 3.5V12.5M8 12.5L4.5 9M8 12.5L11.5 9"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </a>
-              </div>
-            </div>
-
-            {/* Lower-right editorial feature grid with fine hairline dividers */}
-            <div
-              className="animate-hero-rise w-full flex justify-end"
-              style={{ animationDelay: "500ms" }}
-            >
-              <div className="w-full lg:w-[640px] border-t border-[#19191d]/[0.09]">
-                <div className="grid grid-cols-1 sm:grid-cols-2">
-                  {FEATURES.map((item, idx) => {
-                    const isLeftCol = idx % 2 === 0;
-                    const isTopRow = idx < 2;
-                    return (
-                      <a
-                        key={item.title}
-                        href={`#${item.targetId}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          scrollToSection(item.targetId);
-                        }}
-                        className={`ui-button group block py-4 sm:py-5 transition-colors hover:bg-white/40 ${
-                          isLeftCol ? "sm:pr-6 sm:border-r sm:border-[#19191d]/[0.09]" : "sm:pl-6"
-                        } ${
-                          isTopRow
-                            ? "border-b border-[#19191d]/[0.09]"
-                            : "border-b sm:border-b-0 border-[#19191d]/[0.09]"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3.5">
-                          <div className="mt-0.5 shrink-0">{item.icon}</div>
-                          <div>
-                            <h2 className="text-[15px] font-display font-semibold tracking-[-0.01em] text-[#19191d] group-hover:text-[#6b55cd] transition-colors">
-                              {item.title}
-                            </h2>
-                            <p className="mt-1 text-[13.5px] leading-[1.45] text-[#676772]">
-                              {item.detail}
-                            </p>
-                          </div>
-                        </div>
-                      </a>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SCENE 2 — EXPANDING GLOW AND PINNED STATEMENT */}
-        <section
-          id="learning-approach"
-          className={
-            reducedMotion
-              ? "relative py-20 md:py-28 px-5"
-              : "relative min-h-[260vh] md:h-[306vh] md:-mt-[31vh]"
-          }
-        >
-          <div
-            className={
-              reducedMotion
-                ? "mx-auto max-w-[960px] flex items-center justify-center"
-                : "sticky top-0 h-screen flex items-center justify-center px-5 sm:px-8"
-            }
+      {/* Scene 2: Pinned 3-line Statement over sky-cyan flood */}
+      <section
+        id="statement-section"
+        ref={(el) => {
+          scrollRefMap.current["statement-section"] = el;
+        }}
+        className="relative -mt-[14vh] h-[220vh] pointer-events-none"
+      >
+        <div className="sticky top-0 flex h-screen items-center justify-center px-[var(--gut)]">
+          <p
+            className="text-balance max-w-[26ch] text-center text-[clamp(26px,3.4vw,52px)] font-normal leading-[1.12] tracking-[-0.032em] text-[#0b1d3a] will-change-transform sm:max-w-none"
+            style={{ transform: `translateY(${stmtShift}px)` }}
           >
-            <div
-              ref={statementWrapRef}
-              className="w-full max-w-[980px] text-center will-change-transform"
-            >
-              <LetterReveal
-                as="p"
-                lines={STATEMENT_LINES}
-                accessibleText="Practice. Review. Try again. Let your learning evidence guide the next step."
-                handleRef={statementHandleRef}
-                defaultFinalHex="#19191d"
-                reducedMotion={reducedMotion}
-                className="font-display font-medium text-[23px] sm:text-[32px] lg:text-[44px] leading-[1.24] tracking-[-0.028em]"
-                style={{ textWrap: "balance" }}
-              />
-            </div>
-          </div>
-        </section>
+            <LetterReveal
+              segments={stmtSegments}
+              progress={stmtProgress}
+              spread={0.18}
+              ghostColor={[255, 255, 255]}
+              accentColor={[63, 124, 255]}
+              finalColor={[11, 29, 58]}
+            />
+          </p>
+        </div>
+      </section>
 
-        {/* SCENE 3 — DARK SPLIT PANEL */}
-        <section
-          id="workspace"
-          ref={darkSplitRef}
-          className="relative z-20 bg-[#18152b] text-white pt-20 pb-14 md:pt-28 md:pb-20 rounded-t-[28px] md:rounded-t-[36px]"
-          style={{
-            paddingLeft: "clamp(20px, 5.7vw, 82px)",
-            paddingRight: "clamp(20px, 5.7vw, 82px)",
-          }}
-        >
-          <div className="mx-auto max-w-[1360px] flex flex-col lg:flex-row items-center lg:items-stretch gap-12 lg:gap-10">
-            {/* Left column: 58.3% on desktop */}
-            <div className="w-full lg:w-[58.3%] flex">
-              {/* Thin vertical guide line */}
-              <div
-                aria-hidden="true"
-                className="w-px bg-white/15 shrink-0 mr-5 sm:mr-9 self-stretch"
-              />
+      {/* 4-Skill Showcase — floating transparent 3D objects on clean white cards */}
+      <section
+        id="skills-section"
+        ref={(el) => {
+          scrollRefMap.current["skills-section"] = el;
+        }}
+        className="relative z-10 px-[var(--gut)] pb-24 pt-10"
+      >
+        <div className="mx-auto max-w-[1320px]">
+          <h2 className="mb-10 text-balance text-[clamp(30px,3.4vw,48px)] font-normal leading-[1.06] tracking-[-0.03em] text-[#0b1d3a]">
+            {t(UI.landing.skillsHeading, lang)}
+          </h2>
 
-              <div className="flex-1 flex flex-col justify-between py-2">
-                <div>
-                  <LetterReveal
-                    as="h2"
-                    lines={DARK_LINES}
-                    accessibleText="Practice with purpose. Review with context."
-                    handleRef={darkHandleRef}
-                    defaultFinalHex="#ffffff"
-                    reducedMotion={reducedMotion}
-                    className="font-display font-medium text-[34px] sm:text-[46px] lg:text-[56px] leading-[1.08] tracking-[-0.03em]"
-                    style={{ textWrap: "balance" }}
-                  />
-                </div>
-
-                <div>
-                  <div className="h-px bg-white/15 my-8 md:my-11" />
-
-                  <div
-                    className={`transition-all duration-700 ease-[cubic-bezier(0.22,0.7,0.2,1)] ${
-                      darkBodyVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                    }`}
-                  >
-                    <h3 className="font-display text-[17px] font-medium tracking-[-0.01em] text-[#e9e5f4]">
-                      Your learning workspace
-                    </h3>
-
-                    <p className="mt-3 max-w-[540px] text-[15.5px] sm:text-[16.5px] leading-[1.6] text-[#b4b1c7]">
-                      Write, record, and revisit your work. Build your next study session from what
-                      you learn.
-                    </p>
-
-                    <div className="mt-8">
-                      <ActionPillButton
-                        size="standard"
-                        tone="light-on-dark"
-                        label="Get started"
-                        onClick={() => onOpenLogin()}
+          <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {skillOrder.map((skill) => {
+              const meta = SKILL_META[skill];
+              const visualScale: Record<SkillId, string> = {
+                listening: "scale-[0.94]",
+                reading: "scale-[1.04]",
+                writing: "scale-[1.0]",
+                speaking: "scale-[0.94]",
+              };
+              return (
+                <button
+                  key={skill}
+                  type="button"
+                  onClick={() => onNavigate()}
+                  className="group flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] bg-white p-5 text-left shadow-[0_18px_44px_-28px_rgba(11,29,58,0.18)] ring-1 ring-[#0b1d3a]/6 transition-transform duration-300 ease-out hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b7cf0]"
+                >
+                  <div className="flex h-[196px] w-full shrink-0 items-center justify-center p-2 sm:h-[210px]">
+                    <div
+                      className={`flex h-full w-full items-center justify-center ${visualScale[skill]}`}
+                    >
+                      <img
+                        src={`/study/skill_${skill}_cutout.png`}
+                        alt={`${t(meta.name, lang)} 3D illustration`}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-contain drop-shadow-[0_14px_20px_rgba(11,29,58,0.11)] transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                       />
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right column: 41.7% on desktop */}
-            <div className="w-full lg:w-[41.7%] flex items-center justify-center overflow-hidden rounded-[24px] py-4 lg:py-0">
-              <StudyIllustration imgWrapRef={illustrationRef} />
-            </div>
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-5">
+                    <div>
+                      <h3 className="text-[19px] font-medium tracking-[-0.02em] text-[#0b1d3a]">
+                        {t(meta.name, lang)}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-[#52627c] tabular-nums">
+                        {t(meta.duration, lang)}
+                      </p>
+                    </div>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f1f5fb] text-[#0b1d3a] transition-colors duration-200 group-hover:bg-[#0b1d3a] group-hover:text-white">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* DETAILED PRODUCT FEATURE SECTIONS */}
-        <LandingFeaturesSection onOpenLogin={onOpenLogin} />
-      </main>
+      {/* Clean minimal white footer directly after 4-skill grid */}
+      <footer className="relative z-10 border-t border-[#0b1d3a]/8 bg-white px-[var(--gut)] py-7 text-[#0b1d3a]">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={20} />
+            <span className="text-[15px] font-medium tracking-[-0.02em]">BandUp AI</span>
+          </div>
+          <div className="flex items-center gap-6 text-[13.5px] text-[#52627c]">
+            <button
+              type="button"
+              onClick={() => onNavigate()}
+              className="cursor-pointer transition-colors hover:text-[#0b1d3a]"
+            >
+              {t(UI.nav.today, lang)}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate()}
+              className="cursor-pointer transition-colors hover:text-[#0b1d3a]"
+            >
+              {t(UI.nav.practice, lang)}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate()}
+              className="cursor-pointer transition-colors hover:text-[#0b1d3a]"
+            >
+              {t(UI.nav.review, lang)}
+            </button>
+          </div>
+        </div>
+      </footer>
     </div>
   );
-};
+}

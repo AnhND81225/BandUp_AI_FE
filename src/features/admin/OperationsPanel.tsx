@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import {
@@ -81,7 +82,7 @@ export function OperationsPanel({
           setRefresh((n) => n + 1);
         }}
       >
-        Refresh saved operations
+        {tr("Refresh saved operations")}
       </button>
       {privacy ? (
         <>
@@ -90,7 +91,7 @@ export function OperationsPanel({
             copies remain under independent review; no automatic age-based deletion.
           </p>
           <button className="ui-button" onClick={reauthenticatePrivacy}>
-            Verify identity again
+            {tr("Verify identity again")}
           </button>
         </>
       ) : (
@@ -116,11 +117,12 @@ export function OperationsPanel({
         >
           <p className="break-all">{row.id}</p>
           <p>
-            <StatusBadge state={row.state} /> · version {row.version}
+            <StatusBadge state={row.state} /> {tr("· version")} {row.version}
           </p>
           {"service" in row ? (
             <p>
-              {row.service} · {row.errorCode} · {row.severity} · {row.occurrences} occurrences
+              {row.service} · {row.errorCode} · {row.severity} · {row.occurrences}{" "}
+              {tr("occurrences")}
             </p>
           ) : (
             <p>
@@ -135,7 +137,7 @@ export function OperationsPanel({
                   disabled={busy || reason.trim().length < 8 || row.state !== "REQUESTED"}
                   onClick={() => act(row, "approve")}
                 >
-                  Approve controlled deletion
+                  {tr("Approve controlled deletion")}
                 </button>
               ) : (
                 <>
@@ -144,14 +146,14 @@ export function OperationsPanel({
                     disabled={busy || reason.trim().length < 8 || row.state !== "OPEN"}
                     onClick={() => act(row, "acknowledge")}
                   >
-                    Acknowledge incident
+                    {tr("Acknowledge incident")}
                   </button>
                   <button
                     className="ui-button"
                     disabled={busy || reason.trim().length < 8 || row.state === "RESOLVED"}
                     onClick={() => act(row, "resolve")}
                   >
-                    Resolve incident
+                    {tr("Resolve incident")}
                   </button>
                 </>
               )}
@@ -165,7 +167,7 @@ export function OperationsPanel({
           disabled={busy}
           onClick={() => setCursor(nextCursor ?? undefined)}
         >
-          Next incident page
+          {tr("Next incident page")}
         </button>
       ) : null}
       {privacy ? (

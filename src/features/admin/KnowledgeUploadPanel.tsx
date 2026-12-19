@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -132,7 +133,7 @@ export function KnowledgeUploadPanel() {
     <section className="flex flex-col gap-lg" aria-labelledby="rag-upload-title">
       <div className="ui-section-head">
         <h3 id="rag-upload-title" className="font-title text-title-lg">
-          Documents for AI
+          {tr("Documents for AI")}
         </h3>
         <button
           type="button"
@@ -147,11 +148,11 @@ export function KnowledgeUploadPanel() {
             setRefresh((n) => n + 1);
           }}
         >
-          Refresh documents
+          {tr("Refresh documents")}
         </button>
       </div>
       {items.length > 0 && !stale && (
-        <div className="rag-stats brand-grid" role="group" aria-label="Recent documents">
+        <div className="rag-stats brand-grid" role="group" aria-label={tr("Recent documents")}>
           {(
             [
               ["AVAILABLE", "Ready for AI"],
@@ -171,7 +172,7 @@ export function KnowledgeUploadPanel() {
         className="admin-upload-form ui-panel border border-border rounded p-lg flex flex-col gap-md"
       >
         <label className="flex flex-col gap-xs">
-          Document
+          {tr("Document")}
           <input
             ref={input}
             type="file"
@@ -195,20 +196,20 @@ export function KnowledgeUploadPanel() {
           loading={busy}
           disabled={!file || stale}
         >
-          {busy ? "Saving…" : "Upload and index"}
+          {busy ? tr("Saving…") : "Upload and index"}
         </ActionPillButton>
       </form>
-      {loading ? <p role="status">Loading document status…</p> : null}
+      {loading ? <p role="status">{tr("Loading document status…")}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {(writeError || error) && <p role="alert">{writeError || error}</p>}
-      {!stale && !items.length ? <p>No documents uploaded yet.</p> : null}
+      {!stale && !items.length ? <p>{tr("No documents uploaded yet.")}</p> : null}
       {items.length ? (
         <div className="ui-section-head">
           <p className="ui-muted">
-            Showing {visible.length} of {items.length} recent documents
+            {tr("Showing")} {visible.length} of {items.length} {tr("recent documents")}
           </p>
           <select
-            aria-label="Document status"
+            aria-label={tr("Document status")}
             value={filter}
             className="ui-control rounded-xl pl-md max-w-full"
             onChange={(e) => {
@@ -217,14 +218,14 @@ export function KnowledgeUploadPanel() {
             }}
           >
             <option value="ALL">All statuses</option>
-            <option value="AVAILABLE">Ready</option>
-            <option value="PROCESSING">Processing</option>
-            <option value="FAILED">Failed</option>
-            <option value="REMOVED">Removed</option>
+            <option value="AVAILABLE">{tr("Ready")}</option>
+            <option value="PROCESSING">{tr("Processing")}</option>
+            <option value="FAILED">{tr("Failed")}</option>
+            <option value="REMOVED">{tr("Removed")}</option>
           </select>
         </div>
       ) : null}
-      <ul aria-label="Uploaded RAG documents" className="flex flex-col gap-md">
+      <ul aria-label={tr("Uploaded RAG documents")} className="flex flex-col gap-md">
         {visible.map((row) => (
           <li
             key={row.id}
@@ -251,7 +252,7 @@ export function KnowledgeUploadPanel() {
                         : "Indexing failed"
                 }
               />{" "}
-              · {row.indexedChunks}/{row.chunkCount} sections indexed
+              · {row.indexedChunks}/{row.chunkCount} {tr("sections indexed")}
             </p>
             {row.state === "PROCESSING" && row.chunkCount > 0 && (
               <progress
@@ -275,7 +276,7 @@ export function KnowledgeUploadPanel() {
                   disabled={busy || stale}
                   onClick={() => void act(row, "retry")}
                 >
-                  Retry indexing
+                  {tr("Retry indexing")}
                 </button>
               ) : null}
               {row.state !== "REMOVED" ? (
@@ -285,12 +286,16 @@ export function KnowledgeUploadPanel() {
                   disabled={busy || stale}
                   onClick={() => setRemove(row)}
                 >
-                  Remove from RAG
+                  {tr("Remove from RAG")}
                 </button>
               ) : null}
             </div>
             {remove?.id === row.id ? (
-              <div role="region" aria-label="Confirm removal" className="flex flex-col gap-sm">
+              <div
+                role="region"
+                aria-label={tr("Confirm removal")}
+                className="flex flex-col gap-sm"
+              >
                 <p>Stop using this document for learner answers? Saved history will remain.</p>
                 <div className="flex flex-wrap gap-md">
                   <button
@@ -299,7 +304,7 @@ export function KnowledgeUploadPanel() {
                     disabled={busy || stale}
                     onClick={() => void act(row, "remove")}
                   >
-                    Confirm removal
+                    {tr("Confirm removal")}
                   </button>
                   <button
                     type="button"
@@ -307,7 +312,7 @@ export function KnowledgeUploadPanel() {
                     disabled={busy}
                     onClick={() => setRemove(null)}
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                 </div>
               </div>

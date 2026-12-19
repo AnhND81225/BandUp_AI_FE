@@ -1,3 +1,5 @@
+import { useStudyTime } from "./hooks/useStudyTime";
+import { useTranslation } from "react-i18next";
 import { appLocation } from "./services/routes";
 import { ConnectionStatus } from "./components/common/ConnectionStatus";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -95,7 +97,9 @@ import { RouteBoundary } from "./components/common/RouteBoundary";
 import { AuthGate } from "./features/auth/AuthGate";
 
 function BandUpRouter() {
-  const { route } = useAppStore();
+  useTranslation();
+  const { route, locationKey } = useAppStore();
+  useStudyTime(locationKey);
 
   const page = () => {
     switch (route) {

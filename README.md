@@ -8,7 +8,13 @@ BandUp AI helps IELTS learners decide what to practise today and whether a corre
 
 **React 19 · TypeScript · Vite 8 · Tailwind CSS 4**
 
-This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). [M16](docs/M16-SKILL-BANK.md) adds four themed sets of editable practice templates and four personal roleplays in Speaking Studio. [M17 Vocabulary and Grammar](docs/M17-LANGUAGE-STUDIO.md) adds personal word cards, recall statistics and level-based exercises. [M18 Personalized Learning Intelligence](docs/M18-PERSONALIZED-LEARNING.md) shows one next step for the selected session length. Active lessons come first, followed by assigned work. Without an assignment, the learner can start a diagnostic, review due words or practise a repeated grammar pattern. [M19 Diagnostic Studio](docs/M19-CONTENT-DIAGNOSTIC.md) lets authors check coverage and prepare diagnostic drafts for independent review. Learners can filter published checks and see correct, incorrect and skipped answers by skill. The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
+This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 Adaptive Journey](docs/M13-JOURNEY.md) with [M15 Coach evidence](docs/UI-COACH-HANDOFF.md). [M16](docs/M16-SKILL-BANK.md) adds four themed sets of editable practice templates and four personal roleplays in Speaking Studio. [M17 Vocabulary and Grammar](docs/M17-LANGUAGE-STUDIO.md) adds personal word cards, recall statistics and level-based exercises.
+
+[M18 Personalized Learning Intelligence](docs/M18-PERSONALIZED-LEARNING.md) shows one next step for the selected session length. Active lessons come first, followed by assigned work. Without an assignment, the learner can start a diagnostic, review due words or practise a repeated grammar pattern. [M19 Diagnostic Studio](docs/M19-CONTENT-DIAGNOSTIC.md) lets authors check coverage and prepare diagnostic drafts for independent review. Learners can filter published checks and see correct, incorrect and skipped answers by skill.
+
+[M20 guided learning](docs/M20-GUIDED-LEARNING.md) prepares a daily plan from saved preferences and lets learners choose English or Vietnamese at first use, in navigation or in Settings. The account preference applies on the next load on other devices. AI Coach and revision prompts request explanations in that language. IELTS tasks, examples and source quotations stay in English. Today keeps the full journey behind **View details**. Review offers four ratings, and My Progress separates active study time from assessed attempts.
+
+The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
 | Status | Meaning | Scope |
 | --- | --- | --- |
@@ -23,7 +29,7 @@ These are captures of the running frontend with synthetic accounts and API respo
 
 | Learning Journey | Assigned lesson |
 | --- | --- |
-| [![Daily plan and study streak](docs/screenshots/journey.png)](docs/screenshots/journey.png) | [![Practice step in a learning session](docs/screenshots/session.png)](docs/screenshots/session.png) |
+| [![Today, skills and review shortcuts](docs/screenshots/journey.png)](docs/screenshots/journey.png) | [![Practice step in a learning session](docs/screenshots/session.png)](docs/screenshots/session.png) |
 | **Assessment and feedback** | **Mistake DNA** |
 | [![Saved assessment review](docs/screenshots/assessment.png)](docs/screenshots/assessment.png) | [![Mistake review and evidence](docs/screenshots/mistake-dna.png)](docs/screenshots/mistake-dna.png) |
 | **My Progress** | **Admin Console** |
@@ -31,16 +37,16 @@ These are captures of the running frontend with synthetic accounts and API respo
 
 ## 3. Core user journeys
 
-1. **Set a goal.** Sign in, choose a target band and study preferences, then take an available diagnostic. A target stays separate from assessed ability.
-2. **Choose a lesson.** [Learning Journey](docs/UI-LEARNING-JOURNEY-HANDOFF.md) shows stages toward the target, a daily plan and a study streak. Choose a time budget or resume an assigned step. The mission explains repeated mistakes and lessons carried over from yesterday. A missing reviewed task can leave a step unavailable.
-3. **Submit work.** Open Writing Task 1 or 2, edit a revision and check the save state. Submission freezes that version. Learning Hub reopens saved work by ID.
-4. **Review feedback.** Return to the assessment while processing continues. Inspect cited text, hints and a guided correction. [AI Coach](docs/UI-COACH-HANDOFF.md) uses a saved guided Writing attempt for personalized replies. Expand Sources on a verified reply to read the cited excerpts. The separate reference search lets you compare up to five matches across skills without sending a chat message.
-5. **Check the skill again.** Mistake DNA groups findings. A guided correction starts repair. Fresh independent checks on separate dates supply evidence for resolution and mastery. My Progress suggests a studio based on recent misses, overdue checks and missing evidence. Milestones and skill accuracy stay separate from IELTS bands.
+1. **Set a goal.** Choose a target band, an optional exam date and daily practice time. Prepare a lesson or skip setup and return later. A target stays separate from assessed ability.
+2. **Choose a lesson.** [Learning Journey](docs/UI-LEARNING-JOURNEY-HANDOFF.md) shows stages toward the target, a daily plan and a study streak. Choose a time budget or resume an assigned step. Returning from an exercise uses the assignment version confirmed by the server. The mission explains repeated mistakes and lessons carried over from yesterday. A missing reviewed task can leave a step unavailable.
+3. **Submit work.** Open Writing Task 1 or 2, edit a revision and check the save state. Submission freezes that version. Learning Hub opens each skill and shows the two most recent saved essays. Expand the list to reopen older work by ID. Knowledge Hub groups optional vocabulary fields under Optional details. Mock Tests shows the duration and timer rules before you confirm a new exam.
+4. **Review feedback.** Flip a vocabulary card to reveal its meaning and see the last saved rating when available. Only a confirmed Again, Hard, Good or Easy review changes its schedule. Return to the assessment while processing continues. Inspect cited text, hints and a guided correction. [AI Coach](docs/UI-COACH-HANDOFF.md) uses a saved guided Writing attempt for personalized replies. Expand Sources on a verified reply to read the cited excerpts. The separate reference search lets you compare up to five matches across skills without sending a chat message.
+5. **Check the skill again.** Mistake DNA groups findings. A guided correction starts repair. Fresh independent checks on separate dates supply evidence for resolution and mastery. My Progress highlights the suggested studio on one of four skill cards based on recent misses, overdue checks and missing evidence. The count shows how many skills have assessed work. The seven-day total counts assessed attempts and shows a dash when a studied day lacks detail. Active study time shows recorded time for the last seven local days. Select a bar to see that day’s duration. A focused study tab pauses tracking after one minute without input. Milestones and skill accuracy stay separate from IELTS bands.
 6. **Manage account data.** Settings supports explicit legacy import and confirmed export or deletion requests. Export completion requires a final manifest. Deletion goes through controlled processing.
 
 | Practice area | Available interaction and limits |
 | --- | --- |
-| [Speaking](docs/M10A-HANDOFF.md) | Consent, private recorded turns, transcript review and language feedback. No pronunciation score |
+| [Speaking](docs/M10A-HANDOFF.md) | Seven roleplay scenarios or a personal topic, consent, timed private recording, transcript review and language feedback. No pronunciation score |
 | [Reading](docs/M10B-HANDOFF.md) and [Listening](docs/M10C-HANDOFF.md) | Published tasks, saved answers and review. Listening shadowing playback stays on the device |
 | [Exam Center](docs/M10D-HANDOFF.md) | Server-timed Listening and Reading, with optional paired Writing and recorded Speaking |
 | [Vocabulary and Grammar](docs/M10E-HANDOFF.md) | Save personal words from four skills, review by topic and track self-rated recall. Guided drills use approved lessons. Independent grammar checks feed progress |
@@ -50,9 +56,11 @@ These are captures of the running frontend with synthetic accounts and API respo
 ```mermaid
 flowchart LR
   B["Browser hash and resource IDs"] --> App["App and AuthGate"]
-  App --> Shell["AppShell or focused workspace"]
-  Shell --> L["Lazy learner features"]
-  Shell -->|Granted access| A["AdminAccessView"]
+  App -->|Signed out| Public["PublicEntry"]
+  App -->|Learner| Shell["AppProvider and lazy learner views"]
+  Shell --> L["AppShell or focused workspace"]
+  App -->|Admin route| A["AdminAccessView"]
+  Public & L & A -.-> Bar["FloatingBar"]
   S["React Context and hooks"] <--> L
   L --> API["Typed API clients"]
   A --> API
@@ -64,19 +72,21 @@ flowchart LR
 
 [App](src/App.tsx) selects lazy feature views. Hash routes carry validated resource IDs so a saved attempt can be reopened. [AuthGate](src/features/auth/AuthGate.tsx) resolves session access. Admin-only users can reach authorized tools without completing learner onboarding.
 
-[React Context](src/store/useAppStore.tsx) holds shared UI state. Feature hooks manage [drafts](src/hooks/useSavedDraft.ts), [coach conversations](src/hooks/useSavedCoach.ts) and [preferences](src/hooks/useLearnerPreferences.ts). The server owns saved revisions, results and access decisions. A browser recovery copy cannot confirm a successful save.
+The [floating header](src/components/layout/FloatingBar.tsx) accepts controls from its caller and has no dependency on learner context. Public and Admin screens use device language. Learner screens save language through the profile service. [React Context](src/store/useAppStore.tsx) holds shared UI state. Feature hooks manage [drafts](src/hooks/useSavedDraft.ts), [coach conversations](src/hooks/useSavedCoach.ts) and [preferences](src/hooks/useLearnerPreferences.ts). The server owns saved revisions, results and access decisions. A browser recovery copy cannot confirm a successful save.
 
 ## 5. Backend integration
 
 - **Session.** The [API client](src/services/api.ts) sends same-origin cookies under `/api/v1` and obtains CSRF headers from `/auth/csrf` for writes. The Java Gateway handles OAuth tokens and relay. The browser keeps no bearer token in local storage.
 - **Reads.** Views distinguish loading, unavailable content and failed requests. The client uses a 15-second timeout and allows one retry for eligible transient reads with a bounded `Retry-After`. The [development proxy](server.ts) can time out earlier.
 - **Writes.** Commands use revision checks and idempotency keys where required. After a conflict or an uncertain submission, reload saved state before another write. The client does not blindly replay mutations.
+- **Scheduled review.** After revealing a due card, choose Again, Hard, Good or Easy. Hard means recall took effort. The server shortens future intervals while keeping the recall streak. Free practice never reschedules a card.
+- **Active study time.** The focused study view sends `POST /profile/study-time` every 15 seconds after interaction. The request carries only a server cursor after the first signal. `GET /profile/dashboard` supplies seven local dates and recorded seconds. An incomplete week shows as unavailable.
 - **Asynchronous results.** Use `GET /assessments/by-attempt/{id}` to recover assessment status. My Progress can update later as the backend processes the result event.
 - **Simulation boundary.** Production routes use service APIs or show unavailable states. No production learning endpoint was identified that substitutes fixture results. Legacy Express AI endpoints return HTTP 410. Development previews require `VITE_LEGACY_PREVIEW=true`.
 
 ## 6. Admin Console
 
-[AdminAccessView](src/features/admin/AdminAccessView.tsx) loads `GET /admin/me/permissions`. The server checks each operation independently. Paths below are relative to `/api/v1`.
+[AdminAccessView](src/features/admin/AdminAccessView.tsx) loads `GET /admin/me/permissions`. The [Admin workspace](docs/UI-ADMIN-HANDOFF.md) presents seven sections below a shared floating header. Controls wait for a verified snapshot. The server checks each operation independently. Paths below are relative to `/api/v1`.
 
 | Operator task | Integration |
 | --- | --- |
@@ -93,22 +103,28 @@ Selection, previews and confirmation controls run in the browser. Publication, a
 
 ## 7. Design system and accessibility
 
-[Theme tokens](src/index.css) define semantic surfaces, text, borders and status colors with Plus Jakarta Sans. [Shared controls](src/components/common/) include action buttons, text-labelled status badges, route error boundaries and mobile drawers. Keep links keyboard-accessible, preserve visible focus and pair color with readable status text. Responsive workspaces move navigation into drawers on narrow screens. Browser checks cover selected widths. A full assistive-technology audit remains open.
+[Theme tokens](src/index.css) define semantic surfaces, text, borders and status colors with Inter Tight from Google Fonts and bundled Plus Jakarta Sans as fallback. The [study theme](src/styles/study.css) uses navy text, blue accents, a floating navigation bar and illustrated practice cards. The public page uses a canvas glow and the supplied interactive Three.js mascot. The model loads separately on the landing page, dashboard and studios, respects reduced motion and falls back to a local image when WebGL is unavailable. [Shared controls](src/components/common/) include action buttons, text-labelled status badges, route error boundaries and mobile drawers. Keep links keyboard-accessible, preserve visible focus and pair color with readable status text. The navigation menu exposes all available destinations, including AI Studio and authorized Admin access. AI Coach opens on demand. Today ends with review shortcuts. Choose **View details** in Journey to see the goal, activity, lesson options and learning record in place of the shortcuts. Practice filters the four skill shortcuts locally. Mock Tests filters reviewed exams by section count. Browser checks cover selected widths. A full assistive-technology audit remains open.
 
 ## 8. Project structure
 
 ```text
 src/
   main.tsx, App.tsx   Entry point and route composition
-  components/         Shared controls and layouts
+  components/         Shared controls, layouts and the lazy Three.js mascot
+  data/               Localized display copy and illustration metadata
   features/           Learner and administrator workflows
   hooks/, store/      Feature coordination and shared state
   services/, types/   API clients, route parsing and data types
-  styles/             Brand and layout rules
+  styles/             Shared tokens, study theme and layout rules
+public/study/         Skill illustrations and the WebGL fallback image
 server.ts             Development server and HTTP proxy
 tests/                Browser fixtures and legacy safety checks
 ops/                  Nginx configuration and container checks
 ```
+
+[WordCard](src/features/reading/WordCard.tsx) presents both practice modes. [DueReview](src/features/reading/DueReview.tsx) owns rating submissions and checks the returned revision. [studyWeek](src/services/adaptive.ts) builds the shared date range for Today and My Progress and returns a nullable total when evidence is incomplete.
+
+[useStudyTime](src/hooks/useStudyTime.ts) sends a short activity signal through the authenticated API client. [StudyTimeChart](src/features/skill-tree/StudyTimeChart.tsx) reads the separate dashboard series.
 
 ## 9. Local development
 
@@ -135,32 +151,42 @@ npm run test:legacy
 npm audit --audit-level=critical
 ```
 
-[Pull request CI](.github/workflows/ci.yml) runs these checks, scans for secrets and critical image vulnerabilities, and exercises the container. The lint script runs TypeScript with `--noEmit`. Lazy route imports defer feature code until needed.
+[Pull request CI](.github/workflows/ci.yml) runs these checks, scans for secrets and critical image vulnerabilities, and exercises the container. The lint script runs TypeScript with `--noEmit`. For a build without loading environment files, use `node --input-type=module -e 'import {build} from "vite"; await build({envDir:false})'`. Lazy route imports defer feature code until needed.
 
 For optional browser checks, install Playwright and Chromium using the [backend instructions](https://github.com/AnhND81225/BandUp_AI_BE). After building this frontend, run the following in the frontend root. Set `BANDUP_TEST_CHROME` to a local Chrome executable if needed.
 
 ```sh
 export BANDUP_PLAYWRIGHT_MODULE="$PWD/../BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs"
-node tests/settings-ui.mjs --m10e
+npm run test:study-ui
+node tests/settings-ui.mjs --reading
+node tests/settings-ui.mjs --exam
+node tests/settings-ui.mjs --m20
 node tests/settings-ui.mjs --diagnostic-bank
+npm run test:admin-ui
+node tests/rag-upload-ui.mjs
+npm run test:public-ui
 npm run test:journey-ui
 npm run test:rounded-ui
 ```
+
+`npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes and the Admin tabs.
 
 For isolated service integration run `python3 scripts/local-check.py --frontend --operations --speaking` from the backend root with Docker and the backend prerequisites. This uses synthetic identities and simulated providers.
 
 ## 11. Deployment
 
+Before publishing the frontend, update [Learning Profile and AI Tutor][status]. Learning Profile requires Flyway V12 for the saved language and V13 for Hard and active time. Verify a language change, a due review and the seven-day dashboard with a test account.
+
 `docker build -t bandup/frontend:local .` builds the [non-root Nginx image](Dockerfile). [Nginx](ops/nginx.conf) serves static files and proxies same-origin requests without upstream replay. Keep internal and management endpoints private. The [manual image workflow](.github/workflows/release-staging.yml) publishes to GHCR. See the [paired Compose overlay][compose] and [operations runbook][ops] for TLS and staging requirements. A running production deployment remains unverified.
 
 ## 12. Known limitations and roadmap
 
-M10 studio coverage varies with content rights, review and provider configuration. M11 plans depend on eligible tasks and saved evidence. A study streak measures activity. Calibrated scores, a complete exam, live provider quality and a learner pilot require further evidence. Earlier [route integration notes][routes] describe the M8 baseline. Use the current manifest and [backend status][status] for later changes.
+M10 studio coverage varies with content rights, review and provider configuration. M11 plans depend on eligible tasks and saved evidence. A study streak counts assessed days. Recorded time may undercount long periods of passive reading, audio playback or network loss. A zero means no whole seconds were recorded, including dates before tracking began. Calibrated scores, a complete exam, live provider quality and a learner pilot require further evidence. Earlier [route integration notes][routes] describe the M8 baseline. Use the current manifest and [backend status][status] for later changes.
 
-[master]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/MASTER.md
-[status]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/engineering/STATUS.md
-[journey]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/engineering/M11-JOURNEY.md
-[setup]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/engineering/LOCAL-SETUP.md
-[ops]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/engineering/M9-OPERATIONS.md
-[routes]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/docs/engineering/M8-ROUTES.md
-[compose]: https://github.com/AnhND81225/BandUp_AI_BE/blob/fdae6d0a69e3f9e7aacaac12c116bd1b9920fccf/infra/compose.frontend.yaml
+[master]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/MASTER.md
+[status]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/engineering/STATUS.md
+[journey]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/engineering/M11-JOURNEY.md
+[setup]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/engineering/LOCAL-SETUP.md
+[ops]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/engineering/M9-OPERATIONS.md
+[routes]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/docs/engineering/M8-ROUTES.md
+[compose]: https://github.com/AnhND81225/BandUp_AI_BE/blob/da63f8b77016d3e239c49d71206a376803c6b51f/infra/compose.frontend.yaml

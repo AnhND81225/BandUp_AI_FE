@@ -1,3 +1,5 @@
+import { tr } from "../../i18n";
+import { LanguagePicker } from "../../components/common/LanguagePicker";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StudyReminder } from "./StudyReminder";
 import { PrivacyPanel } from "./PrivacyPanel";
@@ -74,12 +76,14 @@ export function SettingsView() {
   return (
     <AppShell
       coachContext="Settings"
-      coachInsightTitle="Study cadence"
-      coachInsightBody="Keeping your target band and daily commitment realistic ensures Learning Journey surfaces micro-drills you can finish in one sitting."
+      coachInsightTitle={tr("Study cadence")}
+      coachInsightBody={tr(
+        "Keeping your target band and daily commitment realistic ensures Learning Journey surfaces micro-drills you can finish in one sitting.",
+      )}
     >
       <div className="settings-page">
         <header className="settings-heading">
-          <h1>Profile &amp; Study Settings</h1>
+          <h1 aria-label={tr("Profile & Study Settings")}>{tr("Settings")}</h1>
           <button
             type="button"
             onClick={() => setCoachOpen(!coachOpen)}
@@ -90,19 +94,18 @@ export function SettingsView() {
           </button>
         </header>
 
-        <StudyReminder />
         <div className="settings-grid">
           <SettingsSurface>
-            <form onSubmit={handleSave} aria-label="Learning preferences" aria-busy={saving}>
+            <form onSubmit={handleSave} aria-label={tr("Learning preferences")} aria-busy={saving}>
               <div className="settings-section-heading">
                 <span className="settings-step" aria-hidden="true">
                   01
                 </span>
-                <h2>Learning preferences</h2>
+                <h2>{tr("Learning preferences")}</h2>
               </div>
               <div className="settings-fields">
                 <div className="settings-field">
-                  <label htmlFor="set-name">Learner Name</label>
+                  <label htmlFor="set-name">{tr("Learner Name")}</label>
                   <input
                     id="set-name"
                     type="text"
@@ -113,7 +116,7 @@ export function SettingsView() {
                 </div>
 
                 <div className="settings-field">
-                  <label htmlFor="set-level">Current CEFR Level</label>
+                  <label htmlFor="set-level">{tr("Current CEFR Level")}</label>
                   <select
                     disabled={saving}
                     id="set-level"
@@ -129,7 +132,7 @@ export function SettingsView() {
                 </div>
 
                 <div className="settings-field">
-                  <label htmlFor="set-track">IELTS Exam Track</label>
+                  <label htmlFor="set-track">{tr("IELTS Exam Track")}</label>
                   <select
                     disabled={saving}
                     id="set-track"
@@ -144,7 +147,7 @@ export function SettingsView() {
                 </div>
 
                 <div className="settings-field">
-                  <label htmlFor="set-target">Target Band</label>
+                  <label htmlFor="set-target">{tr("Target Band")}</label>
                   <select
                     disabled={saving}
                     id="set-target"
@@ -160,7 +163,7 @@ export function SettingsView() {
                 </div>
 
                 <div className="settings-field">
-                  <label htmlFor="set-commit">Daily Commitment</label>
+                  <label htmlFor="set-commit">{tr("Daily Commitment")}</label>
                   <select
                     disabled={saving}
                     id="set-commit"
@@ -176,7 +179,7 @@ export function SettingsView() {
                 </div>
 
                 <div className="settings-field">
-                  <label htmlFor="set-date">Target Exam Date</label>
+                  <label htmlFor="set-date">{tr("Target Exam Date")}</label>
                   <input
                     id="set-date"
                     type="date"
@@ -188,7 +191,7 @@ export function SettingsView() {
 
                 <div className="settings-field settings-field-wide">
                   <label htmlFor="set-official">
-                    Official IELTS Score (self-reported, optional)
+                    {tr("Official IELTS Score (self-reported, optional)")}
                   </label>
                   <input
                     id="set-official"
@@ -196,7 +199,7 @@ export function SettingsView() {
                     disabled={saving}
                     value={officialScore}
                     onChange={(e) => setOfficialScore(e.target.value)}
-                    placeholder="None recorded"
+                    placeholder={tr("None recorded")}
                   />
                 </div>
               </div>
@@ -208,15 +211,15 @@ export function SettingsView() {
               <div className="settings-actions settings-form-footer">
                 {savedNotice ? (
                   <span role="status" className="settings-muted">
-                    Preferences saved
+                    {tr("Preferences saved")}
                   </span>
                 ) : (
                   <span className="settings-muted">
-                    Preferences are saved securely to your account.
+                    {tr("Preferences are saved securely to your account.")}
                   </span>
                 )}
                 <ActionPillButton type="submit" loading={saving}>
-                  {saving ? "Saving…" : "Save Changes"}
+                  {saving ? tr("Saving…") : tr("Save Changes")}
                 </ActionPillButton>
               </div>
             </form>
@@ -226,7 +229,7 @@ export function SettingsView() {
               <span className="settings-step" aria-hidden="true">
                 02
               </span>
-              <h2>Study setup</h2>
+              <h2>{tr("Study setup")}</h2>
             </div>
             <div className="settings-callout">
               {examDateStatus === "EXPIRED"
@@ -240,7 +243,7 @@ export function SettingsView() {
               onClick={() => navigate("onboarding")}
               className="settings-link-row"
             >
-              <span>Open Onboarding Wizard</span>
+              <span>{tr("Open Onboarding Wizard")}</span>
               <SettingsArrow />
             </button>
             <button
@@ -248,18 +251,25 @@ export function SettingsView() {
               onClick={() => navigate("diagnostic")}
               className="settings-link-row"
             >
-              <span>Retake Adaptive Diagnostic</span>
+              <span>{tr("Retake Adaptive Diagnostic")}</span>
               <SettingsArrow />
             </button>
           </SettingsSurface>
         </div>
 
         <SettingsSurface>
+          <div className="ui-section-head">
+            <h2>{tr("Language")}</h2>
+            <LanguagePicker />
+          </div>
+        </SettingsSurface>
+        <StudyReminder />
+        <SettingsSurface>
           <div className="settings-section-heading">
             <span className="settings-step" aria-hidden="true">
               03
             </span>
-            <h2>Account &amp; access</h2>
+            <h2>{tr("Account & access")}</h2>
           </div>
           <div className="settings-account-grid">
             <div className="settings-actions self-start">
@@ -267,7 +277,7 @@ export function SettingsView() {
                 className="ui-button settings-button settings-button-quiet"
                 href="/oauth2/authorization/bandup?action=password"
               >
-                Change password securely <SettingsArrow />
+                {tr("Change password securely")} <SettingsArrow />
               </a>
               <button
                 type="button"
@@ -276,15 +286,16 @@ export function SettingsView() {
                   void logout().catch((error) => setError(error.message));
                 }}
               >
-                Sign out
+                {tr("Sign out")}
               </button>
             </div>
             <details className="settings-import">
-              <summary>Import an old profile from this browser</summary>
+              <summary>{tr("Import an old profile from this browser")}</summary>
               <fieldset disabled={saving}>
                 <p className="settings-muted">
-                  Import editable preferences and your self-reported score. Progress, estimated
-                  scores, roles and drafts are excluded. The original stays in this browser.
+                  {tr(
+                    "Import editable preferences and your self-reported score. Progress, estimated scores, roles and drafts are excluded. The original stays in this browser.",
+                  )}
                 </p>
                 <label className="settings-consent">
                   <input
@@ -293,8 +304,9 @@ export function SettingsView() {
                     onChange={(e) => setImportConsent(e.target.checked)}
                   />
                   <span>
-                    I confirm this browser profile belongs to me and consent to import it into this
-                    account.
+                    {tr(
+                      "I confirm this browser profile belongs to me and consent to import it into this account.",
+                    )}
                   </span>
                 </label>
                 <div className="settings-actions">
@@ -320,7 +332,7 @@ export function SettingsView() {
                       }
                     }}
                   >
-                    Import preferences <SettingsArrow />
+                    {tr("Import preferences")} <SettingsArrow />
                   </button>
                 </div>
                 <p role="status" className="settings-muted">

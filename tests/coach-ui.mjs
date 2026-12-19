@@ -77,6 +77,7 @@ export async function check(page, origin, artifacts) {
   const dialog = page.getByRole("dialog", { name: "AI Coach" });
   const input = page.locator("#coach-question");
   await page.goto(origin + "/#ai-studio");
+  await button("Show AI Coach").click();
   await page.getByRole("link", { name: "Choose a writing task", exact: true }).waitFor();
   assert.equal(await page.getByText("Saved AI Coach", { exact: true }).count(), 0);
   assert.equal(await input.count(), 0);
@@ -92,6 +93,7 @@ export async function check(page, origin, artifacts) {
     attempt,
   );
   await page.reload();
+  await button("Show AI Coach").click();
   const question = "How can I make my introduction clearer?";
   await input.fill(question);
   await button("Expand AI Coach").click();
@@ -108,6 +110,7 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("log").getByText(question).waitFor();
   assert.equal(await button("Send question to AI Coach").isDisabled(), true);
   await page.reload();
+  await button("Show AI Coach").click();
   await page.getByRole("log").getByText(question).waitFor();
   finish = true;
   await page.getByText(/Start with your position/).waitFor();

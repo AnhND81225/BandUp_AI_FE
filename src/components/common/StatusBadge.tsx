@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 const labels: Record<string, string> = {
   WRITING_TASK_1: "Writing Task 1",
   WRITING_TASK_2: "Writing Task 2",
@@ -68,7 +69,7 @@ export function StatusBadge({ state, label }: { state?: string | null; label?: s
   const key = state?.trim().replaceAll(" ", "_").toUpperCase() || "";
   return (
     <span className="ui-status" data-state={key} data-tone={tones[key] || "neutral"}>
-      {label ?? displayLabel(state)}
+      {label ?? tr(displayLabel(state))}
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import "./assessment.css";
 import { ArrowLeft, ArrowRight, RefreshCw, BookOpen, Lightbulb, Target } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -167,20 +168,20 @@ export function AssessmentFeedbackView() {
           }
         >
           <ArrowLeft size={18} aria-hidden />
-          <span>Back to Writing Studio</span>
+          <span>{tr("Back to Writing Studio")}</span>
         </button>
-        <h1 className="font-headline text-title-lg">Assessment &amp; Feedback</h1>
+        <h1 className="font-headline text-title-lg">{tr("Assessment & Feedback")}</h1>
         <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
           <RefreshCw size={17} aria-hidden />
-          <span>Refresh saved status</span>
+          <span>{tr("Refresh saved status")}</span>
         </button>
       </header>
       <main className="ui-workspace assessment-page mx-auto flex flex-col">
         <div className="assessment-history">
           <label>
-            Assessment history
+            {tr("Assessment history")}
             <select
-              aria-label="Assessment history"
+              aria-label={tr("Assessment history")}
               value={selected}
               onChange={(e) => {
                 setSelected(e.target.value);
@@ -191,11 +192,11 @@ export function AssessmentFeedbackView() {
               }}
               className="ui-control border border-border bg-surface p-sm rounded w-full"
             >
-              <option value="">Choose submitted work</option>
+              <option value="">{tr("Choose submitted work")}</option>
               {rows.map((row) => (
                 <option key={row.id} value={`${row.attemptId}:${row.id}`}>
-                  {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)} · revision{" "}
-                  {row.revision}
+                  {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)}{" "}
+                  {tr("· revision")} {row.revision}
                 </option>
               ))}
             </select>
@@ -203,7 +204,9 @@ export function AssessmentFeedbackView() {
           {value?.status === "COMPLETED" ? (
             <div className="ui-actions" role="status">
               <StatusBadge state="COMPLETED" label="Feedback saved" />
-              <span>Learning profile · {displayLabel(value.projectionStatus || "PENDING")}</span>
+              <span>
+                {tr("Learning profile ·")} {displayLabel(value.projectionStatus || "PENDING")}
+              </span>
             </div>
           ) : message ? (
             <p role="status">{message}</p>
@@ -215,9 +218,9 @@ export function AssessmentFeedbackView() {
         </div>
         {value?.rubricVersion === "exact-choice-v1" ? (
           <p>
-            Objective results are available in Diagnostic &amp; Transfer.{" "}
+            {tr("Objective results are available in Diagnostic & Transfer.")}{" "}
             <button className="ui-button" onClick={() => navigate("diagnostic")}>
-              Open diagnostic
+              {tr("Open diagnostic")}
             </button>
           </p>
         ) : null}
@@ -226,8 +229,9 @@ export function AssessmentFeedbackView() {
         value.feedbackAvailability &&
         value.feedbackAvailability !== "AVAILABLE" ? (
           <p role="alert">
-            The evaluation is saved, but its sources need review or could not be verified. Feedback
-            is temporarily withheld; your submission remains intact.
+            {tr(
+              "The evaluation is saved, but its sources need review or could not be verified. Feedback is temporarily withheld; your submission remains intact.",
+            )}
           </p>
         ) : null}
         {value && needsAttention ? (
@@ -236,10 +240,12 @@ export function AssessmentFeedbackView() {
             aria-labelledby="assessment-issue"
           >
             <div className="ui-actions" role="status">
-              <h2 id="assessment-issue">Assessment</h2>
+              <h2 id="assessment-issue">{tr("Assessment")}</h2>
               <StatusBadge state={value.status} />
             </div>
-            <p>{assessmentIssue(value.errorCode)} Your submitted work is saved.</p>
+            <p>
+              {assessmentIssue(value.errorCode)} {tr("Your submitted work is saved.")}
+            </p>
             {newer ? (
               <button
                 className="ui-button"
@@ -247,10 +253,10 @@ export function AssessmentFeedbackView() {
                   navigate("assessment", { attempt: value.attemptId, evaluation: newer.id })
                 }
               >
-                Open newer assessment
+                {tr("Open newer assessment")}
               </button>
             ) : value.revision >= 3 ? (
-              <p>This submission has reached the assessment retry limit.</p>
+              <p>{tr("This submission has reached the assessment retry limit.")}</p>
             ) : (
               <button className="ui-button" disabled={retrying} onClick={retry}>
                 {retrying ? "Requesting retry…" : "Request assessment retry"}
@@ -335,9 +341,9 @@ function WritingReview({
     <>
       <section className="ui-surface review-overview">
         <div>
-          <h2>Writing feedback</h2>
+          <h2>{tr("Writing feedback")}</h2>
           {feedback.providerMode === "SIMULATED" && (
-            <p role="note">Deterministic test feedback · no real AI evaluation.</p>
+            <p role="note">{tr("Deterministic test feedback · no real AI evaluation.")}</p>
           )}
           <p>{feedback.summary}</p>
           <details className="review-disclosure">
@@ -352,19 +358,20 @@ function WritingReview({
         <div className="review-next">
           <h3>
             <Target size={19} aria-hidden />
-            Next step
+            {tr("Next step")}
           </h3>
           <p>{feedback.nextAction}</p>
           {active && (
             <ActionPillButton onClick={() => openComment(selected)}>
-              Review comments ({findings.length})
+              {tr("Review comments (")}
+              {findings.length})
             </ActionPillButton>
           )}
         </div>
       </section>
       {current && (
         <section className="ui-surface review-criteria">
-          <div role="group" aria-label="Writing criteria" className="criterion-options">
+          <div role="group" aria-label={tr("Writing criteria")} className="criterion-options">
             {criteria.map((c, index) => (
               <button
                 key={c.criterion}
@@ -381,7 +388,7 @@ function WritingReview({
             <div>
               <h3>
                 <BookOpen size={17} aria-hidden />
-                Assessment
+                {tr("Assessment")}
               </h3>
               <p>{current.why}</p>
               {findings.map(
@@ -392,7 +399,7 @@ function WritingReview({
                       key={finding.id}
                       onClick={() => openComment(index)}
                     >
-                      Comment {index + 1} · {displayLabel(finding.category)}{" "}
+                      {tr("Comment")} {index + 1} · {displayLabel(finding.category)}{" "}
                       <ArrowRight size={15} aria-hidden />
                     </button>
                   ),
@@ -401,7 +408,7 @@ function WritingReview({
             <div>
               <h3>
                 <Lightbulb size={17} aria-hidden />
-                How to improve
+                {tr("How to improve")}
               </h3>
               <p>{current.how}</p>
             </div>
@@ -410,7 +417,7 @@ function WritingReview({
       )}
       <section className={active ? "review-workbench" : "review-workbench essay-only"}>
         <article className="ui-surface review-essay">
-          <h2>Your essay</h2>
+          <h2>{tr("Your essay")}</h2>
           <p>
             {segments.map((part, i) => {
               const index = findings.findIndex((f) => f.id === part.findingId);
@@ -437,22 +444,22 @@ function WritingReview({
             id="writing-comment"
             tabIndex={-1}
             className="ui-surface review-comment"
-            aria-label="Passage feedback"
+            aria-label={tr("Passage feedback")}
           >
             <div className="review-switch">
               <h2 aria-live="polite">
-                Comment {selected + 1} of {findings.length}
+                {tr("Comment")} {selected + 1} of {findings.length}
               </h2>
               <div>
                 <button
-                  aria-label="Previous comment"
+                  aria-label={tr("Previous comment")}
                   disabled={selected === 0}
                   onClick={() => setSelected(selected - 1)}
                 >
                   <ArrowLeft size={18} />
                 </button>
                 <button
-                  aria-label="Next comment"
+                  aria-label={tr("Next comment")}
                   disabled={selected === findings.length - 1}
                   onClick={() => setSelected(selected + 1)}
                 >
@@ -462,7 +469,7 @@ function WritingReview({
             </div>
             {hasMark && (
               <button className="ui-button ui-ghost" onClick={() => reveal(highlighted.current)}>
-                Show in essay
+                {tr("Show in essay")}
               </button>
             )}
             {loadError && <p role="alert">{loadError}</p>}
@@ -481,7 +488,10 @@ function WritingReview({
       </section>
       {feedback.citations.length > 0 && (
         <details className="ui-surface review-sources review-disclosure">
-          <summary>Sources ({feedback.citations.length})</summary>
+          <summary>
+            {tr("Sources (")}
+            {feedback.citations.length})
+          </summary>
           {feedback.citations.map((c, i) => (
             <article key={i}>
               <h3>
@@ -604,14 +614,14 @@ function FindingCard({
       <blockquote>{finding.quote}</blockquote>
       <p>{finding.explanation}</p>
       <details className="review-disclosure">
-        <summary>Hint 1</summary>
+        <summary>{tr("Hint 1")}</summary>
         {finding.hint1}
       </details>
       <details className="review-disclosure">
-        <summary>Hint 2</summary>
+        <summary>{tr("Hint 2")}</summary>
         {finding.hint2}
       </details>
-      <label htmlFor={`revision-${finding.id}`}>Your correction</label>
+      <label htmlFor={`revision-${finding.id}`}>{tr("Your correction")}</label>
       <textarea
         id={`revision-${finding.id}`}
         maxLength={10000}
@@ -629,19 +639,19 @@ function FindingCard({
         className="ui-control border border-border rounded bg-background p-md"
       />
       <ActionPillButton loading={busy} disabled={!revision.trim()} onClick={submit}>
-        Check my correction
+        {tr("Check my correction")}
       </ActionPillButton>
-      <small>Assisted corrections don’t count toward mastery.</small>
+      <small>{tr("Assisted corrections don’t count toward mastery.")}</small>
       {lastCheck && !check && (
-        <p role="status">Draft changed. Check this version to see its result.</p>
+        <p role="status">{tr("Draft changed. Check this version to see its result.")}</p>
       )}
       {check ? (
         <>
           <p role="status">
-            Correction <StatusBadge state={check.state} /> · assisted practice
+            {tr("Correction")} <StatusBadge state={check.state} /> {tr("· assisted practice")}
           </p>
           <button className="ui-button" onClick={refresh}>
-            Check correction status
+            {tr("Check correction status")}
           </button>
           {check.job?.result ? (
             <p>
@@ -652,7 +662,7 @@ function FindingCard({
             </p>
           ) : null}
           {check.job?.errorCode ? (
-            <p role="alert">We couldn’t verify this correction. Your changes are saved.</p>
+            <p role="alert">{tr("We couldn’t verify this correction. Your changes are saved.")}</p>
           ) : null}
         </>
       ) : null}

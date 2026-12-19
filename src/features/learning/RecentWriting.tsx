@@ -1,10 +1,14 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { RefreshCw, PenLine } from "lucide-react";
-import { displayLabel, StatusBadge } from "../../components/common/StatusBadge";
+import { useAppStore } from "../../store/useAppStore";
+import { RefreshCw } from "lucide-react";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { recentWriting, type AttemptSummary } from "../../services/practice";
 import { routeHash } from "../../services/routes";
 export function RecentWriting() {
+  const { vietnamese: vi } = useAppStore();
+  const [expanded, setExpanded] = useState(false);
   const [rows, setRows] = useState<AttemptSummary[]>([]),
     [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
@@ -27,44 +31,49 @@ export function RecentWriting() {
       });
     return () => controller.abort();
   }, [refresh]);
+  if (!busy && !error && !rows.length) return null;
   return (
-    <section aria-label="Saved writing work" className="ui-surface px-lg pb-lg pt-md">
+    <section aria-label={tr("Saved writing work")} className="ui-surface px-lg pb-lg pt-md">
       <div className="ui-section-head">
-        <h2>Continue learning</h2>
+        <h2>{vi ? "Bài đã lưu" : "Saved writing"}</h2>
         <button
           type="button"
           disabled={busy}
           className="ui-button ui-ghost"
-          aria-label="Refresh saved writing"
+          aria-label={vi ? "Tải lại bài viết" : "Refresh saved writing"}
           onClick={() => setRefresh((n) => n + 1)}
         >
-          <RefreshCw size={16} aria-hidden /> Refresh
+          <RefreshCw size={16} aria-hidden />
         </button>
       </div>
       {busy ? (
         <p role="status" className="brand-loading">
-          Loading saved writing…
+          {vi ? "Đang tải…" : "Loading saved writing…"}
         </p>
       ) : error ? (
         <p role="alert">{error}</p>
-      ) : !rows.length ? (
-        <p className="ui-muted">Choose a task below. Your saved work will appear here.</p>
       ) : (
-        rows.map((row) => (
+        (expanded ? rows : rows.slice(0, 2)).map((row) => (
           <article key={row.id} className="ui-list-row">
             <div className="flex items-center gap-md min-w-0">
-              <span className="ui-emblem">
-                <PenLine size={19} aria-hidden />
-              </span>
               <div className="min-w-0 break-words">
                 <h3>{row.title}</h3>
                 <p className="ui-meta">
-                  <StatusBadge state={row.state} />
-                  {row.track} · {displayLabel(row.mode)}
+                  <StatusBadge
+                    state={row.state}
+                    label={
+                      vi
+                        ? row.state === "DRAFT"
+                          ? "Bản nháp"
+                          : row.state === "SUBMITTED"
+                            ? "Đã nộp"
+                            : undefined
+                        : undefined
+                    }
+                  />
                   <time dateTime={row.startedAt}>
-                    {new Date(row.startedAt).toLocaleString(undefined, {
+                    {new Date(row.startedAt).toLocaleString(vi ? "vi-VN" : undefined, {
                       dateStyle: "medium",
-                      timeStyle: "short",
                     })}
                   </time>
                 </p>
@@ -78,16 +87,37 @@ export function RecentWriting() {
                   { attempt: row.id },
                 )}
               >
-                {row.state === "DRAFT" ? "Resume draft" : "Open saved response"}
+                {row.state === "DRAFT"
+                  ? vi
+                    ? "Viết tiếp"
+                    : "Resume draft"
+                  : vi
+                    ? "Xem bài"
+                    : "Open saved response"}
               </ActionPillButton>
               {row.state === "SUBMITTED" ? (
                 <a className="ui-button" href={routeHash("assessment", { attempt: row.id })}>
-                  View saved feedback
+                  {vi ? "Xem nhận xét" : "View saved feedback"}
                 </a>
               ) : null}
             </div>
           </article>
         ))
+      )}
+      {rows.length > 2 && (
+        <button
+          className="ui-button ui-ghost"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? vi
+              ? "Thu gọn"
+              : "Show less"
+            : vi
+              ? `Xem thêm ${rows.length - 2} bài`
+              : `Show ${rows.length - 2} more`}
+        </button>
       )}
     </section>
   );

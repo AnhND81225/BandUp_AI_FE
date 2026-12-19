@@ -1,3 +1,4 @@
+import type { Language } from "../i18n";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import {
@@ -6,7 +7,7 @@ import {
   legacyPreferences,
   type Preferences,
 } from "../services/profile";
-import { recoveryGet, recoveryRemove } from "../services/recoveryStorage";
+import { localRecovery, recoveryGet, recoveryRemove } from "../services/recoveryStorage";
 import { ROUTES } from "../services/routes";
 import type { LearnerProfile } from "../types/bandup";
 export function useLearnerPreferences() {
@@ -14,6 +15,26 @@ export function useLearnerPreferences() {
   const [savedPreferences, setSavedPreferences] = useState<Preferences | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
 
+  const [changingLanguage, setChangingLanguage] = useState(false);
+  const [languageError, setLanguageError] = useState(false);
+  const chooseLanguage = async (preferredLanguage: Language) => {
+    if (changingLanguage) return;
+    setChangingLanguage(true);
+    setLanguageError(false);
+    try {
+      const saved = await api<{ preferredLanguage: Language }>("/profile/language", {
+        method: "PATCH",
+        body: JSON.stringify({ preferredLanguage }),
+      });
+      if (saved.preferredLanguage !== preferredLanguage) throw new Error("Language mismatch");
+      localRecovery.setItem("bandup_guide_language", preferredLanguage);
+      setSavedPreferences((current) => current && { ...current, preferredLanguage });
+    } catch {
+      setLanguageError(true);
+    } finally {
+      setChangingLanguage(false);
+    }
+  };
   const updateProfile = (patch: Partial<LearnerProfile>) =>
     setProfile((current) => (current ? { ...current, ...patch } : current));
   useEffect(() => {
@@ -37,23 +58,29 @@ export function useLearnerPreferences() {
     return () => controller.abort();
   }, []);
 
+  // Study responses can arrive after a separate language update.
+  const applyStudyPreferences = (next: Preferences) =>
+    setSavedPreferences((current) =>
+      current ? { ...next, preferredLanguage: current.preferredLanguage } : next,
+    );
   const saveProfile = async (patch: Partial<LearnerProfile> = {}) => {
     if (!savedPreferences || !profile) throw new Error("Profile is not loaded.");
     const next = await api<Preferences>("/profile/preferences", {
       method: "PATCH",
       body: JSON.stringify(preferenceBody({ ...profile, ...patch }, savedPreferences)),
     });
-    setSavedPreferences(next);
+    applyStudyPreferences(next);
     setProfile(displayProfile(next));
   };
-  const completeOnboarding = async () => {
-    await saveProfile();
+  const completeOnboarding = async (draft: LearnerProfile) => {
+    await saveProfile(draft);
     const next = await api<Preferences>("/profile/onboarding/complete", { method: "POST" });
-    setSavedPreferences(next);
+    applyStudyPreferences(next);
+    return next;
   };
   const skipOnboarding = async () => {
     const next = await api<Preferences>("/profile/onboarding/skip", { method: "POST" });
-    setSavedPreferences(next);
+    applyStudyPreferences(next);
     setProfile({ ...displayProfile(next), name: next.name || "Learner" });
   };
   const importLegacyProfile = async () => {
@@ -71,13 +98,16 @@ export function useLearnerPreferences() {
         preferences,
       }),
     });
-    setSavedPreferences(next);
+    applyStudyPreferences(next);
     setProfile(displayProfile(next));
   };
 
   return {
     profile,
     profileError,
+    chooseLanguage,
+    changingLanguage,
+    languageError,
     savedPreferences,
     updateProfile,
     saveProfile,

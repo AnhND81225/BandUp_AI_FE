@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { AdminConsoleState } from "./useAdminConsole";
 import { formatCompactTokens, formatUsd, computeRowCost, parseWholeNumber } from "./adminUtils";
 
@@ -101,7 +102,7 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                 }}
                 className="px-md py-xs rounded border border-border bg-surface text-on-surface font-label text-label-sm disabled:opacity-50 hover:bg-surface-subtle whitespace-nowrap shrink-0"
               >
-                {editingBudget ? "Cancel" : "Edit Cap"}
+                {editingBudget ? tr("Cancel") : "Edit Cap"}
               </button>
             </div>
 
@@ -225,7 +226,7 @@ export function AdminOverview({ state }: { state: AdminConsoleState }) {
                     : "bg-success-container text-on-success-container"
                 }`}
               >
-                {batchPaused ? "Paused (Click to Resume)" : "Active"}
+                {batchPaused ? "Paused (Click to Resume)" : tr("Active")}
               </button>
             </div>
           </div>

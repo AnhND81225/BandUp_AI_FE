@@ -112,6 +112,7 @@ await context.route("**/*", async (route) => {
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/auth/session") return json({ authenticated: true, subject: "journey-fixture" });
   if (path === "/admin/me/permissions") return json({ detail: "Learner" }, 403);
+  if (path === "/profile/study-time") return json({pulseId:crypto.randomUUID()});
   if (path === "/profile/me") return json(profile);
   if (path === "/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
   if (path === "/practice/diagnostics") return json(mode === "new" ? [] : [{ state: "SUBMITTED" }]);
@@ -287,6 +288,8 @@ const home = async () => {
   await page.goto(origin + "/#today");
   await page.reload();
   await page.getByRole("heading", { name: "Learning Journey", exact: true }).waitFor();
+  assert.equal(await page.locator("#journey-details").isVisible(),false);
+  await page.getByRole("button",{name:"View details",exact:true}).click();
 };
 const loaded = () => page.getByRole("button", { name: "Continue learning" }).waitFor();
 try {
@@ -492,17 +495,19 @@ try {
   mode = "active";
   await page.getByRole("button", { name: "Refresh saved data" }).click();
   await loaded();
-  await page.getByRole("button", { name: "Review recorded mistakes" }).click();
+  await page.getByRole("button", { name: "Hide details", exact: true }).click();
+  await page.getByRole("link", { name: /Focus areas/ }).click();
   await page.locator("#mistake-evidence mark").waitFor();
   await home();
   await loaded();
-  await page.getByRole("button", { name: "Explore your progress" }).click();
+  await page.locator(".journey-summary").getByRole("button", { name: "Progress" }).click();
   await page.waitForURL("**/#my-progress");
   await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
   await page.getByText("2 assessed · 1 independent").waitFor();
   assert.equal(await page.getByText("No assessed work yet").count(), 3);
   const chart = page.getByRole("region", { name: "Assessment activity" });
   await chart.getByText("Last 7 days · 5 Dec – 11 Dec").waitFor();
+  await chart.getByText(/—\s*Assessed attempts in 7 days/).waitFor();
   assert.equal(await chart.locator("ol time").count(), 7);
   assert.equal(await chart.locator("ol button").count(), 2);
   assert.equal(await chart.getByLabel("5 Dec, details unavailable").count(), 1);

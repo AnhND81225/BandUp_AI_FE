@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState } from "react";
 import type { Attempt } from "../../services/practice";
 import { useAppStore } from "../../store/useAppStore";
@@ -23,9 +24,9 @@ export function Outline({ attempt, insert }: { attempt: Attempt; insert: (text: 
     .join("\n\n");
   return (
     <details open={selectedAIStudio === "Brainstorm Assistant"} className="mt-md">
-      <summary className="font-semibold cursor-pointer">Brainstorm & outline</summary>
+      <summary className="font-semibold cursor-pointer">{tr("Brainstorm & outline")}</summary>
       <p className="text-sm my-sm">
-        Notes stay here until you leave. Only text added to your draft will be saved.
+        {tr("Notes stay here until you leave. Only text added to your draft will be saved.")}
       </p>
       {prompts.map((prompt, i) => (
         <label className="block my-md" key={prompt}>
@@ -45,7 +46,7 @@ export function Outline({ attempt, insert }: { attempt: Attempt; insert: (text: 
         disabled={!block || block.length + attempt.text.length + 2 > 100000}
         onClick={() => insert(block)}
       >
-        Append to draft
+        {tr("Append to draft")}
       </button>
     </details>
   );

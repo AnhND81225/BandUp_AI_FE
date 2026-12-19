@@ -85,6 +85,11 @@ await context.route("**/*", async (route) => {
   if (path.startsWith("/oauth2/"))
     return route.fulfill({ contentType: "text/html", body: "Synthetic identity destination" });
   if (!path.startsWith("/api/")) return route.continue();
+  if (path === "/api/v1/profile/study-time") {
+    assert.equal(request.method(),"POST");
+    assert.equal(request.headers()["x-csrf-token"],"synthetic-csrf");
+    return json({pulseId:crypto.randomUUID()});
+  }
   if (request.method() !== "GET")
     requests.push({
       path,
@@ -164,7 +169,34 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
-  if (process.argv.includes("--m12")) {
+  if (process.argv.includes("--study-time")) {
+    const suite = await import("./study-time-ui.mjs");
+    extraFixture=suite.fixture;
+    await suite.check(page,origin,artifacts);
+    assert.deepEqual(errors,[]);
+  } else if (process.argv.includes("--m20")) {
+    const suite = await import("./m20-ui.mjs");
+    let languageAttempts = 0;
+    profile = { ...profile, preferredLanguage:null, onboardingCompletedAt: null, onboardingStatus: "INCOMPLETE" };
+    extraFixture = (request, url) => {
+      if (url.pathname === "/api/v1/profile/language") {
+        assert.equal(request.method(),"PATCH");
+        assert.equal(request.headers()["x-csrf-token"],"synthetic-csrf");
+        const {preferredLanguage}=request.postDataJSON();
+        assert.ok(["en","vi"].includes(preferredLanguage));
+        if (++languageAttempts === 1) return { status: 503, body: { detail: "Language unavailable" } };
+        profile={...profile,preferredLanguage};
+        return {body:{preferredLanguage}};
+      }
+      if (url.pathname === "/api/v1/profile/onboarding/complete") {
+        profile = { ...profile, onboardingCompletedAt: new Date().toISOString(), onboardingStatus: "COMPLETED", revision: profile.revision + 1 };
+        return { body: profile };
+      }
+      return suite.fixture(request, url, profile);
+    };
+    await suite.check(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--m12")) {
     const suite = await import("./m12-ui.mjs");
     adminPermissions = ["admin:access", "content:author", "content:review", "content:publish"];
     extraFixture = suite.fixture;
@@ -222,6 +254,7 @@ async function checkSettings() {
     }),
     "Plus Jakarta Sans regular and bold must actually load",
   );
+  await button("Show AI Coach").click();
   await button("AI Coach").click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
   await button("AI Coach").click();

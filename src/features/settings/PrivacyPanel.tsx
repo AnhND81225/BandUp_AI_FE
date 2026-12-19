@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
@@ -57,13 +58,14 @@ export function PrivacyPanel() {
         <span className="settings-step" aria-hidden="true">
           04
         </span>
-        <h2>Your account data</h2>
+        <h2>{tr("Your account data")}</h2>
       </div>
       <div className="settings-privacy-layout">
         <div className="settings-privacy-copy">
           <p className="settings-muted">
-            Export your learning records or request account deletion. Before submitting, verify your
-            identity again and type the confirmation shown.
+            {tr(
+              "Export your learning records or request account deletion. Before submitting, verify your identity again and type the confirmation shown.",
+            )}
           </p>
           <button
             type="button"
@@ -71,25 +73,25 @@ export function PrivacyPanel() {
             disabled={busy}
             onClick={reauthenticatePrivacy}
           >
-            Verify identity again <SettingsArrow />
+            {tr("Verify identity again")} <SettingsArrow />
           </button>
           <details className="settings-import mt-5">
-            <summary>What happens to my data?</summary>
+            <summary>{tr("What happens to my data?")}</summary>
             <p className="settings-muted">
-              Deletion requires a security review and identity disablement. Shared licensed
-              provenance, audit, provider records and retained copies need separate review. No
-              automatic deletion by age is enabled.
+              {tr(
+                "Deletion requires a security review and identity disablement. Shared licensed provenance, audit, provider records and retained copies need separate review. No automatic deletion by age is enabled.",
+              )}
             </p>
           </details>
         </div>
         <fieldset
           disabled={busy}
           className="settings-privacy-form"
-          aria-label="Data request"
+          aria-label={tr("Data request")}
           aria-busy={busy}
         >
           <label className="settings-field">
-            <span>Data request</span>
+            <span>{tr("Data request")}</span>
             <select
               value={kind}
               onChange={(e) => {
@@ -97,12 +99,14 @@ export function PrivacyPanel() {
                 setConfirmation("");
               }}
             >
-              <option value="EXPORT">Export learning data</option>
-              <option value="DELETE">Request account deletion</option>
+              <option value="EXPORT">{tr("Export learning data")}</option>
+              <option value="DELETE">{tr("Request account deletion")}</option>
             </select>
           </label>
           <label className="settings-field">
-            <span>Type {exact}</span>
+            <span>
+              {tr("Type")} {exact}
+            </span>
             <input
               value={confirmation}
               onChange={(e) => setConfirmation(e.target.value)}
@@ -112,8 +116,9 @@ export function PrivacyPanel() {
           </label>
           {kind === "DELETE" ? (
             <p className="settings-danger-note">
-              Deletion is reviewed before processing. You can cancel while the request is still
-              eligible.
+              {tr(
+                "Deletion is reviewed before processing. You can cancel while the request is still eligible.",
+              )}
             </p>
           ) : null}
           <div className="settings-actions">
@@ -136,7 +141,7 @@ export function PrivacyPanel() {
                 })
               }
             >
-              Submit data request
+              {tr("Submit data request")}
             </ActionPillButton>
           </div>
         </fieldset>
@@ -153,7 +158,7 @@ export function PrivacyPanel() {
       ) : null}
       <div className="settings-request-history">
         <div className="settings-history-heading">
-          <h3>Request history</h3>
+          <h3>{tr("Request history")}</h3>
           <button
             type="button"
             className="settings-button settings-button-quiet"
@@ -163,12 +168,12 @@ export function PrivacyPanel() {
               setRefresh((n) => n + 1);
             }}
           >
-            Refresh data requests
+            {tr("Refresh data requests")}
           </button>
         </div>
         {!rows.length ? (
           <p className="settings-muted">
-            No data requests yet. Your requests and their status will appear here.
+            {tr("No data requests yet. Your requests and their status will appear here.")}
           </p>
         ) : null}
         {rows.map((row) => (
@@ -179,7 +184,9 @@ export function PrivacyPanel() {
                 <StatusBadge state={row.state} />
               </span>
             </p>
-            <p className="settings-request-id">Reference: {row.id}</p>
+            <p className="settings-request-id">
+              {tr("Reference:")} {row.id}
+            </p>
             {row.errorCode ? <p>{row.errorCode}</p> : null}
             <div className="settings-actions">
               <button
@@ -198,7 +205,7 @@ export function PrivacyPanel() {
                   })
                 }
               >
-                Check request details
+                {tr("Check request details")}
               </button>
               {row.kind === "EXPORT" && ["REQUESTED", "COMPLETED"].includes(row.state) ? (
                 <button
@@ -220,7 +227,7 @@ export function PrivacyPanel() {
                     })
                   }
                 >
-                  Download complete export
+                  {tr("Download complete export")}
                 </button>
               ) : null}
               {["REQUESTED", "APPROVED"].includes(row.state) ? (
@@ -243,7 +250,7 @@ export function PrivacyPanel() {
                     })
                   }
                 >
-                  Cancel request before processing
+                  {tr("Cancel request before processing")}
                 </button>
               ) : null}
             </div>

@@ -1,0 +1,110 @@
+.skill-overview {
+  container-type: inline-size;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px);
+}
+.skill-overview header,
+.skill-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skill-overview header span,
+.skill-overview p,
+.skill-options time {
+  font-size: 13px;
+  color: #58576e;
+}
+.skill-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.skill-options article {
+  --ink: #503ba7;
+  --paper: #efecff;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  background: var(--paper);
+  border-radius: 20px;
+  padding: clamp(14px, 1.6cqi, 22px);
+  gap: 5px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: #414055;
+}
+.skill-options article:nth-child(2) {
+  --ink: #18685b;
+  --paper: #e2f6ef;
+}
+.skill-options article:nth-child(3) {
+  --ink: #87480b;
+  --paper: #fff1d9;
+}
+.skill-options article:nth-child(4) {
+  --ink: #963458;
+  --paper: #fceaf1;
+}
+.skill-symbol {
+  width: 100%;
+  color: var(--ink);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.skill-symbol svg {
+  background: white;
+  padding: 10px;
+  border-radius: 14px;
+  box-sizing: content-box;
+}
+.skill-options h3 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  color: #222138;
+}
+.skill-options .ui-button {
+  margin-top: auto;
+  background: white;
+  color: var(--ink);
+  border: none;
+  gap: 6px;
+  white-space: normal;
+  max-width: 100%;
+  padding: 9px 14px;
+}
+.skill-options article > :nth-last-child(2) {
+  margin-bottom: 14px;
+}
+.skill-options article:has(strong) .ui-button,
+.skill-options .ui-button:hover {
+  background: var(--ink);
+  color: white;
+}
+@container (max-width:880px) {
+  .skill-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:420px) {
+  .skill-options {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .skill-symbol {
+    margin: 0;
+  }
+  .skill-options h3 {
+    font-size: 17px;
+  }
+  .skill-options article > :nth-last-child(2) {
+    margin-bottom: 3px;
+  }
+  .skill-options .ui-button {
+    justify-self: start;
+  }
+}

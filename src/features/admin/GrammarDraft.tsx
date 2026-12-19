@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useRef, useEffect, useState, type FormEvent } from "react";
 import { api } from "../../services/api";
 import type { Source } from "./ContentAdminView";
@@ -22,7 +23,7 @@ export function GrammarDraft({ sources, refresh }: { sources: Source[]; refresh:
       className="ui-panel reading-bank bank-stack"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary className="ui-button cursor-pointer">Create grammar lesson</summary>
+      <summary className="ui-button cursor-pointer">{tr("Create grammar lesson")}</summary>
       {open && <Draft sources={sources} refresh={refresh} />}
     </details>
   );
@@ -117,7 +118,7 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
     <form onSubmit={create}>
       <fieldset className="bank-stack" disabled={busy}>
         <label>
-          Grammar template
+          {tr("Grammar template")}
           <select
             required
             value={index}
@@ -137,9 +138,9 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
         {t && (
           <>
             <fieldset key={index} className="bank-grid">
-              <legend>Guided lesson</legend>
+              <legend>{tr("Guided lesson")}</legend>
               <label className="bank-wide">
-                Lesson title
+                {tr("Lesson title")}
                 <input required name="title" maxLength={200} defaultValue={t.title} />
               </label>
               {["rule", "example", "sentence", "correction", "explanation"].map((key) => (
@@ -155,15 +156,15 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
               ))}
               <strong className="bank-wide">Independent check · use a different sentence</strong>
               <label>
-                Question
+                {tr("Question")}
                 <textarea required name="check-prompt" maxLength={4000} defaultValue={q.prompt} />
               </label>
               <label>
-                Choices, one per line
+                {tr("Choices, one per line")}
                 <textarea required name="check-options" defaultValue={q.choices.join("\n")} />
               </label>
               <label>
-                Correct choice number
+                {tr("Correct choice number")}
                 <input
                   required
                   name="check-answer"
@@ -174,7 +175,7 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
                 />
               </label>
               <label>
-                Answer explanation
+                {tr("Answer explanation")}
                 <textarea
                   required
                   name="check-reason"
@@ -190,7 +191,7 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
               </p>
             )}
             <label>
-              Verified source
+              {tr("Verified source")}
               <select disabled={!eligible.length} name="sourceId" required defaultValue="">
                 <option value="">Select a source covering this material</option>
                 {eligible.map((s) => (
@@ -201,26 +202,26 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
               </select>
             </label>
             <label>
-              Exam track
+              {tr("Exam track")}
               <select name="track">
                 <option>Academic</option>
                 <option>General Training</option>
               </select>
             </label>
             <label>
-              Independent reviewer ID
+              {tr("Independent reviewer ID")}
               <input name="reviewerId" required maxLength={255} />
             </label>
             <label>
-              Difficulty
+              {tr("Difficulty")}
               <input name="difficulty" placeholder="B1" maxLength={30} required />
             </label>
             <label>
-              Review window in days
+              {tr("Review window in days")}
               <input type="number" name="reviewAfterDays" min={1} max={365} required />
             </label>
             <label>
-              Coverage review reference
+              {tr("Coverage review reference")}
               <input name="coverageReviewRef" required maxLength={1000} />
             </label>
             {saved ? (
@@ -229,7 +230,7 @@ function Draft({ sources, refresh }: { sources: Source[]; refresh: () => void })
               </p>
             ) : (
               <button type="submit" className="ui-button" disabled={!eligible.length}>
-                Save grammar draft
+                {tr("Save grammar draft")}
               </button>
             )}
           </>

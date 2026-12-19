@@ -1,6 +1,6 @@
 # Learning Journey · 16 December 2026
 
-The learner sees their profile target and four suggested stages on #today. Each stage opens independently. An active timed exam takes priority, then an active lesson or completed plan, then the scheduled phase. The learner can switch stages without losing the plan.
+The learner sees their profile target and four suggested stages on #today. Choose **View details** in Journey to inspect the roadmap, streak, lesson controls and learning record. The details replace Skills and Review until closed. Each stage opens independently. An active timed exam takes priority, then an active lesson or completed plan, then the scheduled phase. The learner can switch stages without losing the plan.
 
 | Practice milestone | Source |
 | --- | --- |

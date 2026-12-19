@@ -204,3 +204,8 @@
   grid-column: 1 / -1;
   color: #625e75;
 }
+
+.study-time-days button .progress-bar { background: #b4c7ff; }
+.study-time-days button[aria-pressed="true"] .progress-bar { background: #5276ee; }
+.study-time-days button[aria-pressed="true"],
+.study-time-days button:hover { background: #edf3ff; color: #294999; }

@@ -38,6 +38,9 @@ const browser = await chromium.launch({
 const context = await browser.newContext();
 let session = "anonymous";
 let releaseSession;
+const loadingResponse = new Promise((resolve) => {
+  releaseSession = resolve;
+});
 const unexpected = [],
   errors = [];
 await context.route("**/*", async (route) => {
@@ -51,7 +54,7 @@ await context.route("**/*", async (route) => {
     return route.abort();
   }
   if (url.pathname === "/api/v1/auth/session") {
-    if (session === "loading") await new Promise((resolve) => (releaseSession = resolve));
+    if (session === "loading") await loadingResponse;
     return route.fulfill({
       status: session === "error" ? 503 : 200,
       contentType: "application/json",
@@ -82,32 +85,37 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(origin);
-    await page
-      .getByRole("heading", { level: 1, name: "Your IELTS practice, with a clearer next step." })
-      .waitFor();
+    await page.getByRole("heading", { level: 1, name: /Learn IELTS/ }).waitFor();
     await noClipping();
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
     assert.ok(
       (await page.locator("body").innerText()).split(/\s+/).length < 550,
       "Landing copy exceeds concise budget",
     );
-    assert.equal(await page.locator(".public-nav-cta").evaluate((el) => el.inert), false);
+    assert.equal(await page.locator(".navcta").evaluate((el) => el.inert), true);
     assert.ok(
       await page
-        .locator("#learning-approach")
+        .locator("#statement-section")
         .evaluate((el) => el.getBoundingClientRect().height < innerHeight),
       "Reduced motion retains pinned scroll space",
     );
-    await page.screenshot({ path: resolve(artifacts, `landing-${width}.png`) });
-    await page.locator("#features").scrollIntoViewIfNeeded();
-    await page.getByText("More about learning and account controls").click();
     await page
-      .getByText("Full mock exams are planned. Scheduled vocabulary review is available in Knowledge Hub.", {
-        exact: false,
-      })
+      .locator(
+        '#public-main [aria-label="BandUp AI 3D mascot"] canvas, #public-main img[alt="BandUp AI 3D mascot"]',
+      )
+      .first()
       .waitFor();
+    if (width < 1024) {
+      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      await menu.click();
+      await page.getByRole("button", { name: "Explore", exact: true }).waitFor();
+      await menu.click();
+    }
+    await page.screenshot({ path: resolve(artifacts, `landing-${width}.png`) });
+    await page.locator("#skills-section").scrollIntoViewIfNeeded();
+    assert.equal(await page.locator("#skills-section button img").count(), 4);
     await noClipping();
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
     await page.getByRole("heading", { name: "Welcome to BandUp AI" }).waitFor();
     await noClipping();
     assert.equal(
@@ -123,13 +131,15 @@ try {
   await page.goto(origin);
   await page.locator("#public-main").waitFor();
   await page.waitForFunction(() =>
-    [...document.querySelectorAll("h1 span[style]")].every((el) => el.style.opacity === "1"),
+    [...document.querySelectorAll("h1 span[style]")].every(
+      (el) => el.style.filter === "none" && el.style.color.startsWith("rgb("),
+    ),
   );
-  assert.equal(await page.locator(".public-nav-cta").evaluate((el) => el.inert), true);
+  assert.equal(await page.locator(".navcta").evaluate((el) => el.inert), true);
   await page.evaluate(() => window.scrollTo(0, innerHeight * 2.8));
-  await page.waitForFunction(() => document.querySelector(".public-nav-cta").inert === false);
-  await page.locator("#workspace").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: resolve(artifacts, "scroll-dark.png") });
+  await page.waitForFunction(() => document.querySelector(".navcta").inert === false);
+  await page.locator("#skills-section").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: resolve(artifacts, "scroll-skills.png") });
   console.log("PASS responsive, copy, reduced motion and scroll reveal");
   // Deep link remains intact until the existing OAuth handler captures it.
   await page.goto(origin + "/#settings");

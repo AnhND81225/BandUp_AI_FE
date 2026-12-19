@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useSessionSubject } from "../features/auth/AuthGate";
 import { useLearnerPreferences } from "../hooks/useLearnerPreferences";
 import { useSavedCoach } from "../hooks/useSavedCoach";
+import { applyLanguage, deviceLanguage } from "../i18n";
+import { useLayoutEffect } from "react";
 import { logoutSession } from "../services/api";
 import { appLocation, routeHash } from "../services/routes";
 import type { AppRoute, LearnerProfile, StudyDuration } from "../types/bandup";
@@ -15,13 +17,13 @@ type ContextValue = Omit<
     route: AppRoute;
     locationKey: string;
     navigate: (route: AppRoute, resources?: Record<string, string>) => void;
+    vietnamese: boolean;
+    needsLanguage: boolean;
     onboardingIncomplete: boolean;
     examDateStatus: "NOT_BOOKED" | "SCHEDULED" | "EXPIRED";
     logout: () => Promise<void>;
     selectedDuration: StudyDuration;
     setSelectedDuration: (value: StudyDuration) => void;
-    sidebarCollapsed: boolean;
-    setSidebarCollapsed: (value: boolean) => void;
     coachOpen: boolean;
     setCoachOpen: (value: boolean) => void;
     selectedAIStudio: string;
@@ -35,14 +37,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [locationKey, setLocationKey] = useState(() => window.location.hash);
   const { route } = appLocation(locationKey);
   const preferences = useLearnerPreferences();
+  const language = preferences.savedPreferences?.preferredLanguage ?? deviceLanguage();
+  useLayoutEffect(() => {
+    applyLanguage(language);
+  }, [language]);
+  useLayoutEffect(() => () => applyLanguage(deviceLanguage()), []);
   const coach = useSavedCoach(subject, locationKey);
   const [sessionChoice, chooseSession] = useState<{
     revision: number;
     subject: string;
     duration: StudyDuration;
   }>();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false),
-    [coachOpen, setCoachOpen] = useState(true);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [selectedAIStudio, setSelectedAIStudio] = useState("Writing Coach");
   const [listeningStartMode, setListeningStartMode] = useState<"quiz" | "dictation" | "shadowing">(
     "quiz",
@@ -79,6 +85,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         ...preferences,
+        vietnamese: language === "vi",
+        needsLanguage:
+          preferences.savedPreferences.preferredLanguage === null &&
+          !preferences.savedPreferences.onboardingCompletedAt &&
+          !preferences.savedPreferences.onboardingSkippedAt,
         ...coach,
         profile: preferences.profile,
         route,
@@ -89,8 +100,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logout: logoutSession,
         selectedDuration,
         setSelectedDuration,
-        sidebarCollapsed,
-        setSidebarCollapsed,
         coachOpen,
         setCoachOpen,
         selectedAIStudio,

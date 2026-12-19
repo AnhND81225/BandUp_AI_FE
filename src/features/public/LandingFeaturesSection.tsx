@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 
 const features = [
@@ -42,49 +43,57 @@ export function LandingFeaturesSection({ onOpenLogin }: { onOpenLogin: () => voi
   return (
     <section id="features" className="public-features">
       <div className="public-section-heading">
-        <span>Inside BandUp</span>
+        <span>{tr("Inside BandUp")}</span>
         <h2>
-          A little structure.
-          <br />A clearer next step.
+          {tr("A little structure.")}
+          <br />
+          {tr("A clearer next step.")}
         </h2>
       </div>
       <div className="public-feature-grid">
         {features.map(([id, number, title, description, tone]) => (
           <article key={id} id={id} className={`public-feature public-feature-${tone}`}>
             <span className="public-feature-number">{number} /</span>
-            <h3>{title}</h3>
-            <p>{description}</p>
+            <h3>{tr(title)}</h3>
+            <p>{tr(description)}</p>
           </article>
         ))}
       </div>
       <details className="public-more">
-        <summary>More about learning and account controls</summary>
+        <summary>{tr("More about learning and account controls")}</summary>
         <div>
           <p>
-            <strong>A place to begin.</strong> Set your goals, explore supported diagnostics, and
-            browse reviewed practice and knowledge.
+            <strong>{tr("A place to begin.")}</strong>{" "}
+            {tr(
+              "Set your goals, explore supported diagnostics, and browse reviewed practice and knowledge.",
+            )}
           </p>
           <p>
-            <strong>A record to return to.</strong> Reopen saved Writing work and review
-            corrections. Assisted practice and independent evidence stay distinct.
+            <strong>{tr("A record to return to.")}</strong>{" "}
+            {tr(
+              "Reopen saved Writing work and review corrections. Assisted practice and independent evidence stay distinct.",
+            )}
           </p>
           <p>
-            <strong>Your account data.</strong> Manage preferences and request verified exports or
-            deletion through controlled review.
+            <strong>{tr("Your account data.")}</strong>{" "}
+            {tr(
+              "Manage preferences and request verified exports or deletion through controlled review.",
+            )}
           </p>
           <p>
-            <strong>Still ahead.</strong> Full mock exams are planned. Scheduled vocabulary review
-            is available in Knowledge Hub. Speaking does not provide a validated pronunciation score
-            or calibrated IELTS band.
+            <strong>{tr("Still ahead.")}</strong>{" "}
+            {tr(
+              "Full mock exams are planned. Scheduled vocabulary review is available in Knowledge Hub. Speaking does not provide a validated pronunciation score or calibrated IELTS band.",
+            )}
           </p>
         </div>
       </details>
       <footer className="public-footer">
         <div>
           <strong>BandUp AI</strong>
-          <p>Practice with purpose.</p>
+          <p>{tr("Practice with purpose.")}</p>
         </div>
-        <ActionPillButton label="Get started" onClick={onOpenLogin} />
+        <ActionPillButton label={tr("Get started")} onClick={onOpenLogin} />
       </footer>
     </section>
   );

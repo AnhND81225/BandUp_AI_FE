@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 
@@ -8,7 +9,7 @@ export function GrammarDrills({ lesson, children }: { lesson: Prompt; children: 
   const [mode, setMode] = useState<Mode>("Rewrite");
   return (
     <>
-      <div className="drill-tabs" role="group" aria-label="Guided practice type">
+      <div className="drill-tabs" role="group" aria-label={tr("Guided practice type")}>
         {modes.map((name) => (
           <button
             type="button"
@@ -47,7 +48,7 @@ function Drill({ mode, lesson }: { mode: Mode; lesson: Prompt }) {
     <div className="language-drill">
       {mode === "Choose" ? (
         <fieldset>
-          <legend>Choose the sentence that follows the rule.</legend>
+          <legend>{tr("Choose the sentence that follows the rule.")}</legend>
           {choices.map((text, i) => (
             <label key={i}>
               <input
@@ -68,7 +69,7 @@ function Drill({ mode, lesson }: { mode: Mode; lesson: Prompt }) {
           {words.map((w, i) => (i === gap ? "_____" : w)).join(" ")}
           <input
             className="ui-control"
-            aria-label="Missing word"
+            aria-label={tr("Missing word")}
             autoComplete="off"
             value={answer}
             maxLength={500}
@@ -80,8 +81,8 @@ function Drill({ mode, lesson }: { mode: Mode; lesson: Prompt }) {
         </label>
       ) : (
         <>
-          <p>Build the model sentence. Select a word above to put it back.</p>
-          <div className="study-actions" aria-label="Your sentence">
+          <p>{tr("Build the model sentence. Select a word above to put it back.")}</p>
+          <div className="study-actions" aria-label={tr("Your sentence")}>
             {order.length === 0
               ? "Your sentence goes here"
               : order.map((i) => (
@@ -98,7 +99,7 @@ function Drill({ mode, lesson }: { mode: Mode; lesson: Prompt }) {
                   </button>
                 ))}
           </div>
-          <div className="study-actions" aria-label="Available words">
+          <div className="study-actions" aria-label={tr("Available words")}>
             {words
               .map((_, i) => i)
               .sort((a, b) => words[a].localeCompare(words[b]))
@@ -124,15 +125,15 @@ function Drill({ mode, lesson }: { mode: Mode; lesson: Prompt }) {
           onClick={() => setChecked(true)}
           disabled={!value || (mode === "Word order" && order.length !== words.length)}
         >
-          Check practice
+          {tr("Check practice")}
         </ActionPillButton>
         <button type="button" className="ui-button" onClick={clear}>
-          Reset practice
+          {tr("Reset practice")}
         </button>
       </div>
       {checked && (
         <div role="status" className="study-result" data-match={value === target}>
-          <strong>{value === target ? "Matches the example" : "Compare with the model"}</strong>
+          <strong>{value === target ? tr("Matches the example") : "Compare with the model"}</strong>
           <p>{lesson.correction}</p>
           <p>{lesson.explanation}</p>
         </div>

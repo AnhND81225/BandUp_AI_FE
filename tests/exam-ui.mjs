@@ -159,6 +159,12 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("button", { name: "Retire exam" }).waitFor();
   await page.goto(origin + "/#exam-center");
   await click("Start exam");
+  await page.getByRole("dialog").getByText(/timer continues/).waitFor();
+  await page.keyboard.press("Escape");
+  await click("Start exam");
+  await click("Cancel");
+  await click("Start exam");
+  await click("Start timer");
   await page.getByRole("timer").waitFor();
   assert.equal(await page.getByText("AI Coach", { exact: true }).count(), 0);
   assert.equal(await page.getByText(/transcript|shadowing|hint/i).count(), 0);

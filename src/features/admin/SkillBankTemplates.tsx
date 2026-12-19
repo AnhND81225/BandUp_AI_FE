@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "../../services/api";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -72,15 +73,15 @@ export function SkillBankTemplates({
       <div className="bank-stack">
         {message && <p role="status">{message}</p>}
         {loading ? (
-          <p>Loading templates…</p>
+          <p>{tr("Loading templates…")}</p>
         ) : !rows.length ? (
           <button className="ui-button" onClick={load}>
-            Retry
+            {tr("Retry")}
           </button>
         ) : (
           <>
             <label>
-              Topic and track
+              {tr("Topic and track")}
               <select
                 value={theme}
                 disabled={!!selected}
@@ -199,12 +200,12 @@ function WritingDraft({ draft, sources, cancel, saved }: Actions & { draft: Writ
     <form onSubmit={save}>
       <fieldset disabled={busy} className="bank-grid">
         <p className="bank-wide">
-          {draft.track} · {draft.minutes} minutes · {draft.minWords} words minimum
+          {draft.track} · {draft.minutes} {tr("minutes ·")} {draft.minWords} {tr("words minimum")}
         </p>
         <label>
-          Source
+          {tr("Source")}
           <select name="source" required defaultValue="">
-            <option value="">Choose a source</option>
+            <option value="">{tr("Choose a source")}</option>
             {sources.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title}
@@ -213,27 +214,27 @@ function WritingDraft({ draft, sources, cancel, saved }: Actions & { draft: Writ
           </select>
         </label>
         <label>
-          Independent reviewer ID
+          {tr("Independent reviewer ID")}
           <input name="reviewer" required maxLength={255} />
         </label>
         <label>
-          Title
+          {tr("Title")}
           <input name="title" required defaultValue={draft.title} maxLength={200} />
         </label>
         <label>
-          Learning objective
+          {tr("Learning objective")}
           <input name="objective" required defaultValue={draft.objective} maxLength={1000} />
         </label>
         <label className="bank-wide">
-          Prompt
+          {tr("Prompt")}
           <textarea rows={6} required name="prompt" defaultValue={draft.prompt} />
         </label>
         {error && <p role="alert">{error}</p>}
         <button className="ui-button" disabled={!sources.length} type="submit">
-          {busy ? "Saving…" : "Save Writing draft"}
+          {busy ? tr("Saving…") : "Save Writing draft"}
         </button>
         <button className="ui-button" type="button" onClick={cancel}>
-          Discard edits
+          {tr("Discard edits")}
         </button>
       </fieldset>
     </form>

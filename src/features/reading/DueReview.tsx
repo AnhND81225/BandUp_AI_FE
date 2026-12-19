@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ApiError } from "../../services/api";
 import { WordCard } from "./WordCard";
 import { StudyStudio } from "../knowledge/StudyStudio";
@@ -31,20 +32,23 @@ export function DueReview() {
     return () => c.abort();
   }, [refresh]);
   const card = queue?.[index];
-  async function rate(rating: string) {
+  async function rate(rating: NonNullable<Word["lastRating"]>) {
     if (!card || busy) return;
     setBusy(true);
     try {
-      const result = await api<{ id: string; revision: number; nextReviewAt: string }>(
-        "/profile/vocabulary/" + card.id + "/review",
-        {
-          method: "POST",
-          headers: { "Idempotency-Key": crypto.randomUUID() },
-          body: JSON.stringify({ rating, expectedRevision: card.revision }),
-        },
-      );
+      const result = await api<{
+        id: string;
+        revision: number;
+        rating: string;
+        nextReviewAt: string;
+      }>("/profile/vocabulary/" + card.id + "/review", {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({ rating, expectedRevision: card.revision }),
+      });
       if (
         result.id !== card.id ||
+        result.rating !== rating ||
         result.revision !== card.revision + 1 ||
         !Number.isFinite(Date.parse(result.nextReviewAt))
       )
@@ -70,7 +74,7 @@ export function DueReview() {
       {error ? (
         <p role="alert">{error}</p>
       ) : !queue ? (
-        <p>Checking your schedule…</p>
+        <p>{tr("Checking your schedule…")}</p>
       ) : card ? (
         <StudyStudio
           items={queue.map((item) => item.lemma)}
@@ -81,30 +85,47 @@ export function DueReview() {
             setShown(false);
           }}
         >
-          <WordCard scheduled card={card} index={index} count={queue.length} shown={shown} />
+          <WordCard
+            key={card.id}
+            disabled={busy}
+            onFlip={() => setShown((v) => !v)}
+            scheduled
+            card={card}
+            index={index}
+            count={queue.length}
+            shown={shown}
+          />
           {shown ? (
             <div className="study-ratings">
-              {["Again", "Good", "Easy"].map((label) => (
+              {(
+                [
+                  ["AGAIN", "Again"],
+                  ["HARD", "Hard"],
+                  ["GOOD", "Good"],
+                  ["EASY", "Easy"],
+                ] as const
+              ).map(([rating, label]) => (
                 <button
                   className="ui-button"
-                  key={label}
+                  key={rating}
+                  data-rating={rating}
                   disabled={busy}
-                  onClick={() => rate(label.toUpperCase())}
+                  onClick={() => rate(rating)}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
           ) : (
-            <ActionPillButton onClick={() => setShown(true)}>Show meaning</ActionPillButton>
+            <ActionPillButton onClick={() => setShown(true)}>{tr("Show meaning")}</ActionPillButton>
           )}
         </StudyStudio>
       ) : (
-        <p>{receipt ? "Review complete." : "No cards due right now."}</p>
+        <p>{receipt ? tr("Review complete.") : tr("No cards due right now.")}</p>
       )}
       {queue && !card && (
         <a className="ui-button" href="#today">
-          Return to Learning Journey
+          {tr("Return to Learning Journey")}
         </a>
       )}
       {(error || (queue && !card)) && (
@@ -115,7 +136,7 @@ export function DueReview() {
             setRefresh((n) => n + 1);
           }}
         >
-          Check due cards
+          {tr("Check due cards")}
         </button>
       )}
     </div>

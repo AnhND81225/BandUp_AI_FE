@@ -1,5 +1,8 @@
+import { PracticeHubView } from "./PracticeHubView";
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { Clock3, FileText, ChartColumn, NotebookPen } from "lucide-react";
+import "./hubs.css";
+import { Clock3, FileText } from "lucide-react";
 import { displayLabel } from "../../components/common/StatusBadge";
 import { RecentWriting } from "./RecentWriting";
 import { sessionRecovery } from "../../services/recoveryStorage";
@@ -10,7 +13,13 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 
 export function LearningHubView() {
-  const { profile, navigate } = useAppStore();
+  const {
+    profile,
+    navigate,
+    vietnamese: vi,
+
+    setSelectedAIStudio,
+  } = useAppStore();
   const subject = useSessionSubject();
   const [type, setType] = useState("");
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -67,48 +76,31 @@ export function LearningHubView() {
   return (
     <AppShell
       coachContext="Learning Hub"
-      coachInsightTitle="Published writing practice"
-      coachInsightBody="Choose a writing task, save your draft and submit it for feedback. Find your study plan in Learning Journey."
+      coachInsightTitle={vi ? "Chọn kỹ năng" : "Choose a skill"}
+      coachInsightBody={
+        vi
+          ? "Chọn đề viết bên dưới hoặc mở một kỹ năng khác."
+          : "Pick a writing task below or open another skill."
+      }
     >
-      <section className="flex flex-col gap-lg">
-        <h1 className="font-headline text-headline-lg">Learning Hub</h1>
-        <div
-          className="ui-surface p-xl flex flex-wrap gap-md items-center justify-between"
-          style={{ background: "#D9E4FA" }}
-        >
-          <div>
-            <h2 className="text-title-lg font-semibold">Reading Studio</h2>
-            <p>Find evidence in a passage and save new words.</p>
-          </div>
-          <ActionPillButton onClick={() => navigate("reading-studio")}>
-            Open Reading
-          </ActionPillButton>
-        </div>
-        <div
-          className="ui-surface p-xl flex flex-wrap gap-md items-center justify-between"
-          style={{ background: "#E9E5F4" }}
-        >
-          <div>
-            <h2 className="text-title-lg font-semibold">Listening Studio</h2>
-            <p>Listen, answer questions and practise speaking along.</p>
-          </div>
-          <ActionPillButton onClick={() => navigate("listening-studio")}>
-            Open Listening
-          </ActionPillButton>
-        </div>
+      <section className="hub-page">
+        <PracticeHubView lang={vi ? "vi" : "en"} />
         <RecentWriting />
-        <div className="ui-section-head mt-sm">
-          <h2>Practice library</h2>
-          <div className="ui-filters" role="group" aria-label="Task type filters">
+        <div className="ui-section-head">
+          <h2 tabIndex={-1} id="writing-library">
+            {vi ? "Đề viết" : "Writing tasks"}
+          </h2>
+          <div className="ui-filters" role="group" aria-label={tr("Task type filters")}>
             {[
-              ["", "All writing"],
-              ["WRITING_TASK_1", "Writing Task 1"],
-              ["WRITING_TASK_2", "Writing Task 2"],
+              ["", vi ? "Tất cả" : "All writing"],
+              ["WRITING_TASK_1", "Task 1"],
+              ["WRITING_TASK_2", "Task 2"],
             ].map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={type === value}
+                disabled={loading}
                 onClick={() => setType(value)}
                 className="ui-button"
               >
@@ -121,72 +113,59 @@ export function LearningHubView() {
           <div role="alert">
             <p>{error}</p>
             <button className="ui-button" type="button" onClick={() => setAttempt((n) => n + 1)}>
-              Reload catalog
+              {vi ? "Tải lại" : "Reload catalog"}
             </button>
           </div>
         ) : null}
         {loading ? (
           <p role="status" className="brand-loading">
-            Loading published tasks…
+            {vi ? "Đang tải…" : "Loading tasks…"}
           </p>
         ) : null}
         {!loading && !error && !items.length ? (
-          <p role="status">No tasks match this selection yet. Try another task type.</p>
+          <p role="status">{vi ? "Chưa có đề viết phù hợp." : "No writing tasks here yet."}</p>
         ) : null}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <div className="hub-list">
           {items.map((item) => (
-            <article
-              key={item.versionId}
-              className="ui-surface practice-card"
-              data-task={item.type}
-            >
-              <div className="ui-actions">
-                {item.type === "WRITING_TASK_1" ? (
-                  <span className="ui-emblem task-1">
-                    <ChartColumn size={20} aria-hidden />
-                  </span>
-                ) : (
-                  <span className="ui-emblem">
-                    <NotebookPen size={20} aria-hidden />
-                  </span>
-                )}
-                <div>
-                  <small>
-                    {displayLabel(item.type)} · Revision {item.revision}
-                  </small>
-                  <h3>{item.title}</h3>
-                </div>
-              </div>
-              <p>{item.objective}</p>
-              <small>
-                {item.approvalPolicy === "OWNER_APPROVAL" && "Owner-confirmed practice · "}
-                {item.source.label}
-              </small>
-              <div className="ui-section-head mt-auto">
+            <article key={item.versionId} data-task={item.type} className="hub-task practice-card">
+              <div>
+                <h3>{item.title}</h3>
                 <div className="ui-meta">
+                  <span>{displayLabel(item.type)}</span>
                   <span>
                     <Clock3 size={16} aria-hidden />
-                    {item.minutes} minutes
+                    {item.minutes} {vi ? "phút" : tr("min")}
                   </span>
                   <span>
                     <FileText size={16} aria-hidden />
-                    {item.minWords}+ words
+                    {item.minWords}+ {vi ? "từ" : tr("words")}
                   </span>
                 </div>
-                <ActionPillButton
-                  type="button"
-                  onClick={() => start(item)}
-                  aria-label={`Start ${item.title}`}
-                >
-                  Start
-                </ActionPillButton>
+                <details>
+                  <summary>{vi ? "Chi tiết" : "Details"}</summary>
+                  <p>{item.objective}</p>
+                  <small>
+                    {item.approvalPolicy === "OWNER_APPROVAL" && "Owner-confirmed practice · "}
+                    {item.source.label} {tr("· Revision")} {item.revision}
+                  </small>
+                </details>
               </div>
+              <ActionPillButton
+                type="button"
+                onClick={() => {
+                  setSelectedAIStudio("Writing Coach");
+                  start(item);
+                }}
+                aria-label={(vi ? "Làm bài " : "Start ") + item.title}
+              >
+                {vi ? "Làm bài" : tr("Start")}
+              </ActionPillButton>
             </article>
           ))}
         </div>
         {cursor ? (
           <button className="ui-button" type="button" disabled={loading} onClick={more}>
-            Load more tasks
+            {vi ? "Xem thêm" : "Load more tasks"}
           </button>
         ) : null}
       </section>

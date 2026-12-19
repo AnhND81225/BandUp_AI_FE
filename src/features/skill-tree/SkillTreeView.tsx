@@ -1,3 +1,5 @@
+import { StudyTimeChart } from "./StudyTimeChart";
+import i18n, { tr } from "../../i18n";
 import { RecallStats } from "../knowledge/LanguageTools";
 import { BookOpenText, ChevronDown, PenLine } from "lucide-react";
 import "./skills.css";
@@ -24,7 +26,7 @@ export function SkillTreeView() {
 }
 
 function Progress() {
-  const { navigate } = useAppStore();
+  const { navigate, profile, vietnamese: vi } = useAppStore();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -79,23 +81,34 @@ function Progress() {
     >
       <header className="flex flex-wrap items-center justify-between gap-md">
         <div>
-          <h1 className="font-headline text-headline-lg">My Progress</h1>
+          <h1 aria-label={tr("My Progress")}>{vi ? "Tiến độ" : "Progress"}</h1>
           <p role="status" className="text-sm text-on-surface-variant">
             {loading
-              ? "Loading progress…"
+              ? i18n.language === "vi"
+                ? "Đang tải tiến độ…"
+                : "Loading progress…"
               : projection?.asOf
-                ? "Updated " +
-                  new Date(projection.asOf).toLocaleString(undefined, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })
+                ? (i18n.language === "vi" ? "Cập nhật lúc " : "Updated ") +
+                  new Date(projection.asOf).toLocaleString(
+                    i18n.language === "vi" ? "vi-VN" : "en-GB",
+                    {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    },
+                  )
                 : null}
           </p>
         </div>
+        <p className="ml-auto text-[14px] font-medium">
+          {vi ? "Mục tiêu" : "Target"}{" "}
+          <span className="text-[#5b7cf0]">{profile.targetBand.replace("Band ", "")}</span>
+        </p>
         <button className="ui-button" disabled={loading} onClick={() => setRefresh((n) => n + 1)}>
-          Refresh
+          {tr("Refresh")}
         </button>
       </header>
+
+      {data && <Coverage data={data} />}
       <RecallStats key={refresh} />
       {error && (
         <p role="alert">
@@ -103,22 +116,21 @@ function Progress() {
         </p>
       )}
       {projection?.status === "PROJECTION_PENDING" && (
-        <p role="status">Corrections are still being processed.</p>
+        <p role="status">{tr("Corrections are still being processed.")}</p>
       )}
       {projection?.status === "ASSESSMENT_INCOMPLETE" && (
-        <p role="status">Some assessment results are incomplete.</p>
+        <p role="status">{tr("Some assessment results are incomplete.")}</p>
       )}
       {data && (
         <div className="@container grid gap-lg min-w-0 [overflow-wrap:anywhere]">
-          <Coverage data={data} />
           <section
-            aria-label="Progress summary"
+            aria-label={tr("Progress summary")}
             className="brand-grid grid @lg:grid-cols-3 gap-sm @lg:gap-md"
           >
             {summary.map(([label, value, icon]) => (
               <article
                 key={label}
-                className="ui-surface flex items-center gap-sm p-md @lg:items-start @lg:flex-col @lg:p-lg"
+                className="flex items-center gap-sm p-md @lg:items-start @lg:flex-col @lg:p-lg"
               >
                 <div className="flex items-center gap-sm @lg:justify-between flex-1 w-full">
                   <span
@@ -133,10 +145,11 @@ function Progress() {
               </article>
             ))}
           </section>
+          <StudyTimeChart activity={data.activity} studyTime={data.studyTime} vi={vi} />
           <div className="grid @2xl:grid-cols-[1.35fr_1fr] gap-lg">
             <Activity trend={data.trend} activity={data.activity} />
             <section className="ui-surface flex flex-col items-start p-md @lg:p-xl gap-md">
-              <h2 className="font-title text-title-lg">Mistake DNA</h2>
+              <h2 className="font-title text-title-lg">{tr("Mistake DNA")}</h2>
               {data.mistakes.length ? (
                 <ul className="w-full">
                   {data.mistakes.slice(0, 3).map((m) => (
@@ -153,33 +166,35 @@ function Progress() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-on-surface-variant">No patterns recorded yet.</p>
+                <p className="text-on-surface-variant">{tr("No patterns recorded yet.")}</p>
               )}
               <button
                 className="ui-button mt-auto text-primary"
                 onClick={() => navigate("mistake-dna")}
               >
-                Open Mistake DNA →
+                {tr("Open Mistake DNA →")}
               </button>
             </section>
           </div>
           <section className="ui-surface p-md @lg:p-xl">
             <div className="flex flex-wrap justify-between items-center gap-md">
               <div className="flex-1 min-w-[min(100%,16rem)]">
-                <h2 className="font-title text-title-lg">Skill Tree</h2>
+                <h2 className="font-title text-title-lg">{tr("Skill Tree")}</h2>
                 <p className="text-sm text-on-surface-variant">
-                  Accuracy comes from independent tasks. It does not predict your IELTS band.
+                  {tr(
+                    "Accuracy comes from independent tasks. It does not predict your IELTS band.",
+                  )}
                 </p>
               </div>
               <ActionPillButton onClick={() => navigate("diagnostic")}>
-                Take a diagnostic
+                {tr("Take a diagnostic")}
               </ActionPillButton>
             </div>
             {!rows.length && (
               <div className="mt-lg border-t border-border pt-md">
-                <p>Open today’s plan to load your skills.</p>
+                <p>{tr("Open today’s plan to load your skills.")}</p>
                 <button className="ui-button mt-sm" onClick={() => navigate("today")}>
-                  Today’s plan
+                  {tr("Today’s plan")}
                 </button>
               </div>
             )}
@@ -193,18 +208,21 @@ function Progress() {
 
 function Activity({ trend, activity }: Pick<Dashboard, "trend" | "activity">) {
   const [selected, setSelected] = useState<string>();
-  const { days, summaries } = studyWeek(activity, trend);
+  const { days, summaries, total } = studyWeek(activity, trend);
+  const { vietnamese: vi } = useAppStore();
   const detail = summaries.find((row) => row.studyDate === selected) ?? summaries[0];
   const max = Math.max(1, ...summaries.map((row) => row.submittedAttemptCount));
   const earlier = trend.filter((row) => row.studyDate < days[0]);
   return (
     <section
       className="ui-surface p-md @lg:p-xl flex flex-col gap-sm min-w-0"
-      aria-label="Assessment activity"
+      aria-label={tr("Assessment activity")}
     >
-      <h2 className="font-title text-title-lg">Assessment activity</h2>
+      <h2 className="font-title text-title-lg">{tr("Assessment activity")}</h2>
       {!trend.length && !activity?.studyDays ? (
-        <p className="text-on-surface-variant">Your first assessed task will appear here.</p>
+        <p className="text-on-surface-variant">
+          {tr("Your first assessed task will appear here.")}
+        </p>
       ) : (
         <>
           <p className="text-sm text-on-surface-variant">
@@ -212,7 +230,13 @@ function Activity({ trend, activity }: Pick<Dashboard, "trend" | "activity">) {
               ? `Last 7 days · ${studyDate(days[0])} – ${studyDate(activity.today)}`
               : "Most recent assessed days"}
           </p>
-          <ol className="progress-days" aria-label="Assessed attempts by date">
+          {activity && (
+            <p className="flex items-baseline gap-3">
+              <strong className="text-3xl tabular-nums">{total ?? "—"}</strong>
+              {vi ? "Lượt làm bài đã chấm trong 7 ngày" : "Assessed attempts in 7 days"}
+            </p>
+          )}
+          <ol className="progress-days" aria-label={tr("Assessed attempts by date")}>
             {days.map((day) => {
               const row = summaries.find((item) => item.studyDate === day);
               const missing = !row && activity?.recentDates.includes(day);
@@ -257,7 +281,9 @@ function Activity({ trend, activity }: Pick<Dashboard, "trend" | "activity">) {
             })}
           </ol>
           {activity && activity.recentDates.length > summaries.length && (
-            <p className="text-xs text-on-surface-variant">✓ Studied, attempt count unavailable</p>
+            <p className="text-xs text-on-surface-variant">
+              {tr("✓ Studied, attempt count unavailable")}
+            </p>
           )}
           <div role="status" className="progress-day-note">
             {detail ? (
@@ -277,7 +303,10 @@ function Activity({ trend, activity }: Pick<Dashboard, "trend" | "activity">) {
           </div>
           {earlier.length > 0 && (
             <details className="progress-earlier">
-              <summary>Earlier study days ({earlier.length})</summary>
+              <summary>
+                {tr("Earlier study days (")}
+                {earlier.length})
+              </summary>
               <ul>
                 {earlier.map((row) => (
                   <li key={row.studyDate}>
@@ -393,13 +422,13 @@ function Evidence({ skill }: { skill: Skill }) {
               </div>
               <strong>{Math.round(m.accuracy * 100)}%</strong>
               <span>
-                {m.correctOpportunities}/{m.totalOpportunities} correct
+                {m.correctOpportunities}/{m.totalOpportunities} {tr("correct")}
               </span>
             </div>
           )}
           <p>{reasons[m.reasonCode] ?? displayLabel(m.reasonCode)}</p>
           <p className="text-sm text-on-surface-variant">
-            {m.evidenceCount} independent {m.evidenceCount === 1 ? "task" : "tasks"}
+            {m.evidenceCount} {tr("independent")} {m.evidenceCount === 1 ? "task" : "tasks"}
             {m.lastAssessedAt &&
               " · Last assessed " + new Date(m.lastAssessedAt).toLocaleDateString()}
           </p>
@@ -407,7 +436,7 @@ function Evidence({ skill }: { skill: Skill }) {
       ))}
       {skill.achievements?.map((a) => (
         <p className="text-sm text-on-surface-variant" key={a.comparisonKey}>
-          Past milestone · {contextLabel(a.comparisonKey)} ·{" "}
+          {tr("Past milestone ·")} {contextLabel(a.comparisonKey)} ·{" "}
           {new Date(a.achievedAt).toLocaleDateString()}
         </p>
       ))}

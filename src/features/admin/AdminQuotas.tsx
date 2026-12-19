@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { AdminConsoleState } from "./useAdminConsole";
 import { formatCompactTokens } from "./adminUtils";
 
@@ -88,14 +89,14 @@ export function AdminQuotas({ state }: { state: AdminConsoleState }) {
                       disabled={!canManageQuotas}
                       className="px-md py-xs rounded bg-primary text-on-primary font-label text-label-sm"
                     >
-                      Save
+                      {tr("Save")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingQuotaId(null)}
                       className="px-sm py-xs rounded border border-border bg-surface text-on-surface-secondary font-label text-label-sm"
                     >
-                      Cancel
+                      {tr("Cancel")}
                     </button>
                   </form>
                 ) : (

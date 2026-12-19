@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { useEffect, useRef, useState } from "react";
@@ -17,13 +18,77 @@ import {
   type VoiceMedia,
   type VoiceSession,
 } from "../../services/speaking";
-import { Mic, RefreshCw } from "lucide-react";
+import {
+  Mic,
+  RefreshCw,
+  Wrench,
+  Bus,
+  Sprout,
+  Library,
+  GraduationCap,
+  House,
+  BriefcaseBusiness,
+  PenLine,
+  Check,
+  AudioLines,
+} from "lucide-react";
 import "./speaking.css";
 import { MAX_RECORDING_SECONDS, startRecording, type Recording } from "./recording";
 
 import { useAppStore } from "../../store/useAppStore";
+const focusNames: Record<string, string> = {
+  "grammar.agreement": "Hòa hợp chủ vị",
+  "grammar.tense": "Thì động từ",
+  "grammar.articles": "Mạo từ",
+  "writing.cohesion": "Liên kết ý",
+};
+const topics = [
+  {
+    name: "Repair cafe",
+    label: "Quán sửa đồ",
+    Icon: Wrench,
+    cue: "You volunteer at a repair cafe. Explain a repair to a visitor and suggest how to prevent another breakdown.",
+  },
+  {
+    name: "Night bus",
+    label: "Xe buýt đêm",
+    Icon: Bus,
+    cue: "You work at a hospital. Ask a transport planner for a new night bus stop and explain who would use it.",
+  },
+  {
+    name: "Rooftop garden",
+    label: "Vườn sân thượng",
+    Icon: Sprout,
+    cue: "You want to start a garden on a shared roof. Persuade a neighbour to help and agree on a watering schedule.",
+  },
+  {
+    name: "Library of things",
+    label: "Mượn dụng cụ",
+    Icon: Library,
+    cue: "You are joining a tool library. Ask how to borrow a drill and what to do if it breaks.",
+  },
+  {
+    name: "Seminar",
+    label: "Hội thảo",
+    Icon: GraduationCap,
+    cue: "Seminar roleplay. You are a student proposing a change to assessment. Explain it to a lecturer and answer their concerns.",
+  },
+  {
+    name: "Housing",
+    label: "Nhà ở",
+    Icon: House,
+    cue: "Housing roleplay. You are a tenant reporting a repair. Describe the problem to a housing officer and agree on a time.",
+  },
+  {
+    name: "Workplace",
+    label: "Công việc",
+    Icon: BriefcaseBusiness,
+    cue: "Workplace roleplay. You are a team member asking a manager for a deadline change. Explain the trade-offs and suggest a solution.",
+  },
+];
 export function RecordedSpeaking() {
-  const roleplay = useAppStore().selectedAIStudio === "AI Roleplay";
+  const { selectedAIStudio, vietnamese: vi } = useAppStore();
+  const roleplay = selectedAIStudio === "AI Roleplay";
   const subject = useSessionSubject();
   const [sessions, setSessions] = useState<
     { id: string; cue: VoiceSession["cue"]; state: string }[]
@@ -350,11 +415,10 @@ export function RecordedSpeaking() {
   return (
     <section
       className="voice-workspace ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md min-w-0"
-      aria-label="Recorded speaking practice"
+      aria-label={tr("Recorded speaking practice")}
     >
-      <AddWord skill="Speaking" />
       <div className="voice-toolbar">
-        <label htmlFor="voice-session">Saved voice session</label>
+        <label htmlFor="voice-session">{tr("Saved voice session")}</label>
         <select
           id="voice-session"
           className={`ui-control ${style}`}
@@ -367,108 +431,148 @@ export function RecordedSpeaking() {
             })
           }
         >
-          <option value="">New personal topic</option>
+          <option value="">{tr("New personal topic")}</option>
           {sessions.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.cue.title} · {s.state.toLowerCase()}
+              {s.cue.title} ·{" "}
+              {s.state === "OPEN"
+                ? vi
+                  ? "Đang luyện"
+                  : "In progress"
+                : vi
+                  ? "Đã kết thúc"
+                  : "Closed"}
             </option>
           ))}
         </select>
         <button
           className="ui-button"
-          aria-label="Refresh saved voice state"
+          aria-label={tr("Refresh saved voice state")}
           onClick={() => void action(refresh)}
           disabled={locked}
         >
-          <RefreshCw size={16} aria-hidden="true" /> Refresh
+          <RefreshCw size={16} aria-hidden="true" /> {tr("Refresh")}
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
       {!voice ? (
         <>
-          <h2>New voice session</h2>
-          <details open={roleplay}>
-            <summary className="cursor-pointer font-semibold">Roleplay scenarios</summary>
-            <p>
-              Choose a situation to set your discussion topic. Record your side first, then request
-              a follow-up.
-            </p>
-            <div className="flex flex-wrap gap-sm my-md">
-              {Object.entries({
-                "Repair cafe":
-                  "You volunteer at a repair cafe. Explain a repair to a visitor and suggest how to prevent another breakdown.",
-                "Night bus":
-                  "You work at a hospital. Ask a transport planner for a new night bus stop and explain who would use it.",
-                "Rooftop garden":
-                  "You want to start a garden on a shared roof. Persuade a neighbour to help and agree on a watering schedule.",
-                "Library of things":
-                  "You are joining a tool library. Ask how to borrow a drill and what to do if it breaks.",
-                Seminar:
-                  "Seminar roleplay. You are a student proposing a change to assessment. Explain it to a lecturer and answer their concerns.",
-                Housing:
-                  "Housing roleplay. You are a tenant reporting a repair. Describe the problem to a housing officer and agree on a time.",
-                Workplace:
-                  "Workplace roleplay. You are a team member asking a manager for a deadline change. Explain the trade-offs and suggest a solution.",
-              }).map(([label, cue]) => (
+          <div className="voice-setup">
+            <div>
+              <h2>{vi ? "Chọn tình huống" : "Choose a scenario"}</h2>
+              <p className="voice-hint">
+                {vi
+                  ? "Chọn một vai hoặc viết chủ đề riêng."
+                  : "Pick a role or write your own topic."}
+              </p>
+              <div className="voice-topics">
+                {topics.map(({ name, cue, label, Icon }) => {
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={topic === cue}
+                      onClick={() => setTopic(cue)}
+                    >
+                      <Icon aria-hidden size={21} />
+                      {vi ? label : name}
+                      {topic === cue && <Check aria-hidden size={16} />}
+                    </button>
+                  );
+                })}
                 <button
-                  key={label}
                   type="button"
                   disabled={busy}
-                  className="ui-button"
-                  onClick={() => setTopic(cue)}
+                  onClick={() =>
+                    document.querySelector<HTMLTextAreaElement>("#voice-topic")?.select()
+                  }
                 >
-                  {label}
+                  <PenLine aria-hidden size={21} />
+                  {vi ? "Tự viết" : "Write my own"}
                 </button>
-              ))}
+              </div>
             </div>
-          </details>
-          <label htmlFor="voice-topic">Your discussion topic</label>
-          <textarea
-            id="voice-topic"
-            className={`ui-control ${style}`}
-            value={topic}
-            maxLength={500}
-            onChange={(event) => setTopic(event.target.value)}
-            placeholder="Describe a place you enjoy visiting, and explain why."
-          />
-          <label htmlFor="voice-skill">Language focus</label>
-          <select
-            id="voice-skill"
-            className={`ui-control ${style}`}
-            value={skill}
-            onChange={(event) => setSkill(event.target.value)}
-          >
-            {skills.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <ActionPillButton
-            onClick={() => void action(create)}
-            disabled={busy || !topic.trim() || !skills.some((s) => s.id === skill)}
-          >
-            Start voice session
-          </ActionPillButton>
+            <div className="voice-compose">
+              <label htmlFor="voice-topic">{tr("Your discussion topic")}</label>
+              <textarea
+                id="voice-topic"
+                className={`ui-control ${style}`}
+                value={topic}
+                maxLength={500}
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder="Describe a place you enjoy visiting, and explain why."
+              />
+              <div className="voice-actions">
+                <div>
+                  <label htmlFor="voice-skill">{tr("Language focus")}</label>
+                  <select
+                    id="voice-skill"
+                    className={`ui-control ${style}`}
+                    value={skill}
+                    onChange={(event) => setSkill(event.target.value)}
+                  >
+                    {skills.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {vi ? (focusNames[s.id] ?? s.label) : s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <ActionPillButton
+                  onClick={() => void action(create)}
+                  disabled={busy || !topic.trim() || !skills.some((s) => s.id === skill)}
+                >
+                  {tr("Start voice session")}
+                </ActionPillButton>
+              </div>
+            </div>
+          </div>
         </>
       ) : (
         <>
           <div className="voice-grid">
             <div className="voice-cue">
               <span role="status" className="voice-label">
-                {voice.state === "OPEN" ? "Discussion topic" : "Session completed"}
+                <AudioLines aria-hidden size={18} />
+                {voice.state === "OPEN"
+                  ? vi
+                    ? "Chủ đề luyện nói"
+                    : "Discussion topic"
+                  : vi
+                    ? "Đã hoàn thành"
+                    : "Session completed"}
               </span>
               <h2>{voice.cue.title}</h2>
               {voice.cue.prompt !== voice.cue.title && <p>{voice.cue.prompt}</p>}
-              <small>{voice.cue.notice}</small>
+              <details>
+                <summary>{vi ? "Thông tin bài luyện" : "About this practice"}</summary>
+                <small>{voice.cue.notice}</small>
+              </details>
               <strong>
-                {voice.turns.length} confirmed {voice.turns.length === 1 ? "turn" : "turns"}
+                {voice.turns.length}{" "}
+                {vi
+                  ? "lượt đã xác nhận"
+                  : voice.turns.length === 1
+                    ? "confirmed turn"
+                    : "confirmed turns"}
               </strong>
             </div>
             {voice.state === "OPEN" && (
               <div className="voice-recorder" data-live={recording}>
                 <div className="voice-clock">
-                  <Mic aria-hidden="true" size={24} />
+                  <div className="voice-dial">
+                    <svg viewBox="0 0 80 80" aria-hidden>
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="36"
+                        pathLength={MAX_RECORDING_SECONDS}
+                        strokeDasharray={`${seconds} ${MAX_RECORDING_SECONDS}`}
+                      />
+                    </svg>
+                    <Mic aria-hidden size={26} />
+                  </div>
                   <strong>
                     {String(Math.floor(seconds / 60)).padStart(2, "0")}:
                     {String(seconds % 60).padStart(2, "0")}
@@ -482,9 +586,9 @@ export function RecordedSpeaking() {
                     onChange={(event) => setConsent(event.target.checked)}
                     disabled={recording || micStarting || busy}
                   />
-                  I consent to private audio storage and processing by Deepgram and transcript
-                  processing by OpenAI when requested. I can delete recordings. Provider retention
-                  is separate from local deletion.
+                  {tr(
+                    "I consent to private audio storage and processing by Deepgram and transcript processing by OpenAI when requested. I can delete recordings. Provider retention is separate from local deletion.",
+                  )}
                 </label>
                 <div className="flex flex-wrap gap-md">
                   {!capturing && !blob && (
@@ -492,7 +596,7 @@ export function RecordedSpeaking() {
                       onClick={() => void record()}
                       disabled={!consent || busy || edited}
                     >
-                      Record a turn
+                      {tr("Record a turn")}
                     </ActionPillButton>
                   )}
                   {recording && (
@@ -501,7 +605,7 @@ export function RecordedSpeaking() {
                       onClick={() => recorder.current?.stop()}
                       disabled={!recording}
                     >
-                      Stop recording
+                      {tr("Stop recording")}
                     </ActionPillButton>
                   )}
                   {(capturing || blob) && (
@@ -510,11 +614,16 @@ export function RecordedSpeaking() {
                     </button>
                   )}
                 </div>
-                {micStarting && <p role="status">Waiting for microphone permission…</p>}
+                {micStarting && <p role="status">{tr("Waiting for microphone permission…")}</p>}
                 {recording && (
                   <div className="recording-status" role="status">
-                    Recording · {Math.floor(elapsed)}s{" "}
-                    <meter min={0} max={1} value={level} aria-label="Microphone input level" />
+                    {tr("Recording ·")} {Math.floor(elapsed)}s{" "}
+                    <meter
+                      min={0}
+                      max={1}
+                      value={level}
+                      aria-label={tr("Microphone input level")}
+                    />
                   </div>
                 )}
                 {preview && (
@@ -523,10 +632,10 @@ export function RecordedSpeaking() {
                       className="w-full min-w-0"
                       controls
                       src={preview}
-                      aria-label="Unsaved recording preview"
+                      aria-label={tr("Unsaved recording preview")}
                     />
                     <ActionPillButton onClick={() => void action(save)} disabled={busy || !consent}>
-                      Save recording privately
+                      {tr("Save recording privately")}
                     </ActionPillButton>
                   </>
                 )}
@@ -535,7 +644,7 @@ export function RecordedSpeaking() {
           </div>
           {voice.recordings.length > 0 && (
             <>
-              <h2>Recordings</h2>
+              <h2>{tr("Recordings")}</h2>
               <div className="flex flex-wrap gap-md">
                 {voice.recordings.map((r) => (
                   <button
@@ -547,7 +656,8 @@ export function RecordedSpeaking() {
                       if (r.id === media?.id || canLeaveDraft()) void action(() => loadMedia(r.id));
                     }}
                   >
-                    Open recording {voice.recordings.indexOf(r) + 1} · {r.state.toLowerCase()}
+                    {tr("Open recording")} {voice.recordings.indexOf(r) + 1} ·{" "}
+                    {r.state.toLowerCase()}
                   </button>
                 ))}
               </div>
@@ -556,7 +666,7 @@ export function RecordedSpeaking() {
           {media && (
             <div className="voice-review">
               <p role="status">
-                Recording {media.state.toLowerCase()}
+                {tr("Recording")} {media.state.toLowerCase()}
                 {media.duration_seconds ? ` · ${Number(media.duration_seconds).toFixed(1)}s` : ""}
               </p>
               {media.playbackUrl && (
@@ -564,7 +674,7 @@ export function RecordedSpeaking() {
                   className="w-full min-w-0"
                   controls
                   src={media.playbackUrl}
-                  aria-label="Saved private recording"
+                  aria-label={tr("Saved private recording")}
                 />
               )}
               {["CREATED", "UPLOADED"].includes(media.state) && (
@@ -584,7 +694,7 @@ export function RecordedSpeaking() {
                     })
                   }
                 >
-                  Complete saved upload
+                  {tr("Complete saved upload")}
                 </button>
               )}
               {media.state === "READY" && (
@@ -593,13 +703,14 @@ export function RecordedSpeaking() {
                   disabled={locked || !consent || !capability || !!speech}
                   onClick={() => void action(transcribe)}
                 >
-                  Transcribe with Deepgram
+                  {tr("Transcribe with Deepgram")}
                 </button>
               )}
               {!capability && (
                 <p>
-                  Transcription is unavailable until the speech provider is configured. Saved
-                  playback and text practice remain available.
+                  {tr(
+                    "Transcription is unavailable until the speech provider is configured. Saved playback and text practice remain available.",
+                  )}
                 </p>
               )}
               <button
@@ -624,11 +735,11 @@ export function RecordedSpeaking() {
                     });
                 }}
               >
-                Delete recording and derived feedback
+                {tr("Delete recording and derived feedback")}
               </button>
               {speech && (
                 <p role="status">
-                  Transcription {speech.state.toLowerCase()}
+                  {tr("Transcription")} {speech.state.toLowerCase()}
                   {speech.errorCode
                     ? ` · ${speech.errorCode}. Your saved recording is retained.`
                     : ""}
@@ -636,8 +747,9 @@ export function RecordedSpeaking() {
               )}
               {speech?.state === "UNKNOWN" && (
                 <p>
-                  The provider outcome is unknown. This audio will not be submitted again
-                  automatically; usage needs reconciliation.
+                  {tr(
+                    "The provider outcome is unknown. This audio will not be submitted again automatically; usage needs reconciliation.",
+                  )}
                 </p>
               )}
               {speech?.state === "FAILED" && (
@@ -662,40 +774,43 @@ export function RecordedSpeaking() {
                     })
                   }
                 >
-                  Retry transcription with a fresh budget
+                  {tr("Retry transcription with a fresh budget")}
                 </button>
               )}
               {speech?.result && (
                 <>
                   {speech.result.providerMode === "SIMULATED" && (
-                    <strong>Synthetic test transcript — no real speech recognition.</strong>
+                    <strong>{tr("Synthetic test transcript — no real speech recognition.")}</strong>
                   )}
                   <p>{speech.result.notice}</p>
                   {speech.result.uncertain && (
                     <p role="status">
-                      Some words are uncertain. Listen again and correct the transcript before
-                      confirming.
+                      {tr(
+                        "Some words are uncertain. Listen again and correct the transcript before confirming.",
+                      )}
                     </p>
                   )}
                   <details>
-                    <summary>Original transcript and word timestamps</summary>
+                    <summary>{tr("Original transcript and word timestamps")}</summary>
                     <p>{speech.result.transcript}</p>
                     <ol>
                       {speech.result.words.map((word, i) => (
                         <li key={i}>
-                          {word.start.toFixed(2)}–{word.end.toFixed(2)}s · {word.text} · recognition
-                          confidence {Math.round(word.confidence * 100)}%
+                          {word.start.toFixed(2)}–{word.end.toFixed(2)}s · {word.text}{" "}
+                          {tr("· recognition confidence")} {Math.round(word.confidence * 100)}%
                         </li>
                       ))}
                     </ol>
                   </details>
                   <p>
-                    Raw recognized word rate: {speech.result.wordsPerMinute.toFixed(1)} words/min.{" "}
-                    {speech.result.timingNotice}
+                    {tr("Raw recognized word rate:")} {speech.result.wordsPerMinute.toFixed(1)}{" "}
+                    {tr("words/min.")} {speech.result.timingNotice}
                   </p>
                   {!voice.turns.some((t) => t.mediaId === media.id) && voice.state === "OPEN" && (
                     <>
-                      <label htmlFor="voice-transcript">Review or correct this transcript</label>
+                      <label htmlFor="voice-transcript">
+                        {tr("Review or correct this transcript")}
+                      </label>
                       <textarea
                         id="voice-transcript"
                         className={`ui-control ${style}`}
@@ -718,7 +833,7 @@ export function RecordedSpeaking() {
                         disabled={locked || !draft.trim() || draft.length > 5000}
                         onClick={() => void action(confirm)}
                       >
-                        Confirm reviewed turn
+                        {tr("Confirm reviewed turn")}
                       </button>
                     </>
                   )}
@@ -726,12 +841,12 @@ export function RecordedSpeaking() {
               )}
             </div>
           )}
-          {voice.turns.length > 0 && <h2>Confirmed turns</h2>}
-          <ol aria-label="Confirmed voice turns" className="flex flex-col gap-md">
+          {voice.turns.length > 0 && <h2>{tr("Confirmed turns")}</h2>}
+          <ol aria-label={tr("Confirmed voice turns")} className="flex flex-col gap-md">
             {voice.turns.map((turn, i) => (
               <li key={turn.mediaId}>
                 <strong>
-                  Turn {i + 1}
+                  {tr("Turn")} {i + 1}
                   {turn.edited ? " · corrected transcript" : " · original transcript confirmed"}
                 </strong>
                 <p className="whitespace-pre-wrap">{turn.transcript}</p>
@@ -745,14 +860,14 @@ export function RecordedSpeaking() {
                 disabled={locked || edited || !voice.turns.length}
                 onClick={() => void action(() => freeze("FOLLOW_UP"))}
               >
-                Ask a grounded follow-up
+                {tr("Ask a grounded follow-up")}
               </button>
               <button
                 className="ui-button"
                 disabled={locked || edited || !voice.turns.length}
                 onClick={() => void action(() => freeze("FINAL"))}
               >
-                Finish session and request language review
+                {tr("Finish session and request language review")}
               </button>
             </div>
           )}
@@ -780,13 +895,13 @@ export function RecordedSpeaking() {
                 })
               }
             >
-              Open saved {saved.phase === "FINAL" ? "language review" : "follow-up"} · version{" "}
-              {saved.version}
+              {tr("Open saved")} {saved.phase === "FINAL" ? "language review" : "follow-up"}{" "}
+              {tr("· version")} {saved.version}
             </button>
           ))}
           {evaluation && (
             <p role="status">
-              Language response {evaluation.state.toLowerCase()}
+              {tr("Language response")} {evaluation.state.toLowerCase()}
               {evaluation.errorCode
                 ? ` · ${evaluation.errorCode}. Reviewed knowledge or provider access may be unavailable; your frozen turns are saved.`
                 : ""}
@@ -814,11 +929,11 @@ export function RecordedSpeaking() {
                 })
               }
             >
-              Retry saved language review with a fresh budget
+              {tr("Retry saved language review with a fresh budget")}
             </button>
           )}
           {evaluation?.result && (
-            <div className="voice-review" aria-label="Saved speaking language feedback">
+            <div className="voice-review" aria-label={tr("Saved speaking language feedback")}>
               <p>
                 {evaluation.result.providerMode === "SIMULATED"
                   ? "Synthetic fixture feedback"
@@ -839,6 +954,7 @@ export function RecordedSpeaking() {
           )}
         </>
       )}
+      <AddWord skill="Speaking" vietnamese={vi} />
     </section>
   );
 }

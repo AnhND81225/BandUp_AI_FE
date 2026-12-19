@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Headphones, Mic, Pause, Play, Square, Trash2, Volume2, VolumeX } from "lucide-react";
 import "./listening.css";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
@@ -131,7 +132,7 @@ function Track({
       >
         {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
       </button>
-      {error && <div role="alert">Audio unavailable. Press play to retry.</div>}
+      {error && <div role="alert">{tr("Audio unavailable. Press play to retry.")}</div>}
     </div>
   );
 }
@@ -179,10 +180,10 @@ export function ListeningPlayer({
         <div className="listen-heading">
           <span>
             <Headphones size={17} />
-            Original audio
+            {tr("Original audio")}
           </span>
           <select
-            aria-label="Playback speed"
+            aria-label={tr("Playback speed")}
             defaultValue="1"
             onChange={(e) => {
               if (audio.current) audio.current.playbackRate = Number(e.target.value);
@@ -197,7 +198,7 @@ export function ListeningPlayer({
         </div>
         <Track
           audio={audio}
-          label="Listening recording"
+          label={tr("Listening recording")}
           src={
             "/api/v1/content/items/" +
             encodeURIComponent(id) +
@@ -226,7 +227,7 @@ export function ListeningPlayer({
       {cues ? (
         <>
           <section className="listen-lines">
-            <h3>Transcript</h3>
+            <h3>{tr("Transcript")}</h3>
             {cues.map((cue, i) => (
               <button
                 key={cue.startMs}
@@ -251,7 +252,7 @@ export function ListeningPlayer({
           <Shadowing />
         </>
       ) : (
-        !exam && <small>Submit your answers to unlock the transcript and shadowing.</small>
+        !exam && <small>{tr("Submit your answers to unlock the transcript and shadowing.")}</small>
       )}
     </>
   );
@@ -262,11 +263,11 @@ function Shadowing() {
     <div className="listen-shadow">
       <h3>
         <Mic size={18} />
-        Shadowing
+        {tr("Shadowing")}
       </h3>
       <label>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>I agree to record my voice for playback on this device only.</span>
+        <span>{tr("I agree to record my voice for playback on this device only.")}</span>
       </label>
       {consent && <Recorder />}
     </div>
@@ -317,12 +318,12 @@ function Recorder() {
       {url ? (
         <>
           <div className="listen-own">
-            <strong>Your recording</strong>
-            <Track src={url} label="Your voice" audio={voice} />
+            <strong>{tr("Your recording")}</strong>
+            <Track src={url} label={tr("Your voice")} audio={voice} />
           </div>
           <button className="listen-delete" onClick={() => setUrl("")}>
             <Trash2 size={15} />
-            Discard recording
+            {tr("Discard recording")}
           </button>
         </>
       ) : (
@@ -339,9 +340,9 @@ function Recorder() {
         >
           {state === "recording" ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
           {state === "idle"
-            ? "Record my voice"
+            ? tr("Record my voice")
             : state === "recording"
-              ? "Stop recording"
+              ? tr("Stop recording")
               : state === "starting"
                 ? "Waiting for microphone…"
                 : "Preparing playback…"}

@@ -1,4 +1,7 @@
-import { BookOpen, Layers3, Clock3, PenLine } from "lucide-react";
+import { tr } from "../../i18n";
+import "../learning/hubs.css";
+import { skillLabel } from "../mistakes/labels";
+import { ChevronRight, BookOpen, Layers3, Clock3, PenLine } from "lucide-react";
 import { DueReview } from "../reading/DueReview";
 import { Grammar } from "./Grammar";
 import { useAppStore } from "../../store/useAppStore";
@@ -14,14 +17,14 @@ import {
 } from "../../services/knowledge";
 
 export function KnowledgeHubView() {
-  const { profile, locationKey } = useAppStore();
+  const { profile, locationKey, vietnamese: vi } = useAppStore();
   const params = new URLSearchParams(locationKey.split("?")[1]);
   const focus = params.get("grammar") ?? "";
   const tabs = [
-    ["library", "Library", BookOpen],
-    ["words", "My vocabulary", Layers3],
-    ["due", "Due for review", Clock3],
-    ["grammar", "Grammar practice", PenLine],
+    ["library", vi ? "Thư viện" : "Library", BookOpen],
+    ["words", vi ? "Từ vựng" : "My vocabulary", Layers3],
+    ["due", vi ? "Ôn tập" : "Due for review", Clock3],
+    ["grammar", vi ? "Ngữ pháp" : "Grammar practice", PenLine],
   ] as const;
   const tab = focus
     ? "grammar"
@@ -88,24 +91,30 @@ export function KnowledgeHubView() {
   return (
     <AppShell
       coachContext="Knowledge Hub"
-      coachInsightTitle="Reviewed references"
-      coachInsightBody="Use a reviewed rule, explain it in your own words, then try an independent task."
+      coachInsightTitle={vi ? "Ôn tập" : "Review"}
+      coachInsightBody={
+        vi ? "Thử nhớ nghĩa trước khi lật thẻ." : "Recall a word before revealing its meaning."
+      }
       coachQuickActions={[]}
     >
-      <section className="study-hub flex flex-col gap-lg">
-        <h1 className="font-headline text-headline-lg">Knowledge Hub</h1>
-        <nav className="study-nav" aria-label="Study areas">
-          {tabs.map(([id, title, Icon]) => (
-            <a
-              key={id}
-              href={"#knowledge-hub?study=" + id}
-              aria-current={tab === id ? "page" : undefined}
-            >
-              <Icon size={17} aria-hidden />
-              {title}
-            </a>
-          ))}
-        </nav>
+      <section className="study-hub hub-page">
+        <header className="flex flex-wrap items-center justify-between gap-5">
+          <h1 aria-label={vi ? "Từ vựng & ngữ pháp" : "Knowledge Hub"}>
+            {vi ? "Ôn tập" : "Review"}
+          </h1>
+          <nav className="study-nav" aria-label={tr("Study areas")}>
+            {tabs.map(([id, title, Icon]) => (
+              <a
+                key={id}
+                href={"#knowledge-hub?study=" + id}
+                aria-current={tab === id ? "page" : undefined}
+              >
+                <Icon size={17} aria-hidden />
+                {title}
+              </a>
+            ))}
+          </nav>
+        </header>
         {tab === "words" ? (
           <Vocabulary />
         ) : tab === "due" ? (
@@ -114,125 +123,132 @@ export function KnowledgeHubView() {
           <Grammar key={focus + profile.examTrack} track={profile.examTrack} focus={focus} />
         ) : (
           <>
-            <form
-              className="knowledge-filters flex flex-wrap gap-md"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setCursor(undefined);
-                setQuery(search);
-                setRetry((n) => n + 1);
-              }}
-            >
-              <label>
-                Track
-                <select
-                  className="ui-control block border border-border rounded p-sm"
-                  value={track}
-                  onChange={(event) => {
-                    setTrack(event.target.value);
+            {!selected && (
+              <>
+                <form
+                  className="knowledge-filters flex flex-wrap gap-md"
+                  onSubmit={(event) => {
+                    event.preventDefault();
                     setCursor(undefined);
+                    setQuery(search);
+                    setRetry((n) => n + 1);
                   }}
                 >
-                  <option>Academic</option>
-                  <option>General Training</option>
-                </select>
-              </label>
-              <label>
-                Skill
-                <select
-                  className="ui-control block border border-border rounded p-sm"
-                  value={skill}
-                  onChange={(event) => {
-                    setSkill(event.target.value);
-                    setCursor(undefined);
-                  }}
-                >
-                  <option value="">All skills</option>
-                  <option value="grammar.agreement">Subject–verb agreement</option>
-                  <option value="grammar.articles">Articles</option>
-                  <option value="grammar.tense">Tense</option>
-                  <option value="writing.task1">Writing Task 1</option>
-                  <option value="writing.task2">Writing Task 2</option>
-                  <option value="writing.cohesion">Cohesion</option>
-                  <option value="writing.overview">Overview</option>
-                </select>
-              </label>
-              <label className="grow">
-                Find a concept
-                <input
-                  className="ui-control block w-full border border-border rounded p-sm"
-                  maxLength={200}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-              <ActionPillButton type="submit" className="self-end" disabled={busy}>
-                Search
-              </ActionPillButton>
-            </form>
-            {busy ? (
-              <p role="status" className="brand-loading">
-                Loading reviewed knowledge…
-              </p>
-            ) : error ? (
-              <p role="alert">
-                {error}{" "}
-                <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
-                  Retry
-                </button>
-              </p>
-            ) : cards.length === 0 ? (
-              <p role="status">
-                No reviewed knowledge matches these filters. Try another skill or search.
-              </p>
-            ) : (
-              <div className="brand-grid grid md:grid-cols-2 gap-lg">
-                {cards.map((card) => (
-                  <article
-                    key={card.id}
-                    className="ui-surface p-lg bg-surface flex flex-col gap-sm"
-                  >
-                    <p className="text-label-sm text-on-surface-secondary">
-                      {card.skillId} · {card.track}
-                    </p>
-                    <h2 className="font-title text-title-lg">
-                      <button className="ui-button text-left" onClick={() => setSelected(card.id)}>
-                        {card.title}
+                  <label>
+                    {vi ? "Hệ thi" : tr("Track")}
+                    <select
+                      className="ui-control block border border-border rounded p-sm"
+                      value={track}
+                      onChange={(event) => {
+                        setTrack(event.target.value);
+                        setCursor(undefined);
+                      }}
+                    >
+                      <option>Academic</option>
+                      <option>General Training</option>
+                    </select>
+                  </label>
+                  <label>
+                    {vi ? "Kỹ năng" : tr("Skill")}
+                    <select
+                      className="ui-control block border border-border rounded p-sm"
+                      value={skill}
+                      onChange={(event) => {
+                        setSkill(event.target.value);
+                        setCursor(undefined);
+                      }}
+                    >
+                      <option value="">{vi ? "Tất cả" : tr("All skills")}</option>
+                      <option value="grammar.agreement">{tr("Subject–verb agreement")}</option>
+                      <option value="grammar.articles">{tr("Articles")}</option>
+                      <option value="grammar.tense">{tr("Tense")}</option>
+                      <option value="writing.task1">Writing Task 1</option>
+                      <option value="writing.task2">Writing Task 2</option>
+                      <option value="writing.cohesion">{tr("Cohesion")}</option>
+                      <option value="writing.overview">{tr("Overview")}</option>
+                    </select>
+                  </label>
+                  <label className="hub-query">
+                    {vi ? "Từ khóa" : "Keyword"}
+                    <input
+                      className="ui-control block w-full border border-border rounded p-sm"
+                      maxLength={200}
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                  </label>
+                  <ActionPillButton type="submit" className="self-end" disabled={busy}>
+                    {vi ? "Tìm" : "Search"}
+                  </ActionPillButton>
+                </form>
+                {busy ? (
+                  <p role="status" className="brand-loading">
+                    {vi ? "Đang tải…" : tr("Loading…")}
+                  </p>
+                ) : error ? (
+                  <p role="alert">
+                    {error}{" "}
+                    <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
+                      {tr("Retry")}
+                    </button>
+                  </p>
+                ) : cards.length === 0 ? (
+                  <p role="status">
+                    {vi ? "Không có tài liệu phù hợp." : "No matching lessons."}{" "}
+                    <a className="ui-button" href="#knowledge-hub?study=words">
+                      {vi ? "Thêm từ vựng" : "Save a word"}
+                    </a>
+                  </p>
+                ) : (
+                  <div className="hub-list">
+                    {cards.map((card) => (
+                      <button
+                        className="hub-reference"
+                        key={card.id}
+                        aria-label={card.title}
+                        onClick={() => setSelected(card.id)}
+                      >
+                        <span>
+                          {card.title}
+                          <small>
+                            {skillLabel(card.skillId)} · {card.track}
+                          </small>
+                        </span>
+                        <ChevronRight aria-hidden />
                       </button>
-                    </h2>
-                    <p>{card.objective}</p>
-                    <p className="text-body-sm text-on-surface-secondary">{card.attribution}</p>
-                  </article>
-                ))}
-              </div>
+                    ))}
+                  </div>
+                )}
+                {next && !busy ? (
+                  <button className="ui-button self-start" onClick={() => setCursor(next)}>
+                    {tr("Next page")}
+                  </button>
+                ) : null}
+                {cursor ? (
+                  <button className="ui-button self-start" onClick={() => setCursor(undefined)}>
+                    {tr("First page")}
+                  </button>
+                ) : null}
+              </>
             )}
-            {next && !busy ? (
-              <button className="ui-button self-start" onClick={() => setCursor(next)}>
-                Next page
-              </button>
-            ) : null}
-            {cursor ? (
-              <button className="ui-button self-start" onClick={() => setCursor(undefined)}>
-                First page
-              </button>
-            ) : null}
             {selected ? (
               <section
-                aria-label="Knowledge reference"
+                aria-label={tr("Knowledge reference")}
                 className="border-t border-border pt-lg flex flex-col gap-md"
               >
                 <button
+                  autoFocus
                   className="ui-button self-start"
                   onClick={() => {
                     setSelected(null);
                     setDetail(null);
                   }}
                 >
-                  Close reference
+                  {vi ? "Quay lại" : "Close reference"}
                 </button>
                 {detailBusy ? (
                   <p role="status" className="brand-loading">
-                    Loading reference…
+                    {tr("Loading reference…")}
                   </p>
                 ) : detailError ? (
                   <p role="alert">{detailError}</p>
@@ -258,7 +274,7 @@ export function KnowledgeHubView() {
                             rel="noreferrer"
                             className="ui-button"
                           >
-                            Source
+                            {tr("Source")}
                           </a>
                         </>
                       ) : null}

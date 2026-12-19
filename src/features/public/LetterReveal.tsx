@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import React from "react";
 
 export interface TextLineSegment {
@@ -130,7 +131,7 @@ export const LetterReveal: React.FC<LetterRevealProps> = ({
     segments.forEach((seg) => {
       const segColor = seg.finalColor ?? defaultFinalHex;
       // Split keeping whitespace chunks separate
-      const parts = seg.text.split(/(\s+)/);
+      const parts = tr(seg.text).split(/(\s+)/);
       parts.forEach((part) => {
         if (!part) return;
         if (/^\s+$/.test(part)) {

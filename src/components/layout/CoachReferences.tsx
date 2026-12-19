@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { CoachEvidence } from "../../types/bandup";
 import { useState } from "react";
 import {
@@ -55,7 +56,9 @@ export function CoachReferences({ track, topic }: { track: string; topic?: strin
   }
   return (
     <details className="text-body-sm p-sm">
-      <summary className="cursor-pointer font-semibold">Find a reviewed explanation</summary>
+      <summary className="cursor-pointer font-semibold">
+        {tr("Find a reviewed explanation")}
+      </summary>
       {topic && (
         <button
           type="button"
@@ -68,7 +71,7 @@ export function CoachReferences({ track, topic }: { track: string; topic?: strin
             setNotice("");
           }}
         >
-          Use topic · {topic}
+          {tr("Use topic ·")} {topic}
         </button>
       )}
       <form
@@ -79,7 +82,7 @@ export function CoachReferences({ track, topic }: { track: string; topic?: strin
         }}
       >
         <label>
-          Topic across skills
+          {tr("Topic across skills")}
           <input
             className="ui-control w-full"
             maxLength={100}
@@ -97,7 +100,7 @@ export function CoachReferences({ track, topic }: { track: string; topic?: strin
           {busy ? "Looking up…" : "Find reference"}
         </button>
         {choices.length > 1 && (
-          <div className="flex flex-col gap-xs" aria-label="Matching references">
+          <div className="flex flex-col gap-xs" aria-label={tr("Matching references")}>
             {choices.map((card) => (
               <button
                 key={card.id}
@@ -135,17 +138,18 @@ export function ReplySources({ reply }: { reply: CoachEvidence }) {
   if (reply.groundingStatus !== "GROUNDED") return null;
   return (
     <div className="mt-sm flex flex-col gap-xs text-body-sm [overflow-wrap:anywhere]">
-      {reply.providerMode === "SIMULATED" && <strong>Simulated reply</strong>}
+      {reply.providerMode === "SIMULATED" && <strong>{tr("Simulated reply")}</strong>}
       {reply.learnerContextNotice === "PROFILE_CONTEXT_UNAVAILABLE" && (
-        <small>Your progress data was unavailable for this reply.</small>
+        <small>{tr("Your progress data was unavailable for this reply.")}</small>
       )}
       {reply.learnerContextNotice === "PROJECTION_INCOMPLETE" && (
-        <small>Only part of your progress history was available.</small>
+        <small>{tr("Only part of your progress history was available.")}</small>
       )}
       {!!reply.citations?.length && (
         <details>
           <summary className="cursor-pointer font-semibold">
-            Sources ({reply.citations.length})
+            {tr("Sources (")}
+            {reply.citations.length})
           </summary>
           {reply.citations.map((c, i) => (
             <article key={c.chunkId + i} className="mt-sm border-t border-border pt-sm">
@@ -156,7 +160,7 @@ export function ReplySources({ reply }: { reply: CoachEvidence }) {
               {c.attribution && <small className="block">{c.attribution}</small>}
               {c.url && /^https:\/\//i.test(c.url) && (
                 <a className="ui-button mt-xs" href={c.url} target="_blank" rel="noreferrer">
-                  Open source
+                  {tr("Open source")}
                 </a>
               )}
             </article>

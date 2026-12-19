@@ -49,6 +49,7 @@ const batches = [
   [
     { ...word, id: id(50), lemma: "second" },
     { ...word, id: id(51), lemma: "third" },
+    { ...word, id: id(52), lemma: "fourth",lastRating:"HARD",revision:1 },
   ],
   [],
 ];
@@ -92,6 +93,7 @@ export function fixture(request, url) {
         word,
         ...["orchard", "harvest", "gather", "meadow", "valley"].map((lemma, i) => ({
           id: id(30 + i),
+          revision: 1, lastRating: "AGAIN",
           lemma,
           sense: "Test meaning",
           context: "A walk through the valley.",
@@ -100,17 +102,17 @@ export function fixture(request, url) {
       nextCursor: null,
     });
   if (path === "/profile/vocabulary/due")
-    return reply({ items: batches[reviewed === 0 ? 0 : reviewed < 3 ? 1 : 2] });
+    return reply({ items: batches[reviewed === 0 ? 0 : reviewed < 4 ? 1 : 2] });
   if (path.endsWith("/review") && path.startsWith("/profile/vocabulary/")) {
     const card = batches.flat()[reviewed];
     assert.equal(path, "/profile/vocabulary/" + card.id + "/review");
     assert.ok(request.headers()["idempotency-key"]);
     assert.deepEqual(request.postDataJSON(), {
-      expectedRevision: 0,
-      rating: ["GOOD", "AGAIN", "EASY"][reviewed],
+      expectedRevision: card.revision,
+      rating: ["GOOD", "AGAIN", "EASY","HARD"][reviewed],
     });
     reviewed++;
-    return reply({ id: card.id, revision: 1, nextReviewAt: "2026-12-17T09:00:00Z" });
+    return reply({ id: card.id,rating:request.postDataJSON().rating, revision:card.revision+1, nextReviewAt: "2026-12-17T09:00:00Z" });
   }
   if (path === "/content/grammar")
     return reply([
@@ -265,9 +267,15 @@ export async function check(page, origin, artifacts) {
   await page.getByLabel("Practise on this page").selectOption("");
   await page.getByRole("button", { name: /02 orchard/ }).click();
   await page.getByRole("heading", { name: "orchard" }).waitFor();
+  await page.getByText("Last rating · Again").waitFor();
+  const flip = page.getByRole("button", { name: "Flip flashcard" });
+  await flip.press("Enter");
+  await page.getByText("Test meaning", { exact: true }).waitFor();
+  await flip.press("Space");
+  assert.equal(await flip.getAttribute("aria-pressed"), "false");
   await page.getByRole("button", { name: /01 shelter/ }).click();
   await click("Reveal meaning");
-  await page.locator(".study-studio").screenshot({ path: artifacts + "/vocabulary-1680.png" });
+  await page.locator(".study-studio").screenshot({ animations: "disabled", path: artifacts + "/vocabulary-1680.png" });
   await click("Hide meaning");
   assert.equal(await page.getByText(word.sense, { exact: true }).count(), 0);
   await click("Reveal meaning");
@@ -281,11 +289,14 @@ export async function check(page, origin, artifacts) {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole("combobox", { name: "Words" }).selectOption("5");
   await page.getByRole("heading", { name: "valley" }).waitFor();
-  await page.locator(".study-studio").screenshot({ path: artifacts + "/vocabulary-390.png" });
+  await page.locator(".study-studio").screenshot({ animations: "disabled", path: artifacts + "/vocabulary-390.png" });
   await page.setViewportSize({ width: 1680, height: 1050 });
   await open("Due for review");
+  await flip.click();
+  await flip.click();
+  assert.equal(reviewed, 0);
   await click("Show meaning");
-  await page.locator(".study-studio").screenshot({ path: artifacts + "/due-review.png" });
+  await page.locator(".study-studio").screenshot({ animations: "disabled", path: artifacts + "/due-review.png" });
   await click("Good");
   await page.getByRole("heading", { name: "second", exact: true }).waitFor();
   await click("Show meaning");
@@ -293,6 +304,13 @@ export async function check(page, origin, artifacts) {
   await page.getByRole("heading", { name: "third", exact: true }).waitFor();
   await click("Show meaning");
   await click("Easy");
+  await page.getByText("Last rating · Hard").waitFor();
+  await page.setViewportSize({width:320,height:850});
+  await flip.press("Enter");
+  assert.equal(await page.locator(".study-ratings button").count(),4);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.getByRole("button",{name:"Hard",exact:true}).press("Enter");
+  await page.setViewportSize({width:1680,height:1050});
   await page.getByText("Review complete.").waitFor();
   await page.reload();
   await open("Due for review");
@@ -353,7 +371,10 @@ export async function check(page, origin, artifacts) {
   await page.waitForURL("**/#my-progress");
   for (const destination of ["my-progress", "today"]) {
     await page.goto(origin + "/#" + destination);
-    if (destination === "today") await open("Learning record");
+    if (destination === "today") {
+      await click("View details");
+      await open("Learning record");
+    }
     if (destination === "my-progress") {
       const groups = page.locator(".skill-groups");
       const grammar = groups.locator('[data-skill="grammar"] > summary');

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState } from "react";
 import {
   importKnowledge,
@@ -60,32 +61,32 @@ export function KnowledgePipelineForm({
       onSubmit={submit}
       className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
     >
-      <h3 className="font-title text-title-lg">Create knowledge draft</h3>
+      <h3 className="font-title text-title-lg">{tr("Create knowledge draft")}</h3>
       <p>
         Use sources with verified rights. Imports and generated drafts follow the independent review
         and publication workflow.
       </p>
       <label>
-        Operation
+        {tr("Operation")}
         <select
           className="ui-control block max-w-full border border-border rounded p-sm"
           value={operation}
           onChange={(event) => setOperation(event.target.value)}
         >
-          <option value="import">Import file</option>
+          <option value="import">{tr("Import file")}</option>
           <option value="generate">Generate from reviewed evidence</option>
         </select>
       </label>
       <label>
-        Verified source
+        {tr("Verified source")}
         <select
           required
           className="ui-control block w-full min-w-0 max-w-full border border-border rounded p-sm"
-          aria-label="Verified source"
+          aria-label={tr("Verified source")}
           value={metadata.sourceId}
           onChange={(event) => setMetadata({ ...metadata, sourceId: event.target.value })}
         >
-          <option value="">Choose source</option>
+          <option value="">{tr("Choose source")}</option>
           {sources
             .filter((source) => source.rights_status === "VERIFIED")
             .map((source) => (
@@ -117,7 +118,7 @@ export function KnowledgePipelineForm({
           </label>
         ))}
         <label>
-          Track
+          {tr("Track")}
           <select
             className="ui-control block max-w-full border border-border rounded p-sm"
             value={metadata.track}
@@ -165,7 +166,7 @@ export function KnowledgePipelineForm({
         disabled={busy}
         className="ui-button self-start border border-border rounded px-lg py-sm"
       >
-        {busy ? "Saving…" : "Create draft"}
+        {busy ? tr("Saving…") : "Create draft"}
       </button>
       {message ? (
         <p role="status" className="break-words">

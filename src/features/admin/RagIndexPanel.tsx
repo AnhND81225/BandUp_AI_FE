@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { RetrievalMetrics } from "./RetrievalMetrics";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { useState } from "react";
@@ -40,16 +41,18 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
     <section className="flex flex-col gap-md">
       <h3 className="font-title text-title-lg">Retrieval and index revisions</h3>
       <p>
-        Active: {status.control.active_policy} · {status.model} · {status.dimension} dimensions
+        {tr("Active:")} {status.control.active_policy} · {status.model} · {status.dimension}{" "}
+        {tr("dimensions")}
       </p>
       <RetrievalMetrics retrieval={status.retrieval} />
       <p>
-        {status.productionQualityGate}. Reviewed cases: {status.reviewedCases}.
+        {status.productionQualityGate}
+        {tr(". Reviewed cases:")} {status.reviewedCases}.
         {status.reviewedCases < 100 && (
           <span>
             {" "}
-            At least {100 - status.reviewedCases} more approved cases needed. Check corpus and
-            category coverage before running an evaluation.
+            {tr("At least")} {100 - status.reviewedCases} more approved cases needed. Check corpus
+            and category coverage before running an evaluation.
           </span>
         )}
       </p>
@@ -96,8 +99,8 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
           </caption>
           <thead>
             <tr>
-              <th>Document / revision</th>
-              <th>State / vectors</th>
+              <th>{tr("Document / revision")}</th>
+              <th>{tr("State / vectors")}</th>
               <th>Operations</th>
             </tr>
           </thead>
@@ -127,7 +130,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                           )
                         }
                       >
-                        Build shadow revision
+                        {tr("Build shadow revision")}
                       </button>
                     ) : null}
                     {index.state === "READY" ? (
@@ -136,7 +139,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                         className="ui-button"
                         onClick={() => command(`/rag/indexes/${index.id}/activate`, index.version)}
                       >
-                        Activate with report
+                        {tr("Activate with report")}
                       </button>
                     ) : null}
                     {index.state === "INACTIVE" ? (
@@ -145,7 +148,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                         className="ui-button"
                         onClick={() => command(`/rag/indexes/${index.id}/rollback`, index.version)}
                       >
-                        Restore allowed revision
+                        {tr("Restore allowed revision")}
                       </button>
                     ) : null}
                     <button
@@ -163,7 +166,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
                         }
                       }}
                     >
-                      Chunk metadata
+                      {tr("Chunk metadata")}
                     </button>
                   </div>
                 </td>
@@ -173,7 +176,7 @@ export function RagIndexPanel({ status, onSaved }: { status: RagStatus; onSaved:
         </table>
       </div>
       {chunks ? (
-        <pre className="overflow-auto text-body-sm max-h-80" aria-label="Chunk metadata">
+        <pre className="overflow-auto text-body-sm max-h-80" aria-label={tr("Chunk metadata")}>
           {JSON.stringify(chunks, null, 2)}
         </pre>
       ) : null}

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { RetrievalMetrics } from "./RetrievalMetrics";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
@@ -82,13 +83,13 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
   return (
     <section className="border-t border-border pt-lg flex flex-col gap-md">
       <div className="ui-section-head">
-        <h3 className="font-title text-title-lg">RAG quality metrics</h3>
+        <h3 className="font-title text-title-lg">{tr("RAG quality metrics")}</h3>
         <button disabled={busy} className="ui-button" onClick={() => setAttempt((n) => n + 1)}>
-          Refresh RAG metrics
+          {tr("Refresh RAG metrics")}
         </button>
       </div>
       {busy ? (
-        <p role="status">Loading RAG metrics…</p>
+        <p role="status">{tr("Loading RAG metrics…")}</p>
       ) : error ? (
         <p role="alert">{error}</p>
       ) : metrics ? (
@@ -113,9 +114,9 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
       ) : null}
       {operate ? (
         <>
-          <h4>Ingestion job operations</h4>
+          <h4>{tr("Ingestion job operations")}</h4>
           <label>
-            Retry reason
+            {tr("Retry reason")}
             <input
               maxLength={2000}
               value={reason}
@@ -128,7 +129,7 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
               {job.id} · <StatusBadge state={job.state} /> · {job.error_code}
               {["FAILED", "CANCELLED"].includes(job.state) && job.attempts < 3 ? (
                 <button disabled={busy} className="ui-button ml-md" onClick={() => retry(job)}>
-                  Retry ingestion
+                  {tr("Retry ingestion")}
                 </button>
               ) : null}
             </p>

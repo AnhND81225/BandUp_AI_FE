@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -68,13 +69,13 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
   return (
     <section className="border-t border-border pt-lg flex flex-col gap-lg">
       <div className="ui-section-head">
-        <h2 className="font-title text-title-lg">Knowledge & RAG operations</h2>
+        <h2 className="font-title text-title-lg">{tr("Knowledge & RAG operations")}</h2>
         <button className="ui-button" disabled={busy} onClick={refresh}>
-          Refresh operation status
+          {tr("Refresh operation status")}
         </button>
       </div>
       {busy ? (
-        <p role="status">Loading saved operations…</p>
+        <p role="status">{tr("Loading saved operations…")}</p>
       ) : error ? (
         <p role="alert">{error}</p>
       ) : (
@@ -83,14 +84,15 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
             <>
               <RagIndexPanel status={status} onSaved={refresh} />
               <details className="ui-panel p-md">
-                <summary className="cursor-pointer font-semibold">Test retrieval</summary>
+                <summary className="cursor-pointer font-semibold">{tr("Test retrieval")}</summary>
                 <RagDebugger />
               </details>
             </>
           ) : null}
           <details className="ui-panel p-md">
             <summary className="cursor-pointer font-semibold">
-              Generated draft jobs ({jobs.length})
+              {tr("Generated draft jobs (")}
+              {jobs.length})
             </summary>
             {jobs.length === 0 ? (
               <p>No generation jobs visible to your identity.</p>
@@ -134,7 +136,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
                         }
                       }}
                     >
-                      Retry eligible job
+                      {tr("Retry eligible job")}
                     </button>
                   ) : null}
                 </details>
@@ -142,7 +144,9 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
             )}
           </details>
           <details className="ui-panel p-md">
-            <summary className="cursor-pointer font-semibold">Evaluation and release gates</summary>
+            <summary className="cursor-pointer font-semibold">
+              {tr("Evaluation and release gates")}
+            </summary>
             <RagEvaluationPanel
               cases={cases}
               reports={reports}

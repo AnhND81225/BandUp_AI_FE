@@ -1,4 +1,4 @@
-import { StatusBadge } from "../../components/common/StatusBadge";
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import {
@@ -101,7 +101,12 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
                     {job.id} · <StatusBadge state={job.state} />
                   </summary>
                   <p>
-                    {job.error_code} · Draft version: {job.version_id || "Not created"}
+                    {job.error_code && displayLabel(job.error_code)}
+                    {job.diagnostic
+                      ? job.state === "COMPLETED"
+                        ? "Private suggestion · Load this job ID in the diagnostic bank."
+                        : "Diagnostic suggestion"
+                      : "Draft version · " + (job.version_id || "Not created")}
                   </p>
                   {job.provenance ? (
                     <pre className="text-body-sm overflow-auto max-h-96">

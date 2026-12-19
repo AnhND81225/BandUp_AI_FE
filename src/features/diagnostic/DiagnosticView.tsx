@@ -1,10 +1,11 @@
+import { filterChecks, skillResults } from "../../services/diagnostic";
 import { CoverageCheck } from "../dashboard/StudyFocus";
 import { skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -24,8 +25,15 @@ import { commandKey } from "../../services/ai";
 export function DiagnosticView() {
   const subject = useSessionSubject();
   const { profile, navigate } = useAppStore();
+  const bankRequest = useRef<AbortController | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [bankLoaded, setBankLoaded] = useState(false);
   const [bank, setBank] = useState<BankContent[]>([]);
+  const [query, setQuery] = useState(""),
+    [minutes, setMinutes] = useState(60),
+    [level, setLevel] = useState(""),
+    [cursor, setCursor] = useState<string | null>(null);
+  const visible = filterChecks(bank, query, minutes, level);
   const [history, setHistory] = useState<
     { id: string; title: string; state: string; startedAt: string; contentVersionId: string }[]
   >([]);
@@ -48,9 +56,13 @@ export function DiagnosticView() {
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const c = new AbortController();
+    bankRequest.current = c;
+    setLoadingMore(false);
     setBankLoaded(false);
+    setBank([]);
+    setCursor(null);
     Promise.all([
-      api<{ items: BankContent[] }>(
+      api<{ items: BankContent[]; nextCursor?: string | null }>(
         `/content/items?type=DIAGNOSTIC&track=${encodeURIComponent(profile.examTrack)}`,
         { signal: c.signal },
       ),
@@ -66,6 +78,7 @@ export function DiagnosticView() {
             ),
           );
           setHistory(h);
+          setCursor(b.nextCursor ?? null);
           setBankLoaded(true);
           setMessage(
             b.items.length
@@ -291,9 +304,63 @@ export function DiagnosticView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
           <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
             <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
-            {bank.map((b) => (
+            {bank.length > 0 && (
+              <>
+                <label>
+                  Topic or skill
+                  <input
+                    type="search"
+                    className="ui-control w-full"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                <div className="flex flex-wrap gap-sm">
+                  <label>
+                    Time
+                    <select
+                      className="ui-control block"
+                      value={minutes}
+                      onChange={(e) => setMinutes(Number(e.target.value))}
+                    >
+                      {[5, 15, 30, 60].map((m) => (
+                        <option key={m} value={m}>
+                          Up to {m} min
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Level
+                    <select
+                      className="ui-control block"
+                      value={level}
+                      onChange={(e) => setLevel(e.target.value)}
+                    >
+                      <option value="">All levels</option>
+                      {Array.from(new Set(bank.map((b) => b.difficulty).filter(Boolean))).map(
+                        (l) => (
+                          <option key={l}>{l}</option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                </div>
+                <small role="status">
+                  {visible.length} of {bank.length} loaded checks match
+                </small>
+              </>
+            )}
+            {visible.map((b) => (
               <div key={b.versionId}>
-                <h3>{b.title}</h3>
+                <h3 className="font-semibold">{b.title}</h3>
+                <p>{b.objective}</p>
+                <p className="text-sm text-primary">
+                  {history.some((h) => h.contentVersionId === b.versionId)
+                    ? "Previously opened"
+                    : "New"}{" "}
+                  · {b.questions.length} questions {b.difficulty && " · " + b.difficulty}
+                </p>
                 <p>
                   {b.minutes} min · version {b.revision}
                 </p>
@@ -302,6 +369,45 @@ export function DiagnosticView() {
                 </button>
               </div>
             ))}
+            {cursor && (
+              <button
+                className="ui-button ui-ghost"
+                disabled={busy || loadingMore}
+                onClick={async () => {
+                  const signal = bankRequest.current?.signal;
+                  if (!signal || signal.aborted) return;
+                  setLoadingMore(true);
+                  setError("");
+                  try {
+                    const page = await api<{ items: BankContent[]; nextCursor: string | null }>(
+                      "/content/items?" +
+                        new URLSearchParams({
+                          type: "DIAGNOSTIC",
+                          track: profile.examTrack,
+                          cursor,
+                        }),
+                      { signal },
+                    );
+                    if (signal.aborted) return;
+                    setBank((old) =>
+                      [...old, ...page.items].sort(
+                        (a, b) =>
+                          Number(history.some((h) => h.contentVersionId === a.versionId)) -
+                          Number(history.some((h) => h.contentVersionId === b.versionId)),
+                      ),
+                    );
+                    setCursor(page.nextCursor);
+                  } catch (e) {
+                    if (!signal.aborted)
+                      setError(e instanceof Error ? e.message : "Could not load more checks.");
+                  } finally {
+                    if (!signal.aborted) setLoadingMore(false);
+                  }
+                }}
+              >
+                Load more checks
+              </button>
+            )}
             {!bank.length ? <p>Awaiting independently reviewed content.</p> : null}
             {history.length > 0 && (
               <label>
@@ -422,28 +528,37 @@ export function DiagnosticView() {
                     <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
                     <p>
                       <StatusBadge state={outcome.feedback.status} /> · projection{" "}
-                      {outcome.projectionStatus}
+                      {displayLabel(outcome.projectionStatus)}
                     </p>
-                    {Array.from(new Set(outcome.feedback.coverage.map((q) => q.skillId))).map(
-                      (skill) => {
-                        const items = outcome.feedback!.coverage.filter((q) => q.skillId === skill);
-                        const answered = items.filter((q) => q.answered);
-                        return (
-                          <div key={skill}>
-                            <strong>{skillLabel(skill)}</strong>
-                            <p>
-                              {answered.length
-                                ? answered.filter((q) => q.correct).length +
-                                  " of " +
-                                  answered.length +
-                                  " correct"
-                                : "No answers"}{" "}
-                              · {items.length - answered.length} skipped
-                            </p>
-                          </div>
-                        );
-                      },
-                    )}
+                    <p>Based on this attempt only. Skipped questions are excluded from accuracy.</p>
+                    {skillResults(outcome.feedback).map(({ skill, answered, correct, skipped }) => (
+                      <div key={skill} className="grid gap-sm">
+                        <div className="flex flex-wrap justify-between gap-sm">
+                          <strong>{skillLabel(skill)}</strong>
+                          <span>
+                            {!answered
+                              ? "Try this skill"
+                              : correct < answered
+                                ? "Review mistakes"
+                                : skipped
+                                  ? "Finish this skill"
+                                  : "All correct"}
+                          </span>
+                        </div>
+                        {answered > 0 && (
+                          <progress
+                            className="w-full accent-primary"
+                            aria-label={skillLabel(skill)}
+                            value={correct}
+                            max={answered}
+                          />
+                        )}
+                        <p>
+                          {answered ? correct + " of " + answered + " correct" : "No answers"} ·{" "}
+                          {skipped} skipped
+                        </p>
+                      </div>
+                    ))}
                     <button className="ui-button self-start" onClick={() => navigate("today")}>
                       View my journey
                     </button>

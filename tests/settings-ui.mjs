@@ -170,8 +170,8 @@ try {
     extraFixture = suite.fixture;
     await suite.check(page, origin, artifacts);
     assert.deepEqual(errors, []);
-  } else if (process.argv.includes("--skill-bank")) {
-    const suite = await import("./skill-bank-ui.mjs");
+  } else if (process.argv.includes("--skill-bank") || process.argv.includes("--diagnostic-bank")) {
+    const suite = await import(process.argv.includes("--diagnostic-bank") ? "./diagnostic-ui.mjs" : "./skill-bank-ui.mjs");
     adminPermissions = ["admin:access", "content:author"];
     extraFixture = suite.fixture;
     await suite.check(page, origin);

@@ -1,3 +1,4 @@
+import { StudioHeading } from "../../components/layout/StudioHeading";
 import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import {
   type Replay,
   type Cue,
 } from "../listening/ListeningPlayer";
-import { Headphones, BookOpen, Clock3 } from "lucide-react";
+import { Clock3 } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -103,7 +104,14 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
           : "Choose an answer independently. After submission, compare it with the passage and save useful words."
       }
     >
-      <h1 className="font-headline text-headline-lg">{tr(title)}</h1>
+      <StudioHeading
+        title={tr(title)}
+        subtitle={
+          profile.examTrack +
+          " · " +
+          (listening ? tr("Listening practice") : tr("Passage practice"))
+        }
+      />
       {location.invalidResource ? (
         <p role="alert">{tr("Invalid practice link.")}</p>
       ) : location.attemptId ? (
@@ -125,7 +133,7 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
 function Library({ track, listening }: { track: string; listening: boolean }) {
   const type = listening ? "LISTENING" : "READING";
   const noun = listening ? "recordings" : "passages";
-  const Icon = listening ? Headphones : BookOpen;
+
   const { navigate } = useAppStore();
   const [items, setItems] = useState<Passage[]>([]),
     [history, setHistory] = useState<AttemptSummary[]>([]);
@@ -180,18 +188,11 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
   }
   return (
     <section className="reading-stack">
-      <div className="reading-banner">
-        <Icon size={28} aria-hidden="true" />
-        <div>
-          <h2>{listening ? tr("Listening practice") : tr("Passage practice")}</h2>
-          <p>
-            {track} ·{" "}
-            {listening
-              ? tr("Replay each answer with the transcript after submission.")
-              : tr("Review evidence and vocabulary after submission.")}
-          </p>
-        </div>
-      </div>
+      <p className="text-sm text-[#52627c]">
+        {listening
+          ? tr("Replay each answer with the transcript after submission.")
+          : tr("Review evidence and vocabulary after submission.")}
+      </p>
       {error && (
         <p role="alert">
           {error}{" "}
@@ -202,7 +203,12 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
       )}
       {busy && <p role="status">{tr("Loading practice…")}</p>}
       {!busy && !error && !items.length && (
-        <div className="ui-surface reading-stack">
+        <div className="ui-surface reading-stack studio-empty">
+          <img
+            src={`/study/skill_${listening ? "listening" : "reading"}_cutout.png`}
+            alt=""
+            className="mx-auto h-36 object-contain"
+          />
           <h2>
             {tr("No reviewed")} {tr(noun)} {tr("yet")}
           </h2>
@@ -265,6 +271,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
     [answers, setAnswers] = useState<Record<string, number>>({});
   const [outcome, setOutcome] = useState<Outcome | null>(null),
     [highlight, setHighlight] = useState("");
+  const [paragraph, setParagraph] = useState<number>();
   const [busy, setBusy] = useState(false),
     [dirty, setDirty] = useState(false),
     [assisted, setAssisted] = useState(false);
@@ -397,12 +404,23 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
           {listening ? tr("All recordings") : tr("All passages")}
         </ActionPillButton>
         {p && (
-          <strong role="status">
+          <strong
+            role="status"
+            className="flex flex-wrap items-center gap-3 text-sm font-medium text-[#52627c]"
+          >
             {rows
               ? rows.filter((r) => r.correct).length + " / " + rows.length + " correct"
               : submitted
                 ? "Submitted"
                 : Object.keys(answers).length + " / " + p.questions.length + " answered"}
+            {!submitted && (
+              <progress
+                aria-label={vi ? "Đã chọn" : "Questions answered"}
+                max={p.questions.length}
+                value={Object.keys(answers).length}
+                className="studio-answer-progress"
+              />
+            )}
           </strong>
         )}
       </div>
@@ -453,55 +471,81 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
       )}
       {submitted && !rows && !error && <p role="status">{tr("Checking answers…")}</p>}
       {attempt && p && (
-        <div className="reading-grid">
-          <article
-            className={
-              "ui-surface reading-stack reading-passage" + (listening ? " listening-panel" : "")
-            }
-          >
-            <h2>{p.title}</h2>
-            <p>
+        <div className={listening ? "reading-grid listening-panel" : "reading-grid"}>
+          {listening ? (
+            <ListeningPlayer
+              player={player}
+              id={p.id}
+              versionId={p.versionId}
+              cues={outcome?.feedback?.transcript}
+            >
+              <h2>{p.title}</h2>
+              <p>{p.prompt}</p>
+              <small>
+                {p.source?.label} {p.source?.attribution}
+              </small>
+              {outcome && <AddWord vietnamese={vi} skill="Listening" />}
+            </ListeningPlayer>
+          ) : (
+            <article className="ui-surface reading-stack reading-passage">
+              <h2>{p.title}</h2>
               {start < 0 ? (
-                p.prompt
+                <div className="grid gap-3">
+                  {p.prompt
+                    .split(/\n\s*\n/)
+                    .filter((part) => part.trim())
+                    .map((part, i) => (
+                      <button
+                        className="studio-paragraph"
+                        type="button"
+                        key={i}
+                        aria-pressed={paragraph === i}
+                        onClick={() => setParagraph(paragraph === i ? undefined : i)}
+                      >
+                        <span>
+                          {vi ? "Đoạn" : "Paragraph"} {i + 1}
+                        </span>
+                        {part}
+                      </button>
+                    ))}
+                </div>
               ) : (
-                <>
-                  {p.prompt.slice(0, start)}
-                  <mark ref={mark} tabIndex={-1}>
-                    {highlight}
-                  </mark>
-                  {p.prompt.slice(start + highlight.length)}
-                </>
+                <p>
+                  {start < 0 ? (
+                    p.prompt
+                  ) : (
+                    <>
+                      {p.prompt.slice(0, start)}
+                      <mark ref={mark} tabIndex={-1}>
+                        {highlight}
+                      </mark>
+                      {p.prompt.slice(start + highlight.length)}
+                    </>
+                  )}
+                </p>
               )}
-            </p>
-            {listening && (
-              <ListeningPlayer
-                player={player}
-                id={p.id}
-                versionId={p.versionId}
-                cues={outcome?.feedback?.transcript}
-              />
-            )}
-            {outcome && <AddWord vietnamese={vi} skill={listening ? "Listening" : "Reading"} />}
-            <small>
-              {p.source?.label} {p.source?.attribution}
-            </small>
-            {!listening && outcome?.feedback?.vocabulary && (
-              <div className="flex flex-wrap gap-sm" aria-label={tr("Passage vocabulary")}>
-                {outcome.feedback.vocabulary.map((word, index) => (
-                  <button
-                    key={index}
-                    className="ui-button"
-                    onClick={() => {
-                      words.current[index]?.focus();
-                      words.current[index]?.scrollIntoView({ block: "center" });
-                    }}
-                  >
-                    {word.lemma}
-                  </button>
-                ))}
-              </div>
-            )}
-          </article>
+              {outcome && <AddWord vietnamese={vi} skill="Reading" />}
+              <small>
+                {p.source?.label} {p.source?.attribution}
+              </small>
+              {outcome?.feedback?.vocabulary && (
+                <div className="flex flex-wrap gap-sm" aria-label={tr("Passage vocabulary")}>
+                  {outcome.feedback.vocabulary.map((word, index) => (
+                    <button
+                      key={index}
+                      className="ui-button"
+                      onClick={() => {
+                        words.current[index]?.focus();
+                        words.current[index]?.scrollIntoView({ block: "center" });
+                      }}
+                    >
+                      {word.lemma}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </article>
+          )}
           <div className="reading-stack">
             {p.questions.map((q, i) => {
               const review = rows?.find((r) => r.questionId === q.id);
@@ -522,6 +566,9 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                             setDirty(true);
                           }}
                         />
+                        <span aria-hidden className="choice-letter">
+                          {String.fromCharCode(65 + j)}
+                        </span>
                         {choice}
                       </label>
                     ))}

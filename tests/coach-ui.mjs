@@ -74,7 +74,7 @@ export function fixture(request, url) {
 }
 export async function check(page, origin, artifacts) {
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const dialog = page.getByRole("dialog", { name: "AI Coach" });
+  const dialog = page.getByRole("dialog", { name: "AI Coach", exact: true });
   const input = page.locator("#coach-question");
   await page.goto(origin + "/#ai-studio");
   await button("Show AI Coach").click();

@@ -58,8 +58,7 @@
   min-width: 0;
 }
 .voice-cue {
-  background: #f1efff url("./hills.svg") center bottom / 100% 78px no-repeat;
-  padding-bottom: 86px;
+  background: white;
   align-items: start;
 }
 .voice-cue h2 {
@@ -77,7 +76,7 @@
   font-size: 0.85rem;
 }
 .voice-label {
-  color: #493789;
+  color: #354f98;
   font-weight: 600;
   font-size: 0.85rem;
 }
@@ -93,6 +92,7 @@
 }
 .voice-clock {
   display: flex;
+  flex-direction:column;
   align-items: center;
   gap: 18px;
   padding-block: 10px;
@@ -100,13 +100,15 @@
   font-variant-numeric: tabular-nums;
 }
 .voice-clock strong {
-  font-weight: 600;
-  font-size: clamp(1.6rem, 4cqi, 2.25rem);
+  order:-1;
+  font-weight:400;
+  font-size:clamp(2rem,5cqi,3rem);
   letter-spacing: -0.04em;
 }
 .voice-dial {
   box-sizing: content-box;
-  background: #6b55cd;
+  background:var(--ink);
+  box-shadow:0 0 0 7px #dae5fb;
   color: white;
   border-radius: 50%;
   padding: 18px;
@@ -128,19 +130,19 @@
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  accent-color: #6b55cd;
+  accent-color: #4262cd;
 }
 .voice-recorder .recording-status {
   width: 100%;
 }
 .voice-review {
-  background: #f6f6fb;
+  background: #f7f9fc;
   line-height: 1.65;
 }
 .voice-review summary {
   cursor: pointer;
   font-weight: 600;
-  color: #493789;
+  color: #354f98;
 }
 .voice-review details ol {
   max-height: 16rem;
@@ -156,14 +158,14 @@
   border-radius: 16px;
 }
 .voice-workspace .voice-topics [aria-pressed="true"] {
-  background: #5140b4;
+  background: #3857b8;
   color: white;
 }
 .voice-workspace ol:empty {
   display: none;
 }
 .voice-workspace ol[aria-label] li {
-  background: #faedcf;
+  background: #fff1d4;
   padding: 18px;
   border-radius: 18px;
 }
@@ -264,14 +266,14 @@
   line-height: 1.35;
 }
 .voice-topics button:hover {
-  border-color: #7057cf;
+  border-color: #5b7cf0;
 }
 .voice-topics svg:first-child {
   padding: 8px;
   box-sizing: content-box;
   flex: none;
-  background: #eeeaff;
-  color: #5545af;
+  background: #eef4ff;
+  color: #354f98;
   border-radius: 12px;
 }
 .voice-topics button:nth-child(3n + 1) svg:first-child {
@@ -287,7 +289,7 @@
   flex: none;
 }
 .voice-compose {
-  background: #f2f0ff;
+  background: #f1f5fb;
   border-radius: 22px;
   padding: clamp(14px, 2.5cqi, 28px);
   grid-template-rows: auto 1fr auto;

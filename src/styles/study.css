@@ -228,6 +228,10 @@
 
 :root {
   --brand-ink: var(--ink);
+  --ui-pastel-blue:#eef4ff;
+  --ui-pastel-lilac:#f1f5fb;
+  --ui-pastel-cream:#f7f9fc;
+
   --brand-accent: #395fce;
   --color-background: var(--surface);
   --color-on-surface-secondary: var(--ink-muted);
@@ -321,15 +325,24 @@ body:has(.study-shell, .guide-setup),
 }
 .study-shell .ui-workspace {
   width: 100%;
-  max-width: 1120px;
+  max-width: calc(1280px - 2 * var(--gut));
   margin: 0 auto;
   padding: 0;
 }
-.study-shell .ui-coach-panel {
-  top: 100px;
-  height: calc(100dvh - 120px);
-  margin: 0;
+.study-shell .ui-drawer .ui-coach-panel {
+  position:relative;
+  top:0;
+  width:min(100%,400px);
+  height:100%;
+  min-height:0;
+  margin:0;
+  padding:20px 24px;
+  border:0;
+  border-radius:0;
+  background:white;
+  box-shadow:-20px 0 60px #0b1d3a14;
 }
+.ui-drawer:has(.ui-coach-panel)::backdrop {background:#0b1d3a40;backdrop-filter:blur(2px);}
 .study-shell .ui-workspace h1,
 .study-entry .public-login h1 {
   color: var(--ink);
@@ -367,6 +380,7 @@ body:has(.study-shell, .guide-setup),
 .study-shell .action-pill-dark,
 .study-entry .action-pill-dark {
   background: var(--ink);
+  color:white;
 }
 .bandup-public.study-entry .public-login {
   position: relative;
@@ -454,7 +468,7 @@ html:has(.floating-study-nav) {
 .study-shell .ui-surface,
 .study-shell .settings-surface,
 .study-shell .brand-grid > article,
-.study-shell .voice-workspace.ui-surface,
+
 .ui-editor-grid .ui-editor-pane {
   border: 1px solid var(--line);
   border-radius: 28px;
@@ -645,7 +659,7 @@ body:has(.ui-editor-grid) {
   border-radius: 28px;
 }
 .study-shell[data-page="settings"] .ui-workspace {
-  max-width: 680px;
+  max-width: calc(820px - 2 * var(--gut));
 }
 .study-shell .settings-grid {
   grid-template-columns: minmax(0, 1fr);
@@ -693,16 +707,19 @@ body:has(.ui-editor-grid) {
     [data-page="speaking-studio"]
   )
   .ui-workspace
-  h1 {
+  .studio-heading h1 {
   font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.02em;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 20px;
+}
+.study-shell .voice-workspace.ui-surface:has(.voice-grid) {
+  background:transparent;
+  border:0;
+  padding:0;
+  box-shadow:none;
 }
 .study-shell .voice-grid .voice-recorder,
-.study-shell .listen-original,
-.study-shell .listen-track {
+.study-shell .listen-original {
   background: linear-gradient(130deg, #f3f9ff, white, #edf4ff);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -756,7 +773,7 @@ body:has(.ui-editor-grid) {
   }
 }
 .study-shell .ui-workspace:has(.ui-editor-grid) {
-  max-width: 1216px;
+  max-width: calc(1380px - 2 * var(--gut));
   gap: 24px;
 }
 .study-shell .ui-workflow-bar:has(+ .ui-editor-grid) {
@@ -785,6 +802,7 @@ body:has(.ui-editor-grid) {
 .study-shell .ui-editor-grid textarea {
   font-size: 16px;
   line-height: 1.75;
+  background:#f7f9fc;
 }
 .study-shell .ui-workspace .settings-page input:not([type="checkbox"]),
 .study-shell .ui-workspace .settings-page select {
@@ -804,3 +822,16 @@ body:has(.ui-editor-grid) {
     gap: 0;
   }
 }
+
+.studio-heading {display:flex; align-items:center; gap:12px; min-width:0; overflow-wrap:anywhere;}
+.studio-heading p {font-size:12.5px;font-weight:500;color:var(--ink-muted);}
+.ui-workspace > .studio-heading {padding-bottom:20px;border-bottom:1px solid var(--line);}
+.studio-back {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;cursor:pointer;background:var(--surface);color:var(--ink);}
+.studio-back:hover {background:#e8eff9;}
+.study-shell .ui-editor-grid > aside:first-child h2 {font-size:13px;color:#4664c2;}
+.study-shell .ui-editor-grid > aside:first-child > p:first-of-type {font-size:18px;line-height:1.5;letter-spacing:-.015em;}
+.study-shell .ui-editor-pane {padding:clamp(18px,3vw,32px);box-shadow:none;}
+.study-shell .ui-workspace:has(.reading-grid) {max-width:calc(1380px - 2 * var(--gut));}
+.study-shell .ui-workspace > [role=note] {font-size:13px;color:var(--ink-muted);border:0;background:transparent;padding:0;}
+.study-shell .ui-control:focus {outline:2px solid var(--accent);outline-offset:1px;}
+.study-shell .ui-workspace .action-pill-dark {color:white;}

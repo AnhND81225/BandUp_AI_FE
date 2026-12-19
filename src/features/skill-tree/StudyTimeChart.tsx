@@ -45,19 +45,15 @@ export function StudyTimeChart({
   return (
     <section
       aria-label={title}
-      className="ui-surface p-md @lg:p-xl grid gap-lg @2xl:grid-cols-[2fr_3fr] items-center min-w-0"
+      className="rounded-[26px] bg-white p-6 ring-1 ring-[#0b1d3a]/6 sm:p-7 lg:col-span-7 min-w-0 flex flex-col justify-between"
     >
-      <div className="grid gap-2">
-        <h2 className="font-title text-title-lg">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[18px] font-medium">
+          {vi ? "Thời lượng học trong tuần" : "Weekly study time"}
+        </h2>
         {total !== undefined && Number.isSafeInteger(total) ? (
           <>
-            <strong className="text-3xl tabular-nums">{duration(total, vi)}</strong>
-            <p>{vi ? "7 ngày qua" : "Last 7 days"}</p>
-            <p className="text-sm text-on-surface-variant">
-              {vi
-                ? "Chỉ tính thời gian ghi nhận khi bạn tương tác trong tab học. Tạm dừng khi rời tab hoặc sau 1 phút không tương tác."
-                : "Recorded in the focused study tab. Pauses when you leave or after a minute without interaction."}
-            </p>
+            <strong className="text-[22px] tabular-nums font-normal">{duration(total, vi)}</strong>
           </>
         ) : (
           <p>{vi ? "Chưa có dữ liệu thời gian học." : "Study time unavailable."}</p>
@@ -74,16 +70,28 @@ export function StudyTimeChart({
                   aria-label={date(studyDate) + ", " + duration(seconds, vi)}
                   onClick={() => select(studyDate)}
                 >
+                  <span className="text-xs tabular-nums">
+                    {seconds > 0 && seconds < 60 ? "<1" : Math.floor(seconds / 60)}
+                  </span>
                   <span
+                    data-peak={seconds > 0 && seconds === max}
                     className="progress-bar"
-                    style={{ height: seconds ? Math.max(4, (96 * seconds) / max) : 0 }}
+                    style={{ height: seconds ? Math.max(4, (155 * seconds) / max) : 0 }}
                     aria-hidden
                   />
-                  <time dateTime={studyDate}>{Number(studyDate.slice(-2))}</time>
+                  <time dateTime={studyDate}>
+                    {new Date(studyDate + "T00:00:00Z").toLocaleDateString(vi ? "vi-VN" : "en-GB", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    })}
+                  </time>
                 </button>
               </li>
             ))}
           </ol>
+          <p className="text-center text-xs text-[#52627c]">
+            {vi ? "Phút · 7 ngày qua" : "Minutes · Last 7 days"}
+          </p>
           <p role="status" className="mt-2 text-center text-sm">
             {date(focus.studyDate)} · {duration(focus.seconds, vi)}
           </p>

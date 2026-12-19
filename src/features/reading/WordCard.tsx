@@ -50,7 +50,7 @@ export function WordCard({
             ? "Luyện tự do"
             : "Free practice"}
         <span>
-          {scheduled ? (vi ? "Còn " + count : count + " remaining") : index + 1 + " / " + count}
+          {index + 1} / {count}
         </span>
       </div>
       {!scheduled && <progress aria-label={tr("Card position")} value={index + 1} max={count} />}

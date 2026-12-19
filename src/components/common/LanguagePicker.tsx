@@ -2,9 +2,11 @@ import { Languages } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import "./language-picker.css";
 export function LanguagePicker({
+  segmented = false,
   first = false,
   compact = false,
 }: {
+  segmented?: boolean;
   first?: boolean;
   compact?: boolean;
 }) {
@@ -16,7 +18,23 @@ export function LanguagePicker({
   ] as const;
   return (
     <div className="language-picker" aria-busy={changingLanguage}>
-      {first ? (
+      {segmented ? (
+        <div role="group" aria-label={label} className="flex rounded-full bg-[#f1f5fb] p-1">
+          {options.map(([code, name]) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              className="flex-1 cursor-pointer rounded-full px-3 py-2 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
+              aria-pressed={code === (vi ? "vi" : "en")}
+              disabled={changingLanguage}
+              onClick={() => chooseLanguage(code)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      ) : first ? (
         <div className="language-options">
           {options.map(([code, name]) => (
             <button

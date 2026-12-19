@@ -1,3 +1,4 @@
+import { StudioHeading } from "../../components/layout/StudioHeading";
 import { tr } from "../../i18n";
 import { AppShell } from "../../components/layout/AppShell";
 import { RecordedSpeaking } from "./RecordedSpeaking";
@@ -14,7 +15,7 @@ export function SpeakingStudioView() {
         "Review your transcript before requesting provisional language feedback. Pronunciation and official band scores are unavailable.",
       )}
     >
-      <h1 className="font-headline text-headline-lg">{tr("Speaking Studio")}</h1>
+      <StudioHeading title={tr("Speaking Studio")} subtitle={tr("Recorded turn practice")} />
       <RecordedSpeaking key={subject} />
       <TextSpeaking />
     </AppShell>

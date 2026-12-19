@@ -1,4 +1,4 @@
-import { Headphones, BookOpen, PenLine, Mic, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import "./coverage.css";
 import i18n, { tr } from "../../i18n";
 import { useState } from "react";
@@ -60,7 +60,6 @@ function StudioStep({ data }: { data: Dashboard }) {
 }
 
 export function Coverage({ data }: { data: Dashboard }) {
-  if (!data.coverage) return null;
   const vi = i18n.language === "vi";
   const step = studioSuggestion(data);
   const count = studios.filter((name) =>
@@ -69,66 +68,81 @@ export function Coverage({ data }: { data: Dashboard }) {
   return (
     <section className="ui-surface skill-overview" aria-label={tr("Four-skill practice")}>
       <header>
-        <h2 className="font-title text-title-lg">{tr("Four-skill practice")}</h2>
-        <span>{vi ? `Đã đánh giá ${count}/4 kỹ năng` : `${count} of 4 skills assessed`}</span>
+        <h2 className="text-[18px] font-medium">
+          {vi ? "4 kỹ năng luyện tập" : "Skill shortcuts"}
+        </h2>
+        {data.coverage && (
+          <span>{vi ? `Đã đánh giá ${count}/4 kỹ năng` : `${count} of 4 skills assessed`}</span>
+        )}
       </header>
       <div className="skill-options">
         {studios.map((name, i) => {
-          const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
-          const Icon = [Headphones, BookOpen, PenLine, Mic][i];
           const label = vi ? ["Nghe", "Đọc", "Viết", "Nói"][i] : name;
-          const suggested = step?.name === name;
+          const skill = name.toLowerCase();
           return (
-            <article key={name}>
-              <div className="skill-symbol">
-                <Icon aria-hidden size={23} />
-                {suggested && <strong>{vi ? "Nên luyện tiếp" : "Up next"}</strong>}
-              </div>
-              <h3>{label}</h3>
-              {row ? (
-                <>
-                  <span>
-                    {vi ? `${row.attempts} bài đã đánh giá` : `${row.attempts} assessed`} ·{" "}
-                    {row.independent} {vi ? "tự làm" : "independent"}
-                  </span>
-                  {i < 2 && row.freshIndependent !== undefined && (
-                    <small>
-                      {row.freshIndependent > 0
-                        ? vi
-                          ? `${row.freshIndependent} bài trong kỳ ôn`
-                          : `${row.freshIndependent} within the review period`
-                        : row.independent
-                          ? vi
-                            ? "Đến hạn kiểm tra lại"
-                            : "Due for a fresh check"
-                          : vi
-                            ? "Cần làm bài độc lập"
-                            : "Independent check needed"}
-                    </small>
-                  )}
-                  <time dateTime={row.lastActivity}>
-                    {new Date(row.lastActivity).toLocaleDateString(vi ? "vi-VN" : "en-GB", {
-                      dateStyle: "medium",
-                    })}
-                  </time>
-                  {suggested && step.priority === 0 && <small>{step.reason}</small>}
-                </>
-              ) : (
-                <span>{tr("No assessed work yet")}</span>
-              )}
-              <a href={"#" + name.toLowerCase() + "-studio"} className="ui-button">
-                {vi ? "Luyện " + label.toLowerCase() : "Practise " + name}
-                <ArrowUpRight aria-hidden size={16} />
-              </a>
-            </article>
+            <a className="ui-button" key={name} href={"#" + skill + "-studio"}>
+              <img alt="" src={"/study/skill_" + skill + "_cutout.png"} />
+              <span>
+                {label}
+                <ArrowUpRight aria-hidden size={15} />
+              </span>
+              {step?.name === name && <strong>{vi ? "Nên luyện tiếp" : "Up next"}</strong>}
+            </a>
           );
         })}
       </div>
-      <p>
-        {tr(
-          "Current track · Independent checks count answered, reviewed questions. Writing and Speaking provide feedback only.",
-        )}
-      </p>
+      {data.coverage && (
+        <details>
+          <summary className="cursor-pointer text-sm">
+            {vi ? "Chi tiết đánh giá" : "Assessment details"}
+          </summary>
+          {studios.map((name, i) => {
+            const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
+            const suggested = step?.name === name;
+            return (
+              <article key={name}>
+                <h3>{vi ? ["Nghe", "Đọc", "Viết", "Nói"][i] : name}</h3>
+                {row ? (
+                  <>
+                    <span>
+                      {vi ? `${row.attempts} bài đã đánh giá` : `${row.attempts} assessed`} ·{" "}
+                      {row.independent} {vi ? "tự làm" : "independent"}
+                    </span>
+                    {i < 2 && row.freshIndependent !== undefined && (
+                      <small>
+                        {row.freshIndependent > 0
+                          ? vi
+                            ? `${row.freshIndependent} bài trong kỳ ôn`
+                            : `${row.freshIndependent} within the review period`
+                          : row.independent
+                            ? vi
+                              ? "Đến hạn kiểm tra lại"
+                              : "Due for a fresh check"
+                            : vi
+                              ? "Cần làm bài độc lập"
+                              : "Independent check needed"}
+                      </small>
+                    )}
+                    <time dateTime={row.lastActivity}>
+                      {new Date(row.lastActivity).toLocaleDateString(vi ? "vi-VN" : "en-GB", {
+                        dateStyle: "medium",
+                      })}
+                    </time>
+                    {suggested && step.priority === 0 && <small>{step.reason}</small>}
+                  </>
+                ) : (
+                  <span>{tr("No assessed work yet")}</span>
+                )}
+              </article>
+            );
+          })}
+          <p>
+            {tr(
+              "Current track · Independent checks count answered, reviewed questions. Writing and Speaking provide feedback only.",
+            )}
+          </p>
+        </details>
+      )}
     </section>
   );
 }

@@ -1,0 +1,27 @@
+# M20 screen comparison
+
+The reference is the supplied `bandup-ai-new/src/components/views` tree. The table maps each reference view to the production entry point. It records layout and interaction differences. Browser checks use synthetic data and do not certify pixel equality.
+
+| Reference view | Production entry | Layout and behavior |
+| --- | --- | --- |
+| LandingPage | Public entry | Floating bar, glow and lazy 3D mascot with a static fallback. Account actions use the configured identity service. |
+| AuthView | Sign in or register | The production handoff goes to Keycloak. Its hosted credential form is outside this frontend. |
+| OnboardingView | `#onboarding` | Language, goal and time preferences feed the real plan request. Save failures, retry and skip remain available. |
+| HomeView | `#today` | Mission, Journey, Skills and Review. View details replaces the shortcuts with the four server-backed stages, activity and learning record. An active exam takes priority. |
+| PracticeHubView | `#learning-hub` | Filter the illustrated skill cards. Saved essays and eligible tasks remain below them for revision recovery and task selection. |
+| WritingStudio | `#writing-task1`, `#writing-studio` | Prompt and editor alongside a local word count and optional countdown. The timer starts from the task duration, resets on a new attempt and never submits work. Draft and feedback actions follow the saved revision. |
+| ReadingStudio | `#reading-studio` | Select a passage, focus a paragraph and track answered questions. Review can highlight the exact passage evidence. Answer keys stay unavailable during practice. |
+| ListeningStudio | `#listening-studio` | Full-width playback above the practice columns. The decorative bars follow playback position. Ten-second skips apply to practice. Transcript replay and consent-gated shadowing appear after submission when cues are available. |
+| SpeakingStudio | `#speaking-studio` | Cue and recording clock share a row on wider screens. Consent, session selection, actual recording limits, transcript review and the text alternative stay available. |
+| ReviewView | `#knowledge-hub?study=due` | A centered deck supports reveal, four ratings and movement through remaining cards. Grammar, personal vocabulary and Library stay accessible. The plain hash still opens Library. |
+| ExamCenterView | `#exam-center` | Filter reviewed exams and confirm the duration before starting. Resume and assessment history use saved identifiers. The server owns the deadline. |
+| ProgressView | `#my-progress` | Milestones, the weekly time chart, a single illustrated skill grid and focus areas come first. Expand assessment details for the evidence behind a suggestion. Recall, assessed activity and the skill tree remain below. |
+| SettingsView | `#settings` | Display name, band, date and language share a form. Changing language has its own save request. Account security, optional import, reminders and confirmed privacy requests remain available. |
+
+The shared Coach opens over the right edge on desktop. Full screen and the drawer share a draft. Escape returns to the prior view. Saved conversations still require an eligible attempt. Diagnostics and independent checks retain their coaching restrictions.
+
+The reference has no Admin view. Admin, diagnostic management, assigned sessions, assessment evidence and Mistake DNA retain their production workflows and permissions. The [Admin handoff](UI-ADMIN-HANDOFF.md) describes those controls.
+
+## Verify locally
+
+Use the [README browser commands](../README.md#10-frontend-quality) after building. The route matrix checks 320, 390, 768, 1024, 1280 and 1680 px. The focused fixtures exercise populated, missing and failed data, keyboard controls and saved-state recovery. The weekly chart uses recorded seconds. Incomplete dates leave the total unavailable. Neither the local Writing timer nor the illustrated milestones grant assessment credit.

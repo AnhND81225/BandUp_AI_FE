@@ -255,10 +255,12 @@ async function checkSettings() {
     "Plus Jakarta Sans regular and bold must actually load",
   );
   await button("Show AI Coach").click();
-  await button("AI Coach").click();
+  await button("Collapse AI Coach panel").click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
-  await button("AI Coach").click();
+  await button("Show AI Coach").click();
   await page.getByRole("complementary", { name: "Contextual AI Coach" }).waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getByRole("group", {name:"Language"}).getByRole("button",{name:"English"}).getAttribute("aria-pressed"),"true");
   await page.locator("#set-name").fill("Jamie Updated");
   await page.locator("#set-target").selectOption("Band 7.5");
   await page.locator("#set-commit").selectOption("15 min / day");

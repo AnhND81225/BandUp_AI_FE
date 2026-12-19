@@ -184,7 +184,7 @@ a.action-pill-dark:hover {
   border-radius: 999px;
 }
 #root:not(:has(.bandup-public))
-  :is(.ui-button, .settings-button, .ui-nav-item, .knowledge-filters .ui-control) {
+  :is(.ui-button, .settings-button, .ui-nav-item, .knowledge-filters .ui-control):not(:where(.skill-options a)) {
   border-radius: 999px;
 }
 .ui-filters {
@@ -197,8 +197,7 @@ a.action-pill-dark:hover {
   background: var(--ui-pastel-cream);
 }
 .practice-card[data-task="WRITING_TASK_1"],
-.brand-grid > article:nth-child(3n + 2),
-.ui-editor-grid > aside:first-child {
+.brand-grid > article:nth-child(3n + 2) {
   background: var(--ui-pastel-blue);
 }
 .practice-card[data-task="WRITING_TASK_2"],

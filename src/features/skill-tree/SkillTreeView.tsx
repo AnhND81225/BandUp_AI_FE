@@ -1,4 +1,4 @@
-import { StudyTimeChart } from "./StudyTimeChart";
+import { ProgressOverview } from "./ProgressOverview";
 import i18n, { tr } from "../../i18n";
 import { RecallStats } from "../knowledge/LanguageTools";
 import { BookOpenText, ChevronDown, PenLine } from "lucide-react";
@@ -19,7 +19,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
 
-import { Coverage, focusTip } from "../dashboard/StudyFocus";
+import { focusTip } from "../dashboard/StudyFocus";
 export function SkillTreeView() {
   const subject = useSessionSubject();
   return <Progress key={subject} />;
@@ -108,8 +108,6 @@ function Progress() {
         </button>
       </header>
 
-      {data && <Coverage data={data} />}
-      <RecallStats key={refresh} />
       {error && (
         <p role="alert">
           {error} {data && "Showing the last saved results."}
@@ -123,6 +121,35 @@ function Progress() {
       )}
       {data && (
         <div className="@container grid gap-lg min-w-0 [overflow-wrap:anywhere]">
+          <ProgressOverview data={data} refresh={refresh} />
+          <section className="ui-surface flex flex-col items-start p-md @lg:p-xl gap-md">
+            <h2 className="font-title text-title-lg">{vi ? "Lỗi cần ưu tiên" : "Focus areas"}</h2>
+            {data.mistakes.length ? (
+              <ul className="w-full">
+                {data.mistakes.slice(0, 3).map((m) => (
+                  <li
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-sm border-t border-border py-sm"
+                  >
+                    <div className="flex-1 min-w-[8rem]">
+                      <p className="font-semibold">{patternLabel(m.patternKey)}</p>
+                      <p className="text-sm text-on-surface-variant">{skillLabel(m.skillId)}</p>
+                    </div>
+                    <StatusBadge state={m.state} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-on-surface-variant">{tr("No patterns recorded yet.")}</p>
+            )}
+            <button
+              className="ui-button mt-auto text-primary"
+              onClick={() => navigate("mistake-dna")}
+            >
+              {tr("Open Mistake DNA →")}
+            </button>
+          </section>
+          <RecallStats key={refresh} />
           <section
             aria-label={tr("Progress summary")}
             className="brand-grid grid @lg:grid-cols-3 gap-sm @lg:gap-md"
@@ -145,37 +172,7 @@ function Progress() {
               </article>
             ))}
           </section>
-          <StudyTimeChart activity={data.activity} studyTime={data.studyTime} vi={vi} />
-          <div className="grid @2xl:grid-cols-[1.35fr_1fr] gap-lg">
-            <Activity trend={data.trend} activity={data.activity} />
-            <section className="ui-surface flex flex-col items-start p-md @lg:p-xl gap-md">
-              <h2 className="font-title text-title-lg">{tr("Mistake DNA")}</h2>
-              {data.mistakes.length ? (
-                <ul className="w-full">
-                  {data.mistakes.slice(0, 3).map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex flex-wrap items-center justify-between gap-sm border-t border-border py-sm"
-                    >
-                      <div className="flex-1 min-w-[8rem]">
-                        <p className="font-semibold">{patternLabel(m.patternKey)}</p>
-                        <p className="text-sm text-on-surface-variant">{skillLabel(m.skillId)}</p>
-                      </div>
-                      <StatusBadge state={m.state} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-on-surface-variant">{tr("No patterns recorded yet.")}</p>
-              )}
-              <button
-                className="ui-button mt-auto text-primary"
-                onClick={() => navigate("mistake-dna")}
-              >
-                {tr("Open Mistake DNA →")}
-              </button>
-            </section>
-          </div>
+          <Activity trend={data.trend} activity={data.activity} />
           <section className="ui-surface p-md @lg:p-xl">
             <div className="flex flex-wrap justify-between items-center gap-md">
               <div className="flex-1 min-w-[min(100%,16rem)]">

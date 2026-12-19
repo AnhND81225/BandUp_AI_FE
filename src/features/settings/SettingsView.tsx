@@ -15,16 +15,8 @@ const TARGET_BANDS = Array.from({ length: 19 }, (_, i) => `Band ${(i / 2).toFixe
 const COMMITMENTS = ["5 min / day", "15 min / day", "30 min / day", "60 min / day"];
 
 export function SettingsView() {
-  const {
-    profile,
-    saveProfile,
-    logout,
-    importLegacyProfile,
-    examDateStatus,
-    navigate,
-    coachOpen,
-    setCoachOpen,
-  } = useAppStore();
+  const { profile, saveProfile, logout, importLegacyProfile, examDateStatus, navigate } =
+    useAppStore();
 
   const [name, setName] = useState(profile.name);
   const [currentLevel, setCurrentLevel] = useState(profile.currentLevel);
@@ -84,14 +76,6 @@ export function SettingsView() {
       <div className="settings-page">
         <header className="settings-heading">
           <h1 aria-label={tr("Profile & Study Settings")}>{tr("Settings")}</h1>
-          <button
-            type="button"
-            onClick={() => setCoachOpen(!coachOpen)}
-            aria-expanded={coachOpen}
-            className="settings-button settings-button-quiet hidden lg:inline-flex shrink-0"
-          >
-            AI Coach <SettingsArrow />
-          </button>
         </header>
 
         <div className="settings-grid">
@@ -104,7 +88,7 @@ export function SettingsView() {
                 <h2>{tr("Learning preferences")}</h2>
               </div>
               <div className="settings-fields">
-                <div className="settings-field">
+                <div className="settings-field settings-field-wide">
                   <label htmlFor="set-name">{tr("Learner Name")}</label>
                   <input
                     id="set-name"
@@ -114,38 +98,6 @@ export function SettingsView() {
                     onChange={(e) => setName(e.target.value)}
                   />
                 </div>
-
-                <div className="settings-field">
-                  <label htmlFor="set-level">{tr("Current CEFR Level")}</label>
-                  <select
-                    disabled={saving}
-                    id="set-level"
-                    value={currentLevel}
-                    onChange={(e) => setCurrentLevel(e.target.value)}
-                  >
-                    {LEVELS.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="settings-field">
-                  <label htmlFor="set-track">{tr("IELTS Exam Track")}</label>
-                  <select
-                    disabled={saving}
-                    id="set-track"
-                    value={examTrack}
-                    onChange={(e) =>
-                      setExamTrack(e.target.value as "Academic" | "General Training")
-                    }
-                  >
-                    <option value="Academic">Academic</option>
-                    <option value="General Training">General Training</option>
-                  </select>
-                </div>
-
                 <div className="settings-field">
                   <label htmlFor="set-target">{tr("Target Band")}</label>
                   <select
@@ -161,7 +113,49 @@ export function SettingsView() {
                     ))}
                   </select>
                 </div>
-
+                <div className="settings-field">
+                  <label htmlFor="set-date">{tr("Target Exam Date")}</label>
+                  <input
+                    id="set-date"
+                    type="date"
+                    disabled={saving}
+                    value={examDate}
+                    onChange={(e) => setExamDate(e.target.value)}
+                  />
+                </div>
+                <div className="settings-field settings-field-wide">
+                  <span>{tr("Language")}</span>
+                  <LanguagePicker segmented />
+                </div>{" "}
+                <div className="settings-field">
+                  <label htmlFor="set-level">{tr("Current CEFR Level")}</label>
+                  <select
+                    disabled={saving}
+                    id="set-level"
+                    value={currentLevel}
+                    onChange={(e) => setCurrentLevel(e.target.value)}
+                  >
+                    {LEVELS.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="settings-field">
+                  <label htmlFor="set-track">{tr("IELTS Exam Track")}</label>
+                  <select
+                    disabled={saving}
+                    id="set-track"
+                    value={examTrack}
+                    onChange={(e) =>
+                      setExamTrack(e.target.value as "Academic" | "General Training")
+                    }
+                  >
+                    <option value="Academic">Academic</option>
+                    <option value="General Training">General Training</option>
+                  </select>
+                </div>
                 <div className="settings-field">
                   <label htmlFor="set-commit">{tr("Daily Commitment")}</label>
                   <select
@@ -177,18 +171,6 @@ export function SettingsView() {
                     ))}
                   </select>
                 </div>
-
-                <div className="settings-field">
-                  <label htmlFor="set-date">{tr("Target Exam Date")}</label>
-                  <input
-                    id="set-date"
-                    type="date"
-                    disabled={saving}
-                    value={examDate}
-                    onChange={(e) => setExamDate(e.target.value)}
-                  />
-                </div>
-
                 <div className="settings-field settings-field-wide">
                   <label htmlFor="set-official">
                     {tr("Official IELTS Score (self-reported, optional)")}
@@ -257,12 +239,6 @@ export function SettingsView() {
           </SettingsSurface>
         </div>
 
-        <SettingsSurface>
-          <div className="ui-section-head">
-            <h2>{tr("Language")}</h2>
-            <LanguagePicker />
-          </div>
-        </SettingsSurface>
         <StudyReminder />
         <SettingsSurface>
           <div className="settings-section-heading">

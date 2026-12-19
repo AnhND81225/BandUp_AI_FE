@@ -21,10 +21,10 @@ export function KnowledgeHubView() {
   const params = new URLSearchParams(locationKey.split("?")[1]);
   const focus = params.get("grammar") ?? "";
   const tabs = [
-    ["library", vi ? "Thư viện" : "Library", BookOpen],
-    ["words", vi ? "Từ vựng" : "My vocabulary", Layers3],
     ["due", vi ? "Ôn tập" : "Due for review", Clock3],
     ["grammar", vi ? "Ngữ pháp" : "Grammar practice", PenLine],
+    ["words", vi ? "Từ vựng" : "My vocabulary", Layers3],
+    ["library", vi ? "Thư viện" : "Library", BookOpen],
   ] as const;
   const tab = focus
     ? "grammar"

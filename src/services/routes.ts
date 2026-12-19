@@ -69,5 +69,6 @@ export function routeHash(route: AppRoute, resources: Record<string, string> = {
   for (const [name, value] of Object.entries(resources))
     if (["attempt", "evaluation", "content", "version"].includes(name) && UUID.test(value))
       params.set(name, value);
+  if (route === "knowledge-hub" && resources.study === "due") params.set("study", "due");
   return `#${route}${params.size ? `?${params}` : ""}`;
 }

@@ -20,6 +20,7 @@ type ContextValue = Omit<
     vietnamese: boolean;
     needsLanguage: boolean;
     onboardingIncomplete: boolean;
+    goalCompleted: boolean;
     examDateStatus: "NOT_BOOKED" | "SCHEDULED" | "EXPIRED";
     logout: () => Promise<void>;
     selectedDuration: StudyDuration;
@@ -95,6 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         route,
         locationKey,
         navigate,
+        goalCompleted: !!preferences.savedPreferences.onboardingCompletedAt,
         onboardingIncomplete: preferences.savedPreferences.onboardingStatus === "INCOMPLETE",
         examDateStatus: preferences.savedPreferences.examDateStatus,
         logout: logoutSession,

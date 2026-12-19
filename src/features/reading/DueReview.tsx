@@ -1,7 +1,8 @@
 import { tr } from "../../i18n";
 import { ApiError } from "../../services/api";
 import { WordCard } from "./WordCard";
-import { StudyStudio } from "../knowledge/StudyStudio";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useAppStore } from "../../store/useAppStore";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -9,6 +10,7 @@ import type { Word } from "./Vocabulary";
 
 type Card = Word & { id: string; revision: number };
 export function DueReview() {
+  const { vietnamese: vi } = useAppStore();
   const [queue, setQueue] = useState<Card[]>(),
     [index, setIndex] = useState(0),
     [shown, setShown] = useState(false),
@@ -76,15 +78,7 @@ export function DueReview() {
       ) : !queue ? (
         <p>{tr("Checking your schedule…")}</p>
       ) : card ? (
-        <StudyStudio
-          items={queue.map((item) => item.lemma)}
-          index={index}
-          disabled={busy}
-          choose={(i) => {
-            setIndex(i);
-            setShown(false);
-          }}
-        >
+        <section className="review-deck" aria-label={tr("Vocabulary studio")}>
           <WordCard
             key={card.id}
             disabled={busy}
@@ -119,9 +113,46 @@ export function DueReview() {
           ) : (
             <ActionPillButton onClick={() => setShown(true)}>{tr("Show meaning")}</ActionPillButton>
           )}
-        </StudyStudio>
+          {queue.length > 1 && (
+            <div className="flex justify-between text-sm text-[#52627c]">
+              {([-1, 1] as const).map((step) => (
+                <button
+                  key={step}
+                  className="inline-flex gap-2 items-center cursor-pointer py-2 disabled:opacity-40"
+                  disabled={busy || !queue[index + step]}
+                  onClick={() => {
+                    setShown(false);
+                    setIndex(index + step);
+                  }}
+                >
+                  {step === -1 ? (
+                    <>
+                      <ArrowLeft size={16} />
+                      {vi ? "Thẻ trước" : "Previous"}
+                    </>
+                  ) : (
+                    <>
+                      {vi ? "Thẻ tiếp" : "Next"}
+                      <ArrowRight size={16} />
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       ) : (
-        <p>{receipt ? tr("Review complete.") : tr("No cards due right now.")}</p>
+        <section className="review-deck rounded-[30px] bg-white p-8 text-center">
+          <img
+            alt=""
+            className="mx-auto h-36 object-contain"
+            src="/study/skill_reading_cutout.png"
+          />
+          <h2>{receipt ? tr("Review complete.") : tr("No cards due right now.")}</h2>
+          <a href="#knowledge-hub?study=words" className="ui-button">
+            {vi ? "Luyện tự do" : "Free practice"}
+          </a>
+        </section>
       )}
       {queue && !card && (
         <a className="ui-button" href="#today">

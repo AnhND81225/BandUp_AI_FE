@@ -296,9 +296,13 @@ export async function check(page, origin, artifacts) {
   await flip.click();
   assert.equal(reviewed, 0);
   await click("Show meaning");
-  await page.locator(".study-studio").screenshot({ animations: "disabled", path: artifacts + "/due-review.png" });
+  await page.locator(".review-deck").screenshot({ animations: "disabled", path: artifacts + "/due-review.png" });
   await click("Good");
   await page.getByRole("heading", { name: "second", exact: true }).waitFor();
+  await click("Next");
+  await page.getByRole("heading", { name: "third", exact: true }).waitFor();
+  await click("Previous");
+  assert.equal(reviewed,1);
   await click("Show meaning");
   await click("Again");
   await page.getByRole("heading", { name: "third", exact: true }).waitFor();

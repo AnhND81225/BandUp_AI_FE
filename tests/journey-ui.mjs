@@ -503,6 +503,7 @@ try {
   await page.locator(".journey-summary").getByRole("button", { name: "Progress" }).click();
   await page.waitForURL("**/#my-progress");
   await page.getByRole("heading", { name: "My Progress", exact: true }).waitFor();
+  await page.getByText("Assessment details", {exact:true}).click();
   await page.getByText("2 assessed · 1 independent").waitFor();
   assert.equal(await page.getByText("No assessed work yet").count(), 3);
   const chart = page.getByRole("region", { name: "Assessment activity" });

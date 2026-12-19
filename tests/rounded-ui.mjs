@@ -242,6 +242,10 @@ export function fixture(request, url) {
       mistakes: patterns,
       projection: updated,
       completedTaskCount: 12,
+      studyTime: [35, 50, 25, 60, 45, 70, 40].map((minutes, index) => ({
+        studyDate: "2026-12-" + String(8 + index).padStart(2, "0"),
+        seconds: minutes * 60,
+      })),
       activity: {
         today: "2026-12-14", currentDays: 7, bestDays: 7, studyDays: 7,
         recentDates: Array.from({ length: 7 }, (_, i) => "2026-12-" + String(14 - i).padStart(2, "0")),
@@ -263,6 +267,7 @@ export function fixture(request, url) {
       completedTaskCount: 0,
       trend: [],
     });
+  if(path==="/profile/vocabulary/due")return reply({items:[]});
   if (path === "/profile/skills") return reply({ items: [skill], projection });
   if (path === "/profile/mistakes")
     return reply({
@@ -549,6 +554,16 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
             : "";
       await page.goto(`${origin}/#${route}${query}`);
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
+      if (route === "writing-studio" && width === 1680) {
+        const timer = page.getByRole("timer", { name: "Writing practice timer" });
+        assert.equal(await timer.textContent(), "20:00");
+        const toggle = page.getByRole("button", { name: "Toggle timer" });
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+        await page.getByRole("button", { name: "Reset timer" }).click();
+        assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+        assert.equal(await timer.textContent(), "20:00");
+      }
       await page.locator("h1").first().waitFor();
       assert.ok(
         await page
@@ -571,7 +586,9 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           ["12", "1", "1"],
         );
         assert.equal(await page.getByRole("meter").count(), 2);
-        assert.equal(await page.locator("ol time").first().getAttribute("datetime"), "2026-12-08");
+        assert.equal(await page.locator(".study-time-days li").count(), 7);
+        assert.equal(await page.getByText("5 h 25 min", {exact:true}).count(), 1);
+        assert.equal(await page.locator('[aria-label="Assessed attempts by date"] time').first().getAttribute("datetime"), "2026-12-08");
         assert.doesNotMatch(
           await page.locator("body").innerText(),
           /exact-choice-v1|EVIDENCE_REVIEW_DUE|writing\.task2/,
@@ -738,7 +755,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         .locator(".ui-button, .action-pill-btn, .settings-button, .ui-control, .ui-surface")
         .evaluateAll((elements) =>
           elements.map((e) => [
-            e.matches(
+            e.matches(".skill-options a.ui-button") ? "shortcut" : e.matches(
               ".ui-button, .action-pill-btn, .settings-button, .knowledge-filters .ui-control",
             )
               ? "button"
@@ -750,7 +767,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         );
       for (const [kind, radius] of shapes)
         assert.ok(
-          kind === "surface"
+          kind === "shortcut" ? radius === 20 : kind === "surface"
             ? radius >= 24 && radius <= 28
             : kind === "button"
               ? radius === 999
@@ -921,10 +938,11 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.getByRole("dialog").getByRole("button", { name: "AI Studio" }).waitFor();
   await page.getByRole("button", { name: "Close navigation menu" }).click();
   await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
-  await page.getByRole("button", { name: "Hide AI Coach", exact: true }).click();
+  await page.getByRole("button", { name: "Collapse AI Coach panel", exact: true }).click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
   await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
   await page.getByRole("complementary", { name: "Contextual AI Coach" }).waitFor();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "5 min", exact: true }).click();
   await page.getByRole("button", { name: "Check again", exact: true }).click();
   await page.getByRole("button", { name: "Check again", exact: true }).waitFor();

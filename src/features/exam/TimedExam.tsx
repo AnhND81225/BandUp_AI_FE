@@ -197,12 +197,25 @@ export function Simulations() {
                   key={b.id}
                   className="flex flex-col items-start justify-between gap-6 rounded-[26px] bg-white p-6 ring-1 ring-[#0b1d3a]/6 sm:p-7"
                 >
-                  <strong>
-                    {b.title} · {b.minutes} {tr("min ·")}{" "}
-                    {b.sections?.length === 4
-                      ? "Four skills · microphone needed"
-                      : "Listening + Reading"}
-                  </strong>
+                  <div className="w-full">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#52627c]">
+                      <span>{b.track || track}</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock3 size={15} />
+                        {b.minutes} {vi ? "phút" : "min"}
+                      </span>
+                    </div>
+                    <h2 className="mt-3 text-[21px] font-medium tracking-[-0.02em]">{b.title}</h2>
+                    <p className="mt-2 text-sm text-[#52627c]">
+                      {b.sections?.length === 4
+                        ? vi
+                          ? "Bốn kỹ năng · Cần micrô"
+                          : "Four skills · microphone needed"
+                        : vi
+                          ? "Nghe + Đọc"
+                          : "Listening + Reading"}
+                    </p>
+                  </div>
                   <ActionPillButton disabled={busy || !!error} onClick={() => setPending(b)}>
                     {tr("Start exam")}
                   </ActionPillButton>

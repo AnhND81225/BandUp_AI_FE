@@ -159,7 +159,24 @@ export async function checkReading(page, origin, artifacts) {
   assert.equal(await page.getByText(word.sense).count(), 0);
   assert.equal(await page.getByText("Show evidence").count(), 0);
   assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
+  const progress = page.getByRole("progressbar", { name: "Questions answered" });
+  assert.equal(await progress.getAttribute("value"), "0");
+  if (listening) {
+    const panel = await page.locator(".listening-panel").boundingBox();
+    const player = await page.locator(".listen-original").boundingBox();
+    assert.ok(player.width >= panel.width - 2);
+    await click("Forward 10 seconds");
+    await click("Back 10 seconds");
+    assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
+  } else {
+    const paragraph = page.locator(".studio-paragraph").first();
+    await paragraph.click();
+    assert.equal(await paragraph.getAttribute("aria-pressed"), "true");
+    await paragraph.click();
+    assert.equal(await paragraph.getAttribute("aria-pressed"), "false");
+  }
   await page.getByLabel("Once a week").check();
+  assert.equal(await progress.getAttribute("value"), "1");
   await click("Save draft");
   await page.getByText("Answers saved").waitFor();
   await page.reload();

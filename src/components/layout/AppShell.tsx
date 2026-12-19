@@ -1,3 +1,4 @@
+import { Mascot } from "../common/Mascot";
 import { FloatingBar } from "./FloatingBar";
 import { StudyMascotCorner } from "../common/StudyMascotCorner";
 import { tr } from "../../i18n";
@@ -142,6 +143,13 @@ export function AppShell({
   const adminAccess = useAdminAccess();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [coachExpanded, setCoachExpanded] = useState(false);
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  React.useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktop(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [coachInput, setCoachInput] = useState("");
 
   const prompts: Partial<Record<typeof route, string>> = {
@@ -192,7 +200,7 @@ export function AppShell({
             key={item.route}
             type="button"
             onClick={() => {
-              navigate(item.route);
+              navigate(item.route, item.route === "knowledge-hub" ? { study: "due" } : undefined);
               onAfterSelect?.();
             }}
             aria-label={label}
@@ -214,16 +222,21 @@ export function AppShell({
 
   const renderCoachContent = (onClose: () => void) =>
     route === "diagnostic" ? (
-      <p role="note">
-        {tr(
-          "Coaching and hints are unavailable during diagnostic and independent transfer checks.",
-        )}
-      </p>
+      <>
+        <button type="button" className="self-end" aria-label={tr("Close")} onClick={onClose}>
+          <X />
+        </button>
+        <p role="note">
+          {tr(
+            "Coaching and hints are unavailable during diagnostic and independent transfer checks.",
+          )}
+        </p>
+      </>
     ) : (
       <>
         <header className="flex items-center gap-xs pb-md border-b border-border shrink-0">
-          <Sparkles size={20} aria-hidden className="text-primary shrink-0" />
-          <h2 className="font-title text-title-md flex-1">AI Coach</h2>
+          <Mascot variant="avatar" className="h-11 w-11 shrink-0" ariaLabel="BandUp AI Coach" />
+          <h2 className="font-title text-title-md flex-1">BandUp Coach</h2>
           {coachAttemptId && (
             <button
               type="button"
@@ -444,7 +457,9 @@ export function AppShell({
                 key={key}
                 aria-current={active ? "page" : undefined}
                 aria-label={key === "knowledge-hub" ? tr("Browse reviewed knowledge") : undefined}
-                onClick={() => navigate(key)}
+                onClick={() =>
+                  navigate(key, key === "knowledge-hub" ? { study: "due" } : undefined)
+                }
               >
                 {vi ? vn : en}
               </button>
@@ -587,13 +602,15 @@ export function AppShell({
           </div>
         )}
       {/* Desktop Collapsible AI Coach Right Panel */}
-      {coachOpen ? (
-        <aside
-          aria-label={tr("Contextual AI Coach")}
-          className="ui-coach-panel hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
-        >
-          {!coachExpanded && renderCoachContent(() => setCoachOpen(false))}
-        </aside>
+      {coachOpen && desktop && !coachExpanded ? (
+        <MobileDrawer right label={tr("Contextual AI Coach")} onClose={() => setCoachOpen(false)}>
+          <aside
+            aria-label={tr("Contextual AI Coach")}
+            className="ui-coach-panel flex flex-col min-h-0 gap-lg"
+          >
+            {renderCoachContent(() => setCoachOpen(false))}
+          </aside>
+        </MobileDrawer>
       ) : null}
     </div>
   );

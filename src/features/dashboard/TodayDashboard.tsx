@@ -4,7 +4,7 @@ import { CheckCircle2, Disc, Circle } from "lucide-react";
 import { tr } from "../../i18n";
 import { recommendation } from "../../services/nextAction";
 import { Award, Check, ChevronDown, RefreshCw } from "lucide-react";
-import { api } from "../../services/api";
+import { usePracticeHistory } from "../../hooks/usePracticeHistory";
 import { GrammarLink } from "../knowledge/Grammar";
 import { attempts, patternLabel, skillLabel } from "../mistakes/labels";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -314,8 +314,8 @@ function Journey({ subject }: { subject: string }) {
     rememberAssignment(subject, plan, task);
     navigate("learning-session");
   }
-  const diagnostic = useHistory("/practice/diagnostics", refresh);
-  const exams = useHistory("/practice/exams", refresh);
+  const diagnostic = usePracticeHistory("/practice/diagnostics", refresh);
+  const exams = usePracticeHistory("/practice/exams", refresh);
   const skills = measured?.filter((s) =>
     s.measurements.some(
       (m) => m.evidenceCount > 0 && m.comparisonKey.startsWith(profile.examTrack + "|"),
@@ -1074,20 +1074,4 @@ function Journey({ subject }: { subject: string }) {
       </div>
     </AppShell>
   );
-}
-function useHistory(path: string, refresh: number) {
-  const [rows, setRows] = useState<{ state: string }[]>();
-  useEffect(() => {
-    const c = new AbortController();
-    setRows(undefined);
-    api<{ state: string }[]>(path, { signal: c.signal })
-      .then((result) => {
-        if (!c.signal.aborted) setRows(result);
-      })
-      .catch(() => {
-        if (!c.signal.aborted) setRows(undefined);
-      });
-    return () => c.abort();
-  }, [path, refresh]);
-  return rows;
 }

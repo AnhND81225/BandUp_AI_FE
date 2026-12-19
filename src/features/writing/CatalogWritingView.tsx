@@ -1,3 +1,5 @@
+import { PracticeTimer } from "./PracticeTimer";
+import { StudioHeading } from "../../components/layout/StudioHeading";
 import { AppShell } from "../../components/layout/AppShell";
 import { StudyMascotCorner } from "../../components/common/StudyMascotCorner";
 import { tr } from "../../i18n";
@@ -109,7 +111,7 @@ function PracticeEditor({
   initialAttempt: Attempt | null;
 }) {
   const subject = useSessionSubject();
-  const { navigate, route } = useAppStore();
+  const { navigate, route, vietnamese: vi } = useAppStore();
   const root = `bandup_practice_v1:${encodeURIComponent(subject)}:${item.versionId}`;
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [versions, setVersions] = useState<Attempt[]>([]);
@@ -440,16 +442,10 @@ function PracticeEditor({
   return (
     <AppShell coachContext="Writing Studio" coachEnabled={attempt.mode === "GUIDED"}>
       <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
-        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
-          Back to Learning Hub
-        </button>
-        <h1 className="font-headline text-title-md">
-          {tr("Writing Studio ·")} {attempt.content.title}
-        </h1>
-        <span>
-          {attempt.mode === "GUIDED" ? "Guided" : "Independent"} {tr("practice · Started")}{" "}
-          {new Date(attempt.startedAt).toLocaleTimeString()}
-        </span>
+        <StudioHeading title={tr("Writing Studio")} subtitle={attempt.content.title} />
+        {attempt.state === "DRAFT" && (
+          <PracticeTimer key={attempt.id} minutes={attempt.content.minutes} vi={vi} />
+        )}
       </header>
       <div className="ui-editor-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
         <aside className="ui-editor-pane lg:col-span-5 p-lg bg-surface border-r border-border flex flex-col gap-md">
@@ -458,6 +454,10 @@ function PracticeEditor({
           <p>
             {tr("Content revision")} {attempt.contentVersion} · {attempt.content.minWords}{" "}
             {tr("suggested words")}
+          </p>
+          <p className="text-sm text-[#52627c]">
+            {attempt.mode === "GUIDED" ? "Guided" : "Independent"} {tr("practice · Started")}{" "}
+            {new Date(attempt.startedAt).toLocaleTimeString()}
           </p>
           {attempt.mode === "GUIDED" && attempt.state === "DRAFT" && !submitting && !conflict && (
             <Outline
@@ -489,7 +489,12 @@ function PracticeEditor({
           </details>
         </aside>
         <section className="ui-editor-pane lg:col-span-7 p-lg flex flex-col gap-lg min-w-0">
-          <label htmlFor="essay-editor">{tr("Your draft")}</label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="essay-editor">{tr("Your draft")}</label>
+            <span className="text-sm tabular-nums text-[#52627c]">
+              {text.trim() ? text.trim().split(/\s+/).length : 0} {vi ? "từ" : "words"}
+            </span>
+          </div>
           <textarea
             id="essay-editor"
             maxLength={100000}

@@ -131,6 +131,12 @@ export async function check(page, origin, artifacts) {
     await page.goto(origin + "/#my-progress");
     await capture(".skill-overview", "overview");
     assert.equal(await page.locator(".skill-options a").count(), 4);
+    assert.equal(await page.locator(".skill-options img").count(), 4);
+    assert.equal(await page.locator(".skill-options strong").count(), 1);
+    await page.locator(".skill-overview summary").click();
+    assert.equal(await page.locator(".skill-overview article:visible").count(), 4);
+    assert.equal(await page.locator(".skill-overview time").count(), 1);
+    await page.locator(".skill-overview summary").click();
     await page.locator(".skill-options a[href='#speaking-studio']").click();
     await page.locator(".voice-clock").waitFor();
     await capture(".voice-workspace", "recorder");

@@ -32,7 +32,7 @@
   color: #233e72;
 }
 .skill-group > summary:hover {
-  box-shadow: inset 0 0 0 2px #6b55cd55;
+  box-shadow: inset 0 0 0 2px #4262cd55;
 }
 .skill-group:not([open]) > summary .skill-chevron {
   transform: rotate(-90deg);
@@ -160,7 +160,7 @@
 }
 .progress-days button:hover,
 .progress-days button[aria-pressed="true"] {
-  background: #f1edff;
+  background: #edf4ff;
   color: #503399;
 }
 .progress-bar {
@@ -169,10 +169,10 @@
   border-radius: 6px 6px 2px 2px;
 }
 .progress-days button .progress-bar {
-  background: #9985da;
+  background: #8fd5f1;
 }
 .progress-days button[aria-pressed="true"] .progress-bar {
-  background: #6544be;
+  background: #4262cd;
 }
 .progress-day-note {
   display: grid;
@@ -205,7 +205,8 @@
   color: #625e75;
 }
 
-.study-time-days button .progress-bar { background: #b4c7ff; }
-.study-time-days button[aria-pressed="true"] .progress-bar { background: #5276ee; }
+.study-time-days {margin: 32px 0 10px;border-bottom:1px solid #0b1d3a14;}
+.study-time-days button .progress-bar { background: #8fd5f1b3; width:min(75%,44px);border-radius:10px 10px 0 0; }
+.study-time-days button .progress-bar[data-peak="true"] { background: #5b7cf0; }
 .study-time-days button[aria-pressed="true"],
 .study-time-days button:hover { background: #edf3ff; color: #294999; }

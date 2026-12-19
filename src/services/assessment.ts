@@ -9,6 +9,7 @@ export interface Finding {
   explanation: string;
   hint1: string;
   hint2: string;
+  suggestion?: string;
   category: string;
   confidence: number;
 }
@@ -88,4 +89,26 @@ export function evidenceSegments(text: string, findings: Finding[]) {
   }
   parts.push({ text: text.slice(offset) });
   return parts;
+}
+
+// Only unambiguous replacements may be previewed against the submitted UTF-16 offsets.
+export function previewableFindings(text: string, findings: Finding[]) {
+  return findings.filter(
+    (f) =>
+      typeof f.suggestion === "string" &&
+      f.suggestion.trim() &&
+      f.suggestion.length <= 2000 &&
+      !/[\p{Cc}\p{Cs}]/u.test(f.suggestion) &&
+      f.suggestion !== f.quote &&
+      Number.isInteger(f.start) &&
+      Number.isInteger(f.end) &&
+      f.start >= 0 &&
+      f.start < f.end &&
+      f.end <= text.length &&
+      text.slice(f.start, f.end) === f.quote &&
+      !findings.some(
+        (other) =>
+          other !== f && (other.id === f.id || (other.start < f.end && other.end > f.start)),
+      ),
+  );
 }

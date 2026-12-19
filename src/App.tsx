@@ -36,15 +36,10 @@ const LearningHubView = lazy(() =>
     default: module.LearningHubView,
   })),
 );
-const legacyPreview = import.meta.env.DEV && import.meta.env.VITE_LEGACY_PREVIEW === "true";
 const ListeningStudioView = lazy(() =>
-  legacyPreview
-    ? import("./features/listening/ListeningStudioView").then((module) => ({
-        default: module.ListeningStudioView,
-      }))
-    : import("./features/reading/ReadingPractice").then((module) => ({
-        default: module.ListeningPractice,
-      })),
+  import("./features/reading/ReadingPractice").then((module) => ({
+    default: module.ListeningPractice,
+  })),
 );
 const MistakeDNAView = lazy(() =>
   import("./features/mistakes/MistakeDNAView").then((module) => ({
@@ -57,13 +52,9 @@ const OnboardingView = lazy(() =>
   })),
 );
 const ReadingStudioView = lazy(() =>
-  legacyPreview
-    ? import("./features/reading/ReadingStudioView").then((module) => ({
-        default: module.ReadingStudioView,
-      }))
-    : import("./features/reading/ReadingPractice").then((module) => ({
-        default: module.ReadingPractice,
-      })),
+  import("./features/reading/ReadingPractice").then((module) => ({
+    default: module.ReadingPractice,
+  })),
 );
 const LearningSessionView = lazy(() =>
   import("./features/session/LearningSessionView").then((module) => ({

@@ -485,17 +485,6 @@ html:has(.floating-study-nav) {
 body:has(.ui-editor-grid) {
   background: var(--surface);
 }
-.ui-workflow-bar:has(+ .ui-editor-grid) {
-  max-width: 1332px;
-  margin: 18px auto;
-  border-radius: 28px;
-  background: white;
-  z-index: 10;
-  align-items: center;
-}
-.ui-workflow-bar + .ui-editor-grid {
-  max-width: 1380px;
-}
 .ui-editor-pane h2,
 .study-shell .ui-surface h2 {
   color: var(--ink);
@@ -509,11 +498,6 @@ body:has(.ui-editor-grid) {
 .study-shell .settings-step {
   background: #eff4ff;
   color: var(--brand-accent);
-}
-@media (max-width: 767px) {
-  .ui-workflow-bar:has(+ .ui-editor-grid) {
-    margin: 10px;
-  }
 }
 .floating-study-nav nav {
   position: absolute;
@@ -775,22 +759,6 @@ body:has(.ui-editor-grid) {
 .study-shell .ui-workspace:has(.ui-editor-grid) {
   max-width: calc(1380px - 2 * var(--gut));
   gap: 24px;
-}
-.study-shell .ui-workflow-bar:has(+ .ui-editor-grid) {
-  position: static;
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0 0 20px;
-  background: none;
-  z-index: auto;
-}
-.study-shell .ui-workflow-bar h1 {
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
 }
 .study-shell .ui-editor-grid {
   width: 100%;

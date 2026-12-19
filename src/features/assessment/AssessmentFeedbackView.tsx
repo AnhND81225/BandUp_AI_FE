@@ -17,6 +17,7 @@ import {
   byAttempt,
   getAssessment,
   evidenceSegments,
+  previewableFindings,
   retryAssessment,
   type Assessment,
   type Finding,
@@ -332,6 +333,11 @@ function WritingReview({
   const current = criteria[criterion];
   const findings = [...feedback.findings].sort((a, b) => a.start - b.start);
   const active = findings[selected];
+  const [applied, setApplied] = useState<string[]>([]);
+  const eligible = previewableFindings(attempt.text, findings);
+  const canPreview = eligible.includes(active);
+  const fixed = active && applied.includes(active.id);
+  const [practice, setPractice] = useState(false);
   const [steps, setSteps] = useState<SavedCorrection[]>([]);
   const [loadError, setLoadError] = useState("");
   useEffect(() => {
@@ -379,7 +385,16 @@ function WritingReview({
           <header className="review-switch">
             <h2>{vi ? "Bài viết đã đánh dấu" : "Annotated essay"}</h2>
             <span className="text-sm text-[#52627c]">
-              {findings.length} {vi ? "nhận xét" : findings.length === 1 ? "comment" : "comments"}
+              {eligible.length ? (
+                <span aria-live="polite">
+                  {applied.length}/{eligible.length} {vi ? "đã sửa" : "applied"}
+                </span>
+              ) : (
+                <>
+                  {findings.length}{" "}
+                  {vi ? "nhận xét" : findings.length === 1 ? "comment" : "comments"}
+                </>
+              )}
             </span>
           </header>
           <p>
@@ -391,12 +406,13 @@ function WritingReview({
                 <button
                   key={i}
                   className="essay-highlight"
+                  data-fixed={applied.includes(findings[index].id)}
                   ref={index === selected ? highlighted : null}
                   aria-pressed={index === selected}
                   aria-controls="writing-comment"
                   onClick={() => openComment(index)}
                 >
-                  {part.text}
+                  {applied.includes(findings[index].id) ? findings[index].suggestion : part.text}
                 </button>
               );
             })}
@@ -407,46 +423,94 @@ function WritingReview({
             ref={panel}
             id="writing-comment"
             tabIndex={-1}
-            className="ui-surface review-comment"
+            className="review-comment"
             aria-label={tr("Passage feedback")}
           >
-            <div className="review-switch">
-              <h2 aria-live="polite">
-                {tr("Comment")} {selected + 1} of {findings.length}
-              </h2>
-              <div>
-                <button
-                  aria-label={tr("Previous comment")}
-                  disabled={selected === 0}
-                  onClick={() => setSelected(selected - 1)}
-                >
-                  <ArrowLeft size={18} />
-                </button>
-                <button
-                  aria-label={tr("Next comment")}
-                  disabled={selected === findings.length - 1}
-                  onClick={() => setSelected(selected + 1)}
-                >
-                  <ArrowRight size={18} />
-                </button>
+            <div className="ui-surface review-suggestion">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <span className="review-category">{displayLabel(active.category)}</span>
+                <span className="text-[13px] text-[#52627c]">
+                  {criterionName(active.criterion)}
+                </span>
+              </div>
+              <p className="text-[14.5px] leading-[1.55]">{active.explanation}</p>
+              <div className="review-example">
+                <small>{vi ? "Bản gốc" : "Original"}</small>
+                <div className={canPreview ? "line-through" : ""}>{active.quote}</div>
+              </div>
+              {canPreview && (
+                <>
+                  <div className="review-example suggested">
+                    <small>{vi ? "Đề xuất" : "Suggested"}</small>
+                    <div>{active.suggestion}</div>
+                  </div>
+                  <ActionPillButton
+                    onClick={() =>
+                      setApplied((ids) =>
+                        fixed ? ids.filter((id) => id !== active.id) : [...ids, active.id],
+                      )
+                    }
+                  >
+                    {fixed ? (vi ? "Hoàn tác" : "Undo") : vi ? "Áp dụng" : "Apply fix"}
+                  </ActionPillButton>
+                  <small>
+                    {vi
+                      ? "Chỉ xem trước. Bài đã nộp không thay đổi."
+                      : "Preview only. Your submission stays unchanged."}
+                  </small>
+                  <button
+                    type="button"
+                    className="text-sm text-[#3858b7] cursor-pointer"
+                    aria-expanded={practice}
+                    onClick={() => setPractice(!practice)}
+                  >
+                    {vi ? "Tự sửa và kiểm tra" : "Practise your own correction"}
+                  </button>
+                </>
+              )}
+              <div hidden={canPreview && !practice}>
+                <div className="review-switch">
+                  <h2 aria-live="polite">
+                    {tr("Comment")} {selected + 1} of {findings.length}
+                  </h2>
+                  <div>
+                    <button
+                      aria-label={tr("Previous comment")}
+                      disabled={selected === 0}
+                      onClick={() => setSelected(selected - 1)}
+                    >
+                      <ArrowLeft size={18} />
+                    </button>
+                    <button
+                      aria-label={tr("Next comment")}
+                      disabled={selected === findings.length - 1}
+                      onClick={() => setSelected(selected + 1)}
+                    >
+                      <ArrowRight size={18} />
+                    </button>
+                  </div>
+                </div>
+                {hasMark && (
+                  <button
+                    className="ui-button ui-ghost"
+                    onClick={() => reveal(highlighted.current)}
+                  >
+                    {tr("Show in essay")}
+                  </button>
+                )}
+                {loadError && <p role="alert">{loadError}</p>}
+                {findings.map((finding, index) => (
+                  <div key={finding.id} hidden={selected !== index}>
+                    <FindingCard
+                      saved={steps.find((row) => row.findingId === finding.id)}
+                      finding={finding}
+                      assessment={assessment}
+                      attempt={attempt}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
-            {hasMark && (
-              <button className="ui-button ui-ghost" onClick={() => reveal(highlighted.current)}>
-                {tr("Show in essay")}
-              </button>
-            )}
-            {loadError && <p role="alert">{loadError}</p>}
-            {findings.map((finding, index) => (
-              <div key={finding.id} hidden={selected !== index}>
-                <FindingCard
-                  saved={steps.find((row) => row.findingId === finding.id)}
-                  finding={finding}
-                  assessment={assessment}
-                  attempt={attempt}
-                />
-              </div>
-            ))}
             {findings.length > 1 && (
               <div
                 className="review-list"
@@ -460,8 +524,10 @@ function WritingReview({
                     aria-pressed={index === selected}
                     onClick={() => openComment(index)}
                   >
-                    <span>{finding.quote}</span>
-                    <small>{displayLabel(finding.category)}</small>
+                    <span>
+                      {displayLabel(finding.category)} {applied.includes(finding.id) ? "✓" : ""}
+                    </span>
+                    <small>{criterionName(finding.criterion)}</small>
                   </button>
                 ))}
               </div>
@@ -669,9 +735,6 @@ function FindingCard({
   }
   return (
     <section className="review-finding">
-      <h3>{displayLabel(finding.category)}</h3>
-      <blockquote>{finding.quote}</blockquote>
-      <p>{finding.explanation}</p>
       <details className="review-disclosure">
         <summary>{tr("Hint 1")}</summary>
         {finding.hint1}

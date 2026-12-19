@@ -242,7 +242,10 @@ try {
   } else await checkSettings();
 } finally {
   await browser.close();
-  await new Promise((resolve) => server.close(resolve));
+  await new Promise((resolve) => {
+    server.close(resolve);
+    server.closeAllConnections();
+  });
 }
 async function checkSettings() {
   await settings();

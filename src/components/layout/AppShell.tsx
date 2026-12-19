@@ -567,7 +567,7 @@ export function AppShell({
       ) : null}
 
       <main className="ui-workspace flex-1 min-w-0 flex flex-col gap-xl">
-        {ROUTES[route].status === "PARTIAL" && ROUTES[route].note ? (
+        {route !== "speaking-studio" && ROUTES[route].status === "PARTIAL" && ROUTES[route].note ? (
           <p role="note" className="border border-border rounded p-md bg-surface-subtle">
             {ROUTES[route].note}
           </p>

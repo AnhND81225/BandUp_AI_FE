@@ -559,7 +559,7 @@ export function RecordedSpeaking() {
               </strong>
             </div>
             {voice.state === "OPEN" && (
-              <div className="voice-recorder" data-live={recording}>
+              <div className="voice-recorder" data-live={capturing}>
                 <div className="voice-clock">
                   <div className="voice-dial">
                     <svg viewBox="0 0 80 80" aria-hidden>

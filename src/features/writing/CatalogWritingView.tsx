@@ -479,12 +479,7 @@ function PracticeEditor({
           <h2>{vi ? "Đề bài" : "Prompt"}</h2>
           <p className="whitespace-pre-wrap">{attempt.content.prompt}</p>
           <p>
-            {tr("Content revision")} {attempt.contentVersion} · {attempt.content.minWords}{" "}
-            {tr("suggested words")}
-          </p>
-          <p className="text-sm text-[#52627c]">
-            {attempt.mode === "GUIDED" ? "Guided" : "Independent"} {tr("practice · Started")}{" "}
-            {new Date(attempt.startedAt).toLocaleTimeString()}
+            {vi ? "Tối thiểu" : "Min"} {attempt.content.minWords} {vi ? "từ" : "words"}
           </p>
           {attempt.mode === "GUIDED" && attempt.state === "DRAFT" && !submitting && !conflict && (
             <Outline
@@ -492,33 +487,6 @@ function PracticeEditor({
               attempt={{ ...attempt, text }}
               insert={(block) => edit([text, block].filter(Boolean).join("\n\n"))}
             />
-          )}
-          {versions.some((v) => v.id === attempt.id) && (
-            <details>
-              <summary>{tr("Earlier drafts in this session")}</summary>
-              {versions
-                .filter((v) => v.id === attempt.id)
-                .map((v) => (
-                  <details key={v.revision}>
-                    <summary>
-                      {tr("Revision")} {v.revision}
-                    </summary>
-                    <p className="whitespace-pre-wrap break-words">{v.text}</p>
-                  </details>
-                ))}
-            </details>
-          )}
-          <details className="text-body-sm ui-muted">
-            <summary>{tr("Attempt details")}</summary>
-            <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
-              {tr("Direct link to saved work")}
-            </a>
-            <p className="break-all">
-              {tr("Attempt:")} {attempt.id}
-            </p>
-          </details>
-          {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
-            <AddWord skill="Writing" />
           )}
         </aside>
         <section className="ui-editor-pane lg:col-span-7 p-lg flex flex-col gap-lg min-w-0">
@@ -575,9 +543,6 @@ function PracticeEditor({
             <span>
               {text.trim() ? text.trim().split(/\s+/).length : 0} {vi ? "từ" : "words"}
             </span>
-            <button className="ui-button" type="button" disabled={busy} onClick={checkServer}>
-              {tr("Check saved status")}
-            </button>
             {attempt.state === "DRAFT" ? (
               <>
                 <button
@@ -613,6 +578,50 @@ function PracticeEditor({
             )}
           </div>
         </section>
+        <details className="lg:col-span-12 text-sm">
+          <summary className="cursor-pointer py-2">
+            {vi ? "Công cụ và lịch sử" : "Tools and history"}
+          </summary>
+          <div className="grid gap-3 justify-items-start">
+            <p>
+              {tr("Content revision")} {attempt.contentVersion}
+            </p>
+            <p className="text-sm text-[#52627c]">
+              {attempt.mode === "GUIDED" ? "Guided" : "Independent"} {tr("practice · Started")}{" "}
+              {new Date(attempt.startedAt).toLocaleTimeString()}
+            </p>
+            <button className="ui-button" type="button" disabled={busy} onClick={checkServer}>
+              {tr("Check saved status")}
+            </button>
+            {versions.some((v) => v.id === attempt.id) && (
+              <details>
+                <summary>{tr("Earlier drafts in this session")}</summary>
+                {versions
+                  .filter((v) => v.id === attempt.id)
+                  .map((v) => (
+                    <details key={v.revision}>
+                      <summary>
+                        {tr("Revision")} {v.revision}
+                      </summary>
+                      <p className="whitespace-pre-wrap break-words">{v.text}</p>
+                    </details>
+                  ))}
+              </details>
+            )}
+            <details className="text-body-sm ui-muted">
+              <summary>{tr("Attempt details")}</summary>
+              <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
+                {tr("Direct link to saved work")}
+              </a>
+              <p className="break-all">
+                {tr("Attempt:")} {attempt.id}
+              </p>
+            </details>
+            {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
+              <AddWord skill="Writing" />
+            )}
+          </div>
+        </details>
         {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (
           <p className="lg:col-span-12" role="alert">
             {tr(

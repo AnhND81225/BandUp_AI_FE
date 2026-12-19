@@ -8,7 +8,7 @@ import {
   type Replay,
   type Cue,
 } from "../listening/ListeningPlayer";
-import { Clock3 } from "lucide-react";
+import { ArrowLeft, MessageSquare, Clock3 } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -104,14 +104,16 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
           : "Choose an answer independently. After submission, compare it with the passage and save useful words."
       }
     >
-      <StudioHeading
-        title={tr(title)}
-        subtitle={
-          profile.examTrack +
-          " · " +
-          (listening ? tr("Listening practice") : tr("Passage practice"))
-        }
-      />
+      {!location.attemptId && (
+        <StudioHeading
+          title={tr(title)}
+          subtitle={
+            profile.examTrack +
+            " · " +
+            (listening ? tr("Listening practice") : tr("Passage practice"))
+          }
+        />
+      )}
       {location.invalidResource ? (
         <p role="alert">{tr("Invalid practice link.")}</p>
       ) : location.attemptId ? (
@@ -277,7 +279,8 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
     [assisted, setAssisted] = useState(false);
   const [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
-  const { navigate, vietnamese: vi } = useAppStore();
+  const [hint, setHint] = useState<"unused" | "open" | "closed">("unused");
+  const { navigate, profile, vietnamese: vi } = useAppStore();
   const submitKey = useRef({ revision: -1, key: "" });
   const words = useRef<(HTMLDivElement | null)[]>([]);
   const mark = useRef<HTMLElement>(null);
@@ -393,16 +396,27 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
   return (
     <section className="reading-stack">
       <div className="reading-nav">
-        <ActionPillButton
-          disabled={busy}
-          onClick={() => {
-            if (!dirty || window.confirm(tr("Leave without saving your latest answers?")))
-              navigate(listening ? "listening-studio" : "reading-studio");
-          }}
-          tone="secondary"
-        >
-          {listening ? tr("All recordings") : tr("All passages")}
-        </ActionPillButton>
+        <div className="studio-heading">
+          <button
+            type="button"
+            className="studio-back"
+            aria-label={listening ? tr("All recordings") : tr("All passages")}
+            disabled={busy}
+            onClick={() => {
+              if (!dirty || window.confirm(tr("Leave without saving your latest answers?")))
+                navigate(listening ? "listening-studio" : "reading-studio");
+            }}
+          >
+            {" "}
+            <ArrowLeft size={17} />{" "}
+          </button>
+          <div>
+            <p>
+              {profile.examTrack} · {listening ? tr("Listening practice") : tr("Passage practice")}
+            </p>
+            <h1>{tr(listening ? "Listening Studio" : "Reading Studio")}</h1>
+          </div>
+        </div>
         {p && (
           <strong
             role="status"
@@ -421,9 +435,34 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                 className="studio-answer-progress"
               />
             )}
+            {!listening && !submitted && (
+              <button
+                className="studio-hint"
+                type="button"
+                aria-pressed={hint === "open"}
+                disabled={busy}
+                onClick={() => {
+                  if (hint === "unused") {
+                    setAssisted(true);
+                    setDirty(true);
+                  }
+                  setHint(hint === "open" ? "closed" : "open");
+                }}
+              >
+                <MessageSquare size={15} />
+                {vi ? "Gợi ý" : "Hint"}
+              </button>
+            )}
           </strong>
         )}
       </div>
+      {hint === "open" && !submitted && (
+        <p role="status">
+          {vi
+            ? "Tìm từ khóa trong câu hỏi và đối chiếu ý nghĩa với đoạn văn."
+            : "Find the key words in the question and compare their meaning with the passage."}
+        </p>
+      )}
       {error && (
         <p role="alert">
           {error}{" "}
@@ -475,11 +514,11 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
           {listening ? (
             <ListeningPlayer
               player={player}
+              title={p.title}
               id={p.id}
               versionId={p.versionId}
               cues={outcome?.feedback?.transcript}
             >
-              <h2>{p.title}</h2>
               <p>{p.prompt}</p>
               <small>
                 {p.source?.label} {p.source?.attribution}
@@ -503,7 +542,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                         onClick={() => setParagraph(paragraph === i ? undefined : i)}
                       >
                         <span>
-                          {vi ? "Đoạn" : "Paragraph"} {i + 1}
+                          {vi ? "Đoạn" : "Paragraph"} {i < 26 ? String.fromCharCode(65 + i) : i + 1}
                         </span>
                         {part}
                       </button>
@@ -546,32 +585,31 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
               )}
             </article>
           )}
-          <div className="reading-stack">
+          <div className="reading-stack studio-questions">
             {p.questions.map((q, i) => {
               const review = rows?.find((r) => r.questionId === q.id);
               return (
                 <article className="ui-surface reading-stack" key={q.id}>
                   <fieldset disabled={busy || submitted}>
                     <legend>
-                      {i + 1}. {q.prompt}
+                      <span>{i + 1}.</span> {q.prompt}
                     </legend>
-                    {q.choices.map((choice, j) => (
-                      <label className="reading-choice" key={j}>
-                        <input
-                          type="radio"
-                          name={q.id}
-                          checked={answers[q.id] === j}
-                          onChange={() => {
-                            setAnswers({ ...answers, [q.id]: j });
-                            setDirty(true);
-                          }}
-                        />
-                        <span aria-hidden className="choice-letter">
-                          {String.fromCharCode(65 + j)}
-                        </span>
-                        {choice}
-                      </label>
-                    ))}
+                    <div className="studio-choices">
+                      {q.choices.map((choice, j) => (
+                        <label className="reading-choice" key={j}>
+                          <input
+                            type="radio"
+                            name={q.id}
+                            checked={answers[q.id] === j}
+                            onChange={() => {
+                              setAnswers({ ...answers, [q.id]: j });
+                              setDirty(true);
+                            }}
+                          />
+                          {choice}
+                        </label>
+                      ))}
+                    </div>
                   </fieldset>
                   {review && (
                     <div className="reading-evidence">
@@ -622,7 +660,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                   <input
                     type="checkbox"
                     checked={assisted}
-                    disabled={busy || decodeAnswers(attempt.text).assisted}
+                    disabled={busy || hint !== "unused" || decodeAnswers(attempt.text).assisted}
                     onChange={(e) => {
                       setAssisted(e.target.checked);
                       setDirty(true);

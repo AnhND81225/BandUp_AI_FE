@@ -6,7 +6,7 @@ import { useAppStore } from "../../store/useAppStore";
 export function Outline({ attempt, insert }: { attempt: Attempt; insert: (text: string) => void }) {
   const { selectedAIStudio, vietnamese: vi } = useAppStore();
   const [expanded, setExpanded] = useState(selectedAIStudio === "Brainstorm Assistant");
-  const [notes, setNotes] = useState(["", "", ""]);
+  const [notes, setNotes] = useState(["", "", "", ""]);
   const prompts =
     attempt.content.type === "WRITING_TASK_1"
       ? [
@@ -18,6 +18,9 @@ export function Outline({ attempt, insert }: { attempt: Attempt; insert: (text: 
           "What position will you defend?",
           "What reason and concrete example support it?",
           "What alternative view will you address?",
+          vi
+            ? "Bạn sẽ kết luận như thế nào?"
+            : "How will you restate your position in the conclusion?",
         ];
   const block = notes
     .map((v) => v.trim())

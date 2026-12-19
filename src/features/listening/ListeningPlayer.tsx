@@ -167,6 +167,7 @@ export function ListeningPlayer({
   id,
   versionId,
   cues,
+  title,
   exam = false,
   children,
   player,
@@ -174,12 +175,14 @@ export function ListeningPlayer({
   id: string;
   versionId: string;
   cues?: Cue[];
+  title?: string;
   exam?: boolean;
   children?: ReactNode;
   player: Ref<Replay>;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState("");
+  const [speed, setSpeed] = useState(1);
   const [active, setActive] = useState(-1);
   const stopAt = useRef<number | null>(null);
   const frame = useRef(0);
@@ -208,8 +211,12 @@ export function ListeningPlayer({
       <section className="listen-original">
         <div className="listen-heading">
           <span>
-            <Headphones size={17} />
-            {tr("Original audio")}
+            {title || (
+              <>
+                <Headphones size={17} />
+                {tr("Original audio")}
+              </>
+            )}
           </span>
           {!exam && (
             <div className="listen-skip">
@@ -230,19 +237,39 @@ export function ListeningPlayer({
               ))}
             </div>
           )}
-          <select
-            aria-label={tr("Playback speed")}
-            defaultValue="1"
-            onChange={(e) => {
-              if (audio.current) audio.current.playbackRate = Number(e.target.value);
-            }}
-          >
-            {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-              <option key={rate} value={rate}>
-                {rate}×
-              </option>
-            ))}
-          </select>
+          {exam ? (
+            <select
+              aria-label={tr("Playback speed")}
+              defaultValue="1"
+              onChange={(e) => {
+                if (audio.current) audio.current.playbackRate = Number(e.target.value);
+              }}
+            >
+              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                <option key={rate} value={rate}>
+                  {rate}×
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="listen-rates" role="group" aria-label={tr("Playback speed")}>
+              {[0.75, 1, 1.25].map((rate) => (
+                <button
+                  type="button"
+                  key={rate}
+                  aria-pressed={speed === rate}
+                  onClick={() => {
+                    if (audio.current) {
+                      audio.current.playbackRate = rate;
+                      setSpeed(rate);
+                    }
+                  }}
+                >
+                  {rate}×
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <Track
           audio={audio}

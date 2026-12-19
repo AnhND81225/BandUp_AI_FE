@@ -357,3 +357,18 @@
 .assessment-page .review-workbench .ui-surface {
   padding: clamp(20px, 2.4vw, 32px);
 }
+
+.study-shell .review-workbench .review-comment {padding:0;border-radius:0;min-width:0;}
+.study-shell .review-workbench .review-suggestion {display:grid;gap:17px;padding:24px;font-size:14px;}
+.review-category {border-radius:6px;padding:4px 10px;font-size:12px;background:#fef3c7;color:#a44a0b}
+.review-example {padding:11px 14px;background:#f7f9fc;color:#52627c;border-radius:12px;}
+.review-example small {display:block;margin-bottom:4px;}
+.review-example.suggested {background:#f0fdfa;color:var(--ink);margin-top:-8px;}
+.review-example.suggested small {color:#0f766e}
+.review-suggestion > small {color:var(--ink-muted);margin-top:-10px}
+.essay-highlight[data-fixed=true] {color:#166534;background:#dcfce7;box-shadow:none;}
+.review-list {background:white;border:1px solid var(--line);border-radius:24px;padding:0 20px;margin-top:14px;}
+.review-list button {position:relative;padding-right:14px;}
+.review-list button:first-child {border:0}
+.review-list button::after {content:"";position:absolute;right:0;top:45%;width:8px;height:8px;background:#7da1ff;border-radius:50%;}
+.review-list button[aria-pressed=true]::after {background:#d97706;}

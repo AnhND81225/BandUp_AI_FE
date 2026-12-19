@@ -59,11 +59,3 @@
   font-size: clamp(26px, 5vw, 36px);
   font-weight: 700;
 }
-.ui-workspace-topbar .language-picker {
-  margin-right: auto;
-}
-@media (max-width: 767px) {
-  .ui-workspace-topbar .language-picker {
-    display: none;
-  }
-}

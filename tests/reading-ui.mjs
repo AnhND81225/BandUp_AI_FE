@@ -169,6 +169,11 @@ export async function checkReading(page, origin, artifacts) {
     await click("Back 10 seconds");
     assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
   } else {
+    await click("Hint");
+    const assisted = page.getByLabel("I used help on this passage");
+    assert.ok(await assisted.isChecked());
+    await click("Hint");
+    assert.ok(await assisted.isDisabled());
     const paragraph = page.locator(".studio-paragraph").first();
     await paragraph.click();
     assert.equal(await paragraph.getAttribute("aria-pressed"), "true");
@@ -187,7 +192,8 @@ export async function checkReading(page, origin, artifacts) {
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
   if (listening) {
     await page.getByText("Transcript", { exact: true }).waitFor();
-    await page.getByLabel("Playback speed").selectOption("0.75");
+    await page.getByRole("button", {name:"0.75×",exact:true}).click();
+    if (await page.locator("audio").first().evaluate(el => el.playbackRate) !== 0.75) throw Error("Playback rate");
     await click("Mute Listening recording");
     await click("Play Listening recording");
     await page.locator(".listen-lines [aria-current]").first().waitFor();

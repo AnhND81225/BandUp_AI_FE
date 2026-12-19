@@ -12,7 +12,7 @@ This checkout includes [M12 connected learning](docs/M12-LEARNING.md) and [M13 A
 
 [M18 Personalized Learning Intelligence](docs/M18-PERSONALIZED-LEARNING.md) shows one next step for the selected session length. Active lessons come first, followed by assigned work. Without an assignment, the learner can start a diagnostic, review due words or practise a repeated grammar pattern. [M19 Diagnostic Studio](docs/M19-CONTENT-DIAGNOSTIC.md) lets authors check coverage and prepare diagnostic drafts for independent review. Learners can filter published checks and see correct, incorrect and skipped answers by skill.
 
-[M20 guided learning](docs/M20-GUIDED-LEARNING.md) prepares a daily plan from saved preferences and lets learners choose English or Vietnamese at first use, in navigation or in Settings. The account preference applies on the next load on other devices. AI Coach and revision prompts request explanations in that language. IELTS tasks, examples and source quotations stay in English. Today keeps the full journey behind **View details**. Review offers four ratings, and My Progress separates active study time from assessed attempts.
+[M20 guided learning](docs/M20-GUIDED-LEARNING.md) prepares a daily plan from saved preferences and lets learners choose English or Vietnamese at first use, in navigation or in Settings. The account preference applies on the next load on other devices. AI Coach and revision prompts request explanations in that language. IELTS tasks, examples and source quotations stay in English. Today pairs the daily mission and the interactive 3D mascot with a goal summary. **Recommended for you** brings back unfinished practice and highlights a skill to work on. **View details** opens the full journey. Review offers four ratings, and My Progress separates active study time from assessed attempts.
 
 The [route manifest](src/services/routes.ts) records availability. A working screen can still require published content, permissions or a configured provider.
 
@@ -25,11 +25,11 @@ The [route manifest](src/services/routes.ts) records availability. A working scr
 
 ## 2. Product screenshots
 
-These are captures of the running frontend with synthetic accounts and API responses from the [Journey](tests/journey-ui.mjs), [public entry](tests/public-ui.mjs) and [route](tests/settings-ui.mjs) browser checks. They demonstrate the interface only. Select an image for full resolution.
+These are captures of the running frontend with synthetic accounts and API responses from the [Today](tests/today-ui.mjs), [Journey](tests/journey-ui.mjs), [public entry](tests/public-ui.mjs) and [route](tests/settings-ui.mjs) browser checks. They demonstrate the interface only. Select an image for full resolution.
 
 | Learning Journey | Assigned lesson |
 | --- | --- |
-| [![Today, skills and review shortcuts](docs/screenshots/journey.png)](docs/screenshots/journey.png) | [![Practice step in a learning session](docs/screenshots/session.png)](docs/screenshots/session.png) |
+| [![Today, recommendations and review shortcuts](docs/screenshots/journey.png)](docs/screenshots/journey.png) | [![Practice step in a learning session](docs/screenshots/session.png)](docs/screenshots/session.png) |
 | **Assessment and feedback** | **Mistake DNA** |
 | [![Annotated essay and correction panel](docs/screenshots/assessment.png)](docs/screenshots/assessment.png) | [![Mistake review and evidence](docs/screenshots/mistake-dna.png)](docs/screenshots/mistake-dna.png) |
 | **My Progress** | **Admin Console** |
@@ -122,7 +122,7 @@ tests/                Browser fixtures and legacy safety checks
 ops/                  Nginx configuration and container checks
 ```
 
-[StudyLoading](src/components/common/StudyLoading.tsx) covers session, profile, route and studio loading. [WritingModes](src/features/writing/WritingModes.tsx) connects Draft and Feedback through the existing saved-attempt routes. [StudioHeading](src/components/layout/StudioHeading.tsx) provides a shared return to Practice. [ProgressOverview](src/features/skill-tree/ProgressOverview.tsx) combines dashboard evidence with exam history through [usePracticeHistory](src/hooks/usePracticeHistory.ts). Today uses the same hook. [WordCard](src/features/reading/WordCard.tsx) presents both practice modes. [DueReview](src/features/reading/DueReview.tsx) owns rating submissions and checks the returned revision. [studyWeek](src/services/adaptive.ts) builds the shared date range for Today and My Progress and returns a nullable total when evidence is incomplete.
+[StudyLoading](src/components/common/StudyLoading.tsx) covers session, profile, route and studio loading. [WritingModes](src/features/writing/WritingModes.tsx) connects Draft and Feedback through the existing saved-attempt routes. [StudioHeading](src/components/layout/StudioHeading.tsx) provides a shared return to Practice. [ProgressOverview](src/features/skill-tree/ProgressOverview.tsx) combines dashboard evidence with exam history through [usePracticeHistory](src/hooks/usePracticeHistory.ts). Today uses the same hook. [Recommendations](src/features/dashboard/Recommendations.tsx) reads up to 50 recent attempt summaries and uses dashboard coverage to suggest at most three distinct skills. It excludes tasks in the current plan from draft links. [WordCard](src/features/reading/WordCard.tsx) presents both practice modes. [DueReview](src/features/reading/DueReview.tsx) owns rating submissions and checks the returned revision. [studyWeek](src/services/adaptive.ts) builds the shared date range for Today and My Progress and returns a nullable total when evidence is incomplete.
 
 [useStudyTime](src/hooks/useStudyTime.ts) sends a short activity signal through the authenticated API client. [StudyTimeChart](src/features/skill-tree/StudyTimeChart.tsx) reads the separate dashboard series.
 
@@ -164,6 +164,7 @@ node tests/settings-ui.mjs --coach
 node tests/settings-ui.mjs --exam
 node tests/settings-ui.mjs --m12
 node tests/settings-ui.mjs --m20
+node tests/settings-ui.mjs --today
 node tests/settings-ui.mjs --diagnostic-bank
 npm run test:admin-ui
 node tests/rag-upload-ui.mjs
@@ -172,7 +173,7 @@ npm run test:journey-ui
 npm run test:rounded-ui
 ```
 
-`npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes at six widths, the Writing timer, draft protection, highlighted comments, Settings and the Admin tabs. The Reading and Listening suites check paragraph focus, answer counts, playback layout and transcript gating. The Coach suite checks history, drafts, full screen and mobile recovery.
+`npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes at six widths, the Writing timer, draft protection, highlighted comments, Settings and the Admin tabs. The Today check requires WebGL 2 and verifies the live Three.js canvas, practice navigation, unavailable history and active exam priority. The Reading and Listening suites check paragraph focus, answer counts, playback layout and transcript gating. The Coach suite checks history, drafts, full screen and mobile recovery.
 
 For isolated service integration run `python3 scripts/local-check.py --frontend --operations --speaking` from the backend root with Docker and the backend prerequisites. This uses synthetic identities and simulated providers.
 

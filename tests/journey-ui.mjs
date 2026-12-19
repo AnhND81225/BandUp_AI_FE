@@ -115,6 +115,7 @@ await context.route("**/*", async (route) => {
   if (path === "/profile/study-time") return json({pulseId:crypto.randomUUID()});
   if (path === "/profile/me") return json(profile);
   if (path === "/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
+  if (path === "/practice/attempts") return json([]);
   if (path === "/practice/diagnostics") return json(mode === "new" ? [] : [{ state: "SUBMITTED" }]);
   if (path === "/practice/exams") {
     if (mode === "missing-history") return json({ detail: "History unavailable" }, 503);

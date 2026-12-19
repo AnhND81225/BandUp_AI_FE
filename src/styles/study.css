@@ -374,8 +374,8 @@ body:has(.study-shell, .guide-setup, .study-wait-page),
 }
 .study-today {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 63fr) minmax(0, 37fr);
+  gap: 20px;
 }
 .study-shell .action-pill-dark,
 .study-entry .action-pill-dark {
@@ -531,8 +531,10 @@ body:has(.ui-editor-grid) {
   font-size: 13px;
   color: #0b1d3ab3;
 }
-.study-shell .journey-heading {
-  margin-bottom: 16px;
+.study-shell .journey-heading h1 {
+  font-size: clamp(29px, 4cqw, 44px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 .study-mission,
 .journey-summary {
@@ -546,17 +548,20 @@ body:has(.ui-editor-grid) {
     0 0 0 1px #0b1d3a0f,
     0 18px 48px -32px #0b1d3a33;
 }
+.study-mission {background:linear-gradient(115deg,#eef5ff,#d9e8ff);padding-block:12px;}
 .study-mission .journey-next,
 .study-mission .mission-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  background: transparent;
   padding: 0;
   border: none;
   box-shadow: none;
   gap: 16px;
 }
 .mission-body {
+  padding-block: 16px;
   flex: 1;
   min-width: 0;
 }
@@ -566,11 +571,11 @@ body:has(.ui-editor-grid) {
 }
 .study-mission .journey-next h3,
 .study-mission .mission-empty h3 {
-  font: 400 clamp(24px, 2.5vw, 34px)/1.12 var(--font-sans);
+  font: 600 clamp(24px, 2.5vw, 34px)/1.12 var(--font-sans);
   letter-spacing: -0.025em;
   color: var(--ink);
 }
-.study-mission strong {
+.study-mission .journey-next strong, .study-mission strong {
   font-size: 13px;
   color: var(--accent);
   font-weight: 500;
@@ -590,20 +595,14 @@ body:has(.ui-editor-grid) {
   align-items: stretch;
   gap: 0;
   justify-content: center;
-  background: linear-gradient(130deg, #f4f9ff, white, #eef4ff);
-  font-size: 14.5px;
+  padding-block: 22px;
+  font-size: 15px;
 }
-.journey-summary h2 {
-  font-size: 19px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-.journey-summary svg {
-  flex-shrink: 0;
-}
-.study-skill-row {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
+.journey-summary > div:first-child span, .journey-summary > button {color:#395fce;font-weight:500;}
+.journey-summary h2 {margin-top:8px;font-size:clamp(23px,2.6cqw,33px);font-weight:600;letter-spacing:-.035em;}
+.study-shell .journey-summary .journey-track {max-width:none;color:var(--ink-muted);}
+.study-shell .journey-summary .journey-track i {height:9px;background:#dce4f2;}
+.study-shell .journey-summary .journey-track .reached {background:var(--accent);}
 .learning-journey .journey-hero {
   display: flex;
   justify-content: space-between;
@@ -738,11 +737,6 @@ body:has(.ui-editor-grid) {
     display: none;
   }
 }
-@container (max-width:990px) {
-  .study-skill-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @container (max-width:600px) {
   .study-mission {
     flex-direction: column;
@@ -752,9 +746,7 @@ body:has(.ui-editor-grid) {
     max-width: 100%;
     align-self: center;
   }
-  .study-skill-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .study-mission {gap:0;}
 }
 .study-shell .ui-workspace:has(.ui-editor-grid) {
   max-width: calc(1380px - 2 * var(--gut));

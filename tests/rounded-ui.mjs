@@ -264,6 +264,7 @@ export function fixture(request, url) {
       skills: { items: [skill], projection },
       mistakes: [],
       projection,
+      coverage: [{skill:"READING", attempts:2, independent:1, latestMisses:2, freshIndependent:1}],
       baseline: [],
       completedTaskCount: 0,
       trend: [],
@@ -421,6 +422,16 @@ export function fixture(request, url) {
         startedAt: "2026-12-09T09:10:00Z",
       })),
     );
+  if (path === "/practice/attempts" && url.searchParams.get("limit") === "50") {
+    const draft = { state:"DRAFT", track:"Academic", startedAt:"2026-12-09T09:10:00Z" };
+    return reply([
+      {...draft,id:id(51),contentType:"WRITING_TASK_1",title:"University education online"},
+      {...draft,id:id(53),contentType:"WRITING_TASK_2",title:"Older writing draft"},
+      {...draft,id:id(54),contentType:"READING",title:"Submitted passage",state:"SUBMITTED"},
+      {...draft,id:id(55),contentType:"LISTENING",title:"Research Library Orientation"},
+      {...draft,id:id(56),contentType:"READING",title:"Different track",track:"General"},
+    ]);
+  }
   if (path === "/practice/attempts") return reply([]);
   if (path.startsWith("/practice/attempts/") && path.endsWith("/draft")) {
     const body = request.postDataJSON();
@@ -696,6 +707,15 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         }
         await page.getByRole("button", { name: "Practise your own correction" }).click();
         await page.evaluate(() => scrollTo(0, 0));
+      }
+      if (route === "today") {
+        const list = page.locator(".today-recommendations");
+        await list.locator('a[href="#listening-studio?attempt=' + id(55) + '"]').waitFor();
+        assert.deepEqual(await list.locator("li a").evaluateAll(nodes => nodes.map(a=>a.getAttribute("href"))), [
+          "#writing-task1?attempt="+id(51), "#reading-studio", "#listening-studio?attempt="+id(55)
+        ]);
+        assert.equal(await list.getByRole("link",{name:"Explore all practice"}).getAttribute("href"),"#learning-hub");
+        await page.locator(".study-mission .home-model").waitFor();
       }
       if (route === "learning-hub") {
         const filters = page.getByRole("group", { name: "Filter by skill" });

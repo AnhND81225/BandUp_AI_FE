@@ -1,7 +1,8 @@
 import { missionReasons } from "../session/missionReasons";
-import { HomeSkills, HomeReview } from "./HomeSkills";
+import { HomeReview } from "./HomeReview";
+import { Recommendations } from "./Recommendations";
 import { Mascot } from "../../components/common/Mascot";
-import { CheckCircle2, Disc, Circle } from "lucide-react";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { tr } from "../../i18n";
 import { recommendation } from "../../services/nextAction";
 import { Award, Check, ChevronDown, RefreshCw } from "lucide-react";
@@ -372,6 +373,20 @@ function Journey({ subject }: { subject: string }) {
     setDetailsOpen(true);
     requestAnimationFrame(() => document.getElementById("journey-stages")?.focus());
   }
+  const now = new Date();
+  const greeting =
+    now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";
+  const target = roadmap?.targetBand.toFixed(1) ?? profile.targetBand.replace("Band ", "");
+  const track = knownStages && (
+    <div className="journey-track">
+      <div aria-hidden="true">
+        {stages.map((stage) => (
+          <i key={stage.title} className={stage.done ? "reached" : ""} />
+        ))}
+      </div>
+      <small>{vi ? `Đã đạt ${reached}/4 cột mốc` : `${reached} of 4 milestones reached`}</small>
+    </div>
+  );
   const blocked = plan?.availability === "NO_ELIGIBLE_REVIEWED_CONTENT";
   const emptySession =
     blocked &&
@@ -405,13 +420,15 @@ function Journey({ subject }: { subject: string }) {
       <div className="learning-journey">
         <header className="journey-heading">
           <h1 aria-label={vi ? "Hành trình" : "Learning Journey"}>
-            {vi ? "Chào" : "Hi"} {profile.name.split(" ").slice(-2).join(" ")}
+            {vi ? "Xin chào" : greeting}, {profile.name.trim()}
           </h1>
-
-          <button onClick={() => navigate("settings")} className="text-[14px] font-medium">
-            {vi ? "Mục tiêu" : "Target"}{" "}
-            <span className="text-[#5b7cf0]">{profile.targetBand.replace("Band ", "")}</span>
-          </button>
+          <time className="text-[15px] text-[#52627c]">
+            {now.toLocaleDateString(vi ? "vi-VN" : "en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </time>
         </header>
         {recordError && <p role="alert">{recordError}</p>}
         {planError && <p role="alert">{planError}</p>}
@@ -423,7 +440,7 @@ function Journey({ subject }: { subject: string }) {
           <div className="study-mission">
             <div className="mission-body">
               <div className="mission-empty">
-                <strong>{vi ? "Hôm nay" : "Your next step"}</strong>
+                <strong>{vi ? "Nhiệm vụ hôm nay" : "Today’s mission"}</strong>
                 <h3>{vi ? "Chọn bước tiếp theo" : "Choose your next lesson"}</h3>
                 <button className="halden-btn lg" onClick={openPlan}>
                   {vi ? "Xem lộ trình" : "View study plan"} <span className="halden-btn-dot" />
@@ -473,7 +490,7 @@ function Journey({ subject }: { subject: string }) {
                         ? "Hôm nay"
                         : finished
                           ? "Plan complete · Optional practice"
-                          : "Your next step"}
+                          : "Today’s mission"}
                     </strong>
                     <h3>
                       {vi
@@ -502,9 +519,9 @@ function Journey({ subject }: { subject: string }) {
                     )}
                   </div>
                   {advice.href ? (
-                    <a className="ui-button" href={advice.href}>
+                    <ActionPillButton href={advice.href}>
                       {vi ? "Bắt đầu" : advice.label}
-                    </a>
+                    </ActionPillButton>
                   ) : (
                     <ActionPillButton
                       disabled={busy}
@@ -526,9 +543,7 @@ function Journey({ subject }: { subject: string }) {
                 !inExam && (
                   <section className="journey-next" aria-label={tr("Daily mission")}>
                     <div>
-                      <strong>
-                        {vi ? "Hôm nay" : "Today’s mission"} · {studyDate(plan.studyDate)}
-                      </strong>
+                      <strong>{vi ? "Hôm nay" : "Today’s mission"}</strong>
                       <h3>
                         {plan.refreshPending && nextTask?.state !== "ACTIVE"
                           ? "Finding your next lesson…"
@@ -605,52 +620,68 @@ function Journey({ subject }: { subject: string }) {
             />
           </div>
           <section className="journey-summary">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2>{vi ? "Hành trình" : "Journey"}</h2>
+            <div className="flex items-center justify-between">
+              <span>{vi ? "Hành trình học tập" : "Learning journey"}</span>
               <button
-                className="flex items-center gap-1 text-[13px] text-primary cursor-pointer min-h-10"
-                aria-controls="journey-details"
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen(!detailsOpen)}
+                type="button"
+                aria-label={vi ? "Tiến độ" : "Progress"}
+                onClick={() => navigate("my-progress")}
+                className="grid place-items-center rounded-full bg-[#f1f5fb] cursor-pointer size-9"
               >
-                {detailsOpen ? (vi ? "Thu gọn" : "Hide details") : vi ? "Chi tiết" : "View details"}
-                <ChevronDown size={15} className={detailsOpen ? "rotate-180" : ""} aria-hidden />
+                <ArrowUpRight size={19} />
               </button>
             </div>
-            <ol className="mt-6 space-y-4">
-              {stages.map((stage, index) => (
-                <li key={stage.title} className="flex items-center gap-3.5">
-                  {stage.done ? (
-                    <CheckCircle2 size={18} color="#0d9488" />
-                  ) : current === index ? (
-                    <Disc size={18} color="#5b7cf0" />
-                  ) : (
-                    <Circle size={18} color="#0b1d3a40" />
-                  )}
-                  <span className={current === index ? "text-[#5b7cf0]" : "text-[#52627c]"}>
-                    {vi
-                      ? ["Kiểm tra đầu vào", "Xây nền tảng", "Kiểm tra kỹ năng", "Thi thử"][index]
-                      : stage.title}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {detailsOpen ? (
+              <p className="mt-3">
+                {vi
+                  ? "Mục tiêu, các giai đoạn và hoạt động học ở bên dưới."
+                  : "Your goal, milestones and study activity are below."}
+              </p>
+            ) : (
+              <>
+                <h2>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-left"
+                    onClick={() => navigate("settings")}
+                  >
+                    {vi ? "Chinh phục Band" : "Road to Band"} {target}
+                  </button>
+                </h2>
+                {track}
+              </>
+            )}
             <button
-              onClick={() => navigate("my-progress")}
-              className="mt-7 flex w-full cursor-pointer items-center justify-between rounded-full bg-[#eef4fb] px-4 py-2.5 text-[13.5px] font-medium"
+              type="button"
+              className="flex items-center gap-2 mt-4 cursor-pointer min-h-9 self-start"
+              aria-controls="journey-details"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen(!detailsOpen)}
             >
-              {vi ? "Tiến độ" : "Progress"}
-              <span aria-hidden>↗</span>
+              {detailsOpen ? (vi ? "Thu gọn" : "Hide details") : vi ? "Chi tiết" : "View details"}
+              <ArrowRight size={17} aria-hidden className={detailsOpen ? "-rotate-90" : ""} />
             </button>
           </section>
         </div>
         {!detailsOpen && !inExam && (
           <>
-            <HomeSkills lang={vi ? "vi" : "en"} />
+            {exams && plan && data && !restricted && !plan.refreshPending && (
+              <Recommendations
+                data={data}
+                plan={plan}
+                track={profile.examTrack}
+                vi={vi}
+                refresh={refresh}
+              />
+            )}
             <HomeReview
               lang={vi ? "vi" : "en"}
               mistakes={data?.mistakes.length}
-              due={data?.nextAction?.kind === "REVIEW_WORDS" ? data.nextAction.dueCount : undefined}
+              due={
+                data?.nextAction?.kind === "REVIEW_WORDS"
+                  ? data.nextAction.dueCount
+                  : data?.scheduledWords
+              }
             />
           </>
         )}
@@ -665,24 +696,12 @@ function Journey({ subject }: { subject: string }) {
                 {profile.examTrack} IELTS · {vi ? "Mục tiêu" : "Your goal"}
               </span>
               <h2>
-                {vi ? "Chinh phục Band" : "Road to Band"}{" "}
-                {roadmap?.targetBand.toFixed(1) ?? profile.targetBand.replace("Band ", "")}
+                {vi ? "Chinh phục Band" : "Road to Band"} {target}
               </h2>
               {roadmap && (
                 <p>{vi ? roadmap.dailyMinutes + " phút mỗi ngày" : scheduleLabel(roadmap)}</p>
               )}
-              {knownStages && (
-                <div className="journey-track">
-                  <div aria-hidden="true">
-                    {stages.map((stage) => (
-                      <i key={stage.title} className={stage.done ? "reached" : ""} />
-                    ))}
-                  </div>
-                  <small>
-                    {reached} {tr("of 4 milestones reached")}
-                  </small>
-                </div>
-              )}
+              {detailsOpen && track}
               {stages.every((s) => s.done) && (
                 <p>{tr("All four milestones reached. Keep practising and review your results.")}</p>
               )}

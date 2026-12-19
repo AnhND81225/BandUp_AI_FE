@@ -1,0 +1,134 @@
+.study-shell .ui-workspace:has(.writing-bar) {
+  max-width: calc(1380px - 2 * var(--gut));
+  gap: 24px;
+}
+.writing-bar,
+.writing-tools,
+.writing-modes,
+.writing-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.writing-bar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+}
+.study-shell .writing-bar h1 {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.writing-modes {
+  background: #eef2f8;
+  gap: 0;
+  border-radius: 999px;
+  padding: 4px;
+}
+.writing-modes button {
+  font: 500 13px/1.5 var(--font-sans);
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: #52627c;
+  cursor: pointer;
+}
+.writing-modes [aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  cursor: default;
+}
+.writing-tip {
+  font-size: 14px;
+  color: #294697;
+}
+.study-shell .writing-grid {
+  gap: 24px;
+  align-items: stretch;
+}
+.study-shell .writing-grid .ui-editor-pane {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: white;
+  overflow-wrap: anywhere;
+  gap: 14px;
+}
+.study-shell .writing-grid textarea.writing-paper {
+  width: 100%;
+  flex: 1;
+  min-height: 380px;
+  resize: vertical;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 15.5px;
+  line-height: 1.78;
+  color: var(--ink);
+}
+.writing-paper:focus-visible {
+  outline: 2px solid #5b7cf0;
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+.writing-footer {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  gap: 8px;
+}
+.writing-footer > span:first-child {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-right: auto;
+}
+.writing-grid aside details {
+  font-size: 14px;
+  color: #1d2f4f;
+}
+.writing-grid aside summary {
+  cursor: pointer;
+}
+.writing-outline {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.writing-grid .ui-editor-pane > [role="status"] {
+  margin-top: auto;
+}
+@media (max-width: 540px) {
+  .writing-tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .writing-modes button {
+    padding-inline: 10px;
+  }
+}
+
+.writing-outline {
+  font-size: 14px;
+}
+.writing-outline h3 {
+  font-weight: 600;
+}
+.writing-outline li {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0;
+  line-height: 1.5;
+}
+.writing-outline li span {
+  color: #4664c2;
+}
+.writing-outline details summary {
+  font-size: 13px;
+  color: #3858b7;
+}
+.writing-grid .writing-footer .ui-button {
+  background: #f1f5fb;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 13px;
+}

@@ -16,7 +16,7 @@ The bilingual page introduces four skills with illustrated cards. Signed-out cal
 
 - TypeScript lint and production build passed with Vite `envDir:false`.
 - API 53, Admin 7 and legacy safety 4 checks PASS.
-- Public browser suite PASS: 390/768/1024/1440px, clipping, concise copy, reduced-motion pin removal, animated text/CTA reveal, landing/login/back navigation, loading/disabled action, backend error/retry, native OAuth destination and preserved `#settings` return location.
+- Public browser suite PASS: 390/768/1024/1440px, clipping, concise copy, reduced-motion pin removal, animated text/CTA reveal, landing/login/back navigation, session loading with sign-in hidden until the identity check resolves, backend error/retry, native OAuth destination and preserved `#settings` return location.
 - Existing combined Settings/rounded browser suite PASS: save/conflict/CSRF, consented import, privacy confirmation/cancellation, native logout, all 18 routes across six widths (108 combinations), seven Admin tabs across three widths, mobile drawer focus, Speaking consent, Dashboard real/unknown values and toolbar shortcuts.
 - Zero unexpected API requests or browser runtime errors in the public suite. Browser requests use synthetic local HTTP fixtures; identity navigation terminates at a synthetic page. No provider calls or hosted identity acceptance test.
 - Desktop/mobile screenshots visually inspected; local evidence in ignored `artifacts/public/` and `artifacts/settings/`.

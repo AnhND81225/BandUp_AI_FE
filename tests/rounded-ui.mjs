@@ -554,7 +554,17 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
             : "";
       await page.goto(`${origin}/#${route}${query}`);
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
+      if (route === "learning-session") {
+        await page.getByRole("heading",{name:"Assigned lesson"}).waitFor();
+        assert.equal(await page.locator(".assessment-page").count(),0);
+      }
       if (route === "writing-studio" && width === 1680) {
+        const modes = page.getByRole("group",{name:"Writing mode"});
+        const feedback = modes.getByRole("button",{name:"Feedback"});
+        await feedback.click();
+        await page.getByText(/Submit your response to get feedback/).waitFor();
+        assert.equal(await modes.getByRole("button",{name:"Draft"}).getAttribute("aria-pressed"),"true");
+        await feedback.click();
         const timer = page.getByRole("timer", { name: "Writing practice timer" });
         assert.equal(await timer.textContent(), "20:00");
         const toggle = page.getByRole("button", { name: "Toggle timer" });
@@ -626,6 +636,14 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       }
       if (route === "assessment") {
         await page.locator(".review-essay").waitFor();
+        await page.getByRole("heading",{name:"Annotated essay"}).waitFor();
+        const historyWidth = await page.getByLabel("Assessment history", {exact:true}).evaluate(el=>el.clientWidth);
+        assert.ok(historyWidth >= 220, "Keep the selected assessment readable at " + width);
+        assert.equal(await page.locator(".writing-modes [aria-pressed=true]").textContent(),"Feedback");
+        assert.equal(await page.locator(".review-list button").count(),2);
+        await page.locator(".review-list button").last().click();
+        await page.getByText("Comment 2 of 2").waitFor();
+        await page.getByRole("button", { name: "Previous comment" }).click();
         assert.equal(await page.locator(".review-essay p").textContent(), essay);
         assert.equal(await page.locator(".review-finding:visible").count(), 1);
         assert.ok(

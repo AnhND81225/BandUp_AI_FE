@@ -45,7 +45,7 @@ const NAV_ITEMS: NavItem[] = [
     route: "learning-hub",
     label: "Learning Hub",
     icon: BookOpen,
-    matchRoutes: ["learning-hub", "reading-studio", "listening-studio"],
+    matchRoutes: ["learning-hub", "reading-studio", "listening-studio", "assessment"],
   },
   { route: "ai-studio", label: "AI Studio", icon: Sparkles },
   { route: "knowledge-hub", label: "Knowledge Hub", icon: Library },

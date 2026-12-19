@@ -1,3 +1,5 @@
+import { StudyLoading } from "../../components/common/StudyLoading";
+import { WritingModes } from "./WritingModes";
 import { PracticeTimer } from "./PracticeTimer";
 import { StudioHeading } from "../../components/layout/StudioHeading";
 import { AppShell } from "../../components/layout/AppShell";
@@ -76,20 +78,23 @@ export function CatalogWritingView() {
     });
     return () => controller.abort();
   }, [subject, route, locationKey, retry]);
+  if (!item && !error) return <StudyLoading>Loading published task…</StudyLoading>;
   if (!item)
     return (
-      <main className="p-xl flex flex-col gap-lg">
-        <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
-        <p role="status">{error || "Loading published task…"}</p>
-        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
-          {tr("Choose a task")}
-        </button>
-        {error ? (
-          <button className="ui-button" type="button" onClick={() => setRetry((n) => n + 1)}>
-            {tr("Retry task")}
+      <AppShell coachContext="Writing Studio" coachEnabled={false}>
+        <section className="ui-surface p-8 flex flex-col items-start gap-4">
+          <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
+          <p role="alert">{error}</p>
+          <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
+            {tr("Choose a task")}
           </button>
-        ) : null}
-      </main>
+          {error ? (
+            <button className="ui-button" type="button" onClick={() => setRetry((n) => n + 1)}>
+              {tr("Retry task")}
+            </button>
+          ) : null}
+        </section>
+      </AppShell>
     );
   return (
     <PracticeEditor
@@ -118,6 +123,7 @@ function PracticeEditor({
   const [text, setText] = useState("");
   const [status, setStatus] = useState("Loading saved attempt…");
   const [retainedText, setRetainedText] = useState<string | null>(null);
+  const [explainFeedback, setExplainFeedback] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [conflictReady, setConflictReady] = useState(false);
   const [problem, setProblem] = useState("");
@@ -425,31 +431,52 @@ function PracticeEditor({
       if (mounted.current) setBusy(false);
     }
   }
+  if (!attempt && !problem && status === "Loading saved attempt…")
+    return <StudyLoading>{tr(status)}</StudyLoading>;
   if (!attempt)
     return (
-      <main className="p-xl">
-        <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
-        <p role="status">{tr(status)}</p>
-        {problem ? <p role="alert">{problem}</p> : null}
-        <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
-          {tr("Reload saved attempt")}
-        </button>
-        <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
-          {tr("Back to catalog")}
-        </button>
-      </main>
+      <AppShell coachContext="Writing Studio" coachEnabled={false}>
+        <section className="ui-surface flex flex-col items-start gap-4 p-8">
+          <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
+          <p role="status">{tr(status)}</p>
+          {problem ? <p role="alert">{problem}</p> : null}
+          <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
+            {tr("Reload saved attempt")}
+          </button>
+          <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
+            {tr("Back to catalog")}
+          </button>
+        </section>
+      </AppShell>
     );
   return (
     <AppShell coachContext="Writing Studio" coachEnabled={attempt.mode === "GUIDED"}>
-      <header className="ui-workflow-bar sticky top-0 bg-surface border-b border-border p-lg flex flex-wrap justify-between gap-md">
+      <header className="writing-bar">
         <StudioHeading title={tr("Writing Studio")} subtitle={attempt.content.title} />
-        {attempt.state === "DRAFT" && (
-          <PracticeTimer key={attempt.id} minutes={attempt.content.minutes} vi={vi} />
-        )}
+        <div className="writing-tools">
+          {attempt.state === "DRAFT" && (
+            <PracticeTimer key={attempt.id} minutes={attempt.content.minutes} vi={vi} />
+          )}
+          <WritingModes
+            disabled={submitting}
+            onSwitch={() =>
+              attempt.state === "SUBMITTED"
+                ? navigate("assessment", { attempt: attempt.id })
+                : setExplainFeedback((v) => !v)
+            }
+          />
+        </div>
       </header>
-      <div className="ui-editor-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
+      {explainFeedback && attempt.state === "DRAFT" && (
+        <p role="status" className="writing-tip">
+          {vi
+            ? "Hãy lưu và nộp bài để nhận phản hồi. Bản nháp của bạn vẫn ở đây."
+            : "Submit your response to get feedback. You can keep editing your draft here."}
+        </p>
+      )}
+      <div className="ui-editor-grid writing-grid grid grid-cols-1 lg:grid-cols-12 min-w-0">
         <aside className="ui-editor-pane lg:col-span-5 p-lg bg-surface border-r border-border flex flex-col gap-md">
-          <h2>{tr("Task prompt")}</h2>
+          <h2>{vi ? "Đề bài" : "Prompt"}</h2>
           <p className="whitespace-pre-wrap">{attempt.content.prompt}</p>
           <p>
             {tr("Content revision")} {attempt.contentVersion} · {attempt.content.minWords}{" "}
@@ -483,30 +510,33 @@ function PracticeEditor({
           )}
           <details className="text-body-sm ui-muted">
             <summary>{tr("Attempt details")}</summary>
+            <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
+              {tr("Direct link to saved work")}
+            </a>
             <p className="break-all">
               {tr("Attempt:")} {attempt.id}
             </p>
           </details>
+          {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
+            <AddWord skill="Writing" />
+          )}
         </aside>
         <section className="ui-editor-pane lg:col-span-7 p-lg flex flex-col gap-lg min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="essay-editor">{tr("Your draft")}</label>
-            <span className="text-sm tabular-nums text-[#52627c]">
-              {text.trim() ? text.trim().split(/\s+/).length : 0} {vi ? "từ" : "words"}
-            </span>
-          </div>
+          <label className="sr-only" htmlFor="essay-editor">
+            {tr("Your draft")}
+          </label>
           <textarea
             id="essay-editor"
             maxLength={100000}
             readOnly={attempt.state === "SUBMITTED" || submitting}
             value={text}
             onChange={(e) => edit(e.target.value)}
-            className="ui-control min-h-96 w-full border border-border rounded-lg bg-surface p-lg"
+            placeholder={vi ? "Bắt đầu viết bài…" : "Start writing your essay…"}
+            className="writing-paper"
           />
-          <p role="status">{tr(status)}</p>
-          <a className="ui-button" href={routeHash(route, { attempt: attempt.id })}>
-            {tr("Direct link to saved work")}
-          </a>
+          <p role="status" className="text-sm text-[#52627c]">
+            {tr(status)}
+          </p>
           {problem ? <p role="alert">{problem}</p> : null}
           {retainedText ? (
             <details>
@@ -541,7 +571,10 @@ function PracticeEditor({
               </button>
             </section>
           ) : null}
-          <div className="flex flex-wrap gap-md">
+          <div className="writing-footer">
+            <span>
+              {text.trim() ? text.trim().split(/\s+/).length : 0} {vi ? "từ" : "words"}
+            </span>
             <button className="ui-button" type="button" disabled={busy} onClick={checkServer}>
               {tr("Check saved status")}
             </button>
@@ -566,37 +599,27 @@ function PracticeEditor({
                 </ActionPillButton>
               </>
             ) : (
-              <button className="ui-button" type="button" disabled={busy} onClick={reattempt}>
-                {tr("Start linked reattempt")}
-              </button>
+              <>
+                <button className="ui-button" type="button" disabled={busy} onClick={reattempt}>
+                  {tr("Start linked reattempt")}
+                </button>
+                <ActionPillButton
+                  disabled={busy}
+                  onClick={() => navigate("assessment", { attempt: attempt.id })}
+                >
+                  {vi ? "Xem nhận xét" : "Inspect feedback"}
+                </ActionPillButton>
+              </>
             )}
           </div>
         </section>
-        <aside className="ui-editor-pane lg:col-span-12 p-lg bg-surface border-l border-border">
-          <h2>{tr("Assessment")}</h2>
-          {(attempt.mode === "GUIDED" || attempt.state === "SUBMITTED") && (
-            <AddWord skill="Writing" />
-          )}
-          <button
-            className="ui-button"
-            type="button"
-            onClick={() => navigate("assessment", { attempt: attempt.id })}
-          >
-            {tr("Open saved assessment")}
-          </button>
-          {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (
-            <p role="alert">
-              {tr(
-                "Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.",
-              )}
-            </p>
-          ) : null}
-          <p>
-            {attempt.state === "SUBMITTED"
-              ? "Your response is submitted and read-only. Open saved assessment to check the worker status and feedback."
-              : "Save and submit your response. AI feedback requires eligible reviewed knowledge and available quota."}
+        {attempt.state === "SUBMITTED" && attempt.publicationStatus === "FAILED" ? (
+          <p className="lg:col-span-12" role="alert">
+            {tr(
+              "Your submitted response is saved, but delivery needs operator support. Keep this attempt reference; do not submit a duplicate.",
+            )}
           </p>
-        </aside>
+        ) : null}
         <div className="studio-companion">
           <StudyMascotCorner emotion="focused" />
         </div>

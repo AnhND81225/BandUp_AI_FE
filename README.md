@@ -25,13 +25,13 @@ The [route manifest](src/services/routes.ts) records availability. A working scr
 
 ## 2. Product screenshots
 
-These are captures of the running frontend with synthetic accounts and API responses from the [Journey](tests/journey-ui.mjs) and [route](tests/settings-ui.mjs) browser checks. They demonstrate the interface only. Select an image for full resolution.
+These are captures of the running frontend with synthetic accounts and API responses from the [Journey](tests/journey-ui.mjs), [public entry](tests/public-ui.mjs) and [route](tests/settings-ui.mjs) browser checks. They demonstrate the interface only. Select an image for full resolution.
 
 | Learning Journey | Assigned lesson |
 | --- | --- |
 | [![Today, skills and review shortcuts](docs/screenshots/journey.png)](docs/screenshots/journey.png) | [![Practice step in a learning session](docs/screenshots/session.png)](docs/screenshots/session.png) |
 | **Assessment and feedback** | **Mistake DNA** |
-| [![Saved assessment review](docs/screenshots/assessment.png)](docs/screenshots/assessment.png) | [![Mistake review and evidence](docs/screenshots/mistake-dna.png)](docs/screenshots/mistake-dna.png) |
+| [![Annotated essay and correction panel](docs/screenshots/assessment.png)](docs/screenshots/assessment.png) | [![Mistake review and evidence](docs/screenshots/mistake-dna.png)](docs/screenshots/mistake-dna.png) |
 | **My Progress** | **Admin Console** |
 | [![Skill progress view](docs/screenshots/my-progress.png)](docs/screenshots/my-progress.png) | [![Administrator permissions](docs/screenshots/admin.png)](docs/screenshots/admin.png) |
 
@@ -39,8 +39,8 @@ These are captures of the running frontend with synthetic accounts and API respo
 
 1. **Set a goal.** Choose a target band, an optional exam date and daily practice time. Prepare a lesson or skip setup and return later. A target stays separate from assessed ability.
 2. **Choose a lesson.** [Learning Journey](docs/UI-LEARNING-JOURNEY-HANDOFF.md) shows stages toward the target, a daily plan and a study streak. Choose a time budget or resume an assigned step. Returning from an exercise uses the assignment version confirmed by the server. The mission explains repeated mistakes and lessons carried over from yesterday. A missing reviewed task can leave a step unavailable.
-3. **Submit work.** Open Writing Task 1 or 2, edit a revision and check the save state. The word count updates as you write. Start, pause or reset the optional practice timer without submitting. Submission freezes that version. Reading lets you focus on a paragraph. Listening places playback above the questions and unlocks transcript review after submission. Learning Hub opens each skill and shows the two most recent saved essays. Expand the list to reopen older work by ID. Knowledge Hub groups optional vocabulary fields under Optional details. Mock Tests shows the duration and timer rules before you confirm a new exam.
-4. **Review feedback.** Choose Review to open the due queue. Previous and Next move between unrated cards without changing the schedule. Flip a vocabulary card to reveal its meaning and see the last saved rating when available. Only a confirmed Again, Hard, Good or Easy review changes its schedule. Return to the assessment while processing continues. Inspect cited text, hints and a guided correction. [AI Coach](docs/UI-COACH-HANDOFF.md) uses a saved guided Writing attempt for personalized replies. Expand Sources on a verified reply to read the cited excerpts. The separate reference search lets you compare up to five matches across skills without sending a chat message.
+3. **Submit work.** Open Writing Task 1 or 2, edit a revision and check the save state. The [Draft view](docs/screenshots/writing.png) keeps the prompt beside the editor. Guided practice offers numbered outline prompts and optional notes. The word count updates as you write. Start, pause or reset the optional practice timer without submitting. Submission freezes that version. Feedback on a draft explains how to submit and leaves the editor open. Once submitted, choose Feedback or Inspect feedback to see the saved revision. Reading lets you focus on a paragraph. Listening places playback above the questions and unlocks transcript review after submission. Learning Hub opens each skill and shows the two most recent saved essays. Expand the list to reopen older work by ID. Knowledge Hub groups optional vocabulary fields under Optional details. Mock Tests shows the duration and timer rules before you confirm a new exam.
+4. **Review feedback.** Choose Review to open the due queue. Previous and Next move between unrated cards without changing the schedule. Flip a vocabulary card to reveal its meaning and see the last saved rating when available. Only a confirmed Again, Hard, Good or Easy review changes its schedule. Return to the assessment while processing continues. Select a highlighted passage or a comment to inspect the explanation, hints and guided correction. The summary, criteria, sources and assessment history follow the essay. Draft returns to the read-only submission. Start a linked reattempt for a new version. [AI Coach](docs/UI-COACH-HANDOFF.md) uses a saved guided Writing attempt for personalized replies. Expand Sources on a verified reply to read the cited excerpts. The separate reference search lets you compare up to five matches across skills without sending a chat message.
 5. **Check the skill again.** Mistake DNA groups findings. A guided correction starts repair. Fresh independent checks on separate dates supply evidence for resolution and mastery. My Progress brings together milestones, weekly study time, four skill shortcuts and focus areas. Open **Assessment details** under the shortcuts for independent checks and dates when coverage is available. My Progress highlights the suggested studio on one of four skill cards based on recent misses, overdue checks and missing evidence. The count shows how many skills have assessed work. The seven-day total counts assessed attempts and shows a dash when a studied day lacks detail. Active study time shows recorded time for the last seven local days. Select a bar to see that day’s duration. A focused study tab pauses tracking after one minute without input. Milestones and skill accuracy stay separate from IELTS bands.
 6. **Manage account data.** Settings groups language, target band and exam date with learning preferences. Language changes save separately. Settings supports explicit legacy import and confirmed export or deletion requests. Export completion requires a final manifest. Deletion goes through controlled processing.
 
@@ -70,7 +70,7 @@ flowchart LR
   G --> D["Five domain services"]
 ```
 
-[App](src/App.tsx) selects lazy feature views. Hash routes carry validated resource IDs so a saved attempt can be reopened. [AuthGate](src/features/auth/AuthGate.tsx) resolves session access. Admin-only users can reach authorized tools without completing learner onboarding.
+[App](src/App.tsx) selects lazy feature views. Hash routes carry validated resource IDs so a saved attempt can be reopened. [AuthGate](src/features/auth/AuthGate.tsx) resolves session access. The [loading view](docs/screenshots/loading.png) stays visible during the session check so learners avoid a flash of the public page. A direct link to an unselected lesson offers Today and assessment history. Admin-only users can reach authorized tools without completing learner onboarding.
 
 The [floating header](src/components/layout/FloatingBar.tsx) accepts controls from its caller and has no dependency on learner context. Public and Admin screens use device language. Learner screens save language through the profile service. [React Context](src/store/useAppStore.tsx) holds shared UI state. Feature hooks manage [drafts](src/hooks/useSavedDraft.ts), [coach conversations](src/hooks/useSavedCoach.ts) and [preferences](src/hooks/useLearnerPreferences.ts). The server owns saved revisions, results and access decisions. A browser recovery copy cannot confirm a successful save.
 
@@ -122,7 +122,7 @@ tests/                Browser fixtures and legacy safety checks
 ops/                  Nginx configuration and container checks
 ```
 
-[StudioHeading](src/components/layout/StudioHeading.tsx) provides a shared return to Practice. [ProgressOverview](src/features/skill-tree/ProgressOverview.tsx) combines dashboard evidence with exam history through [usePracticeHistory](src/hooks/usePracticeHistory.ts). Today uses the same hook. [WordCard](src/features/reading/WordCard.tsx) presents both practice modes. [DueReview](src/features/reading/DueReview.tsx) owns rating submissions and checks the returned revision. [studyWeek](src/services/adaptive.ts) builds the shared date range for Today and My Progress and returns a nullable total when evidence is incomplete.
+[StudyLoading](src/components/common/StudyLoading.tsx) covers session, profile, route and studio loading. [WritingModes](src/features/writing/WritingModes.tsx) connects Draft and Feedback through the existing saved-attempt routes. [StudioHeading](src/components/layout/StudioHeading.tsx) provides a shared return to Practice. [ProgressOverview](src/features/skill-tree/ProgressOverview.tsx) combines dashboard evidence with exam history through [usePracticeHistory](src/hooks/usePracticeHistory.ts). Today uses the same hook. [WordCard](src/features/reading/WordCard.tsx) presents both practice modes. [DueReview](src/features/reading/DueReview.tsx) owns rating submissions and checks the returned revision. [studyWeek](src/services/adaptive.ts) builds the shared date range for Today and My Progress and returns a nullable total when evidence is incomplete.
 
 [useStudyTime](src/hooks/useStudyTime.ts) sends a short activity signal through the authenticated API client. [StudyTimeChart](src/features/skill-tree/StudyTimeChart.tsx) reads the separate dashboard series.
 
@@ -162,6 +162,7 @@ node tests/settings-ui.mjs --reading
 node tests/settings-ui.mjs --listening
 node tests/settings-ui.mjs --coach
 node tests/settings-ui.mjs --exam
+node tests/settings-ui.mjs --m12
 node tests/settings-ui.mjs --m20
 node tests/settings-ui.mjs --diagnostic-bank
 npm run test:admin-ui
@@ -171,7 +172,7 @@ npm run test:journey-ui
 npm run test:rounded-ui
 ```
 
-`npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes at six widths, the Writing timer, Settings and the Admin tabs. The Reading and Listening suites check paragraph focus, answer counts, playback layout and transcript gating. The Coach suite checks history, drafts, full screen and mobile recovery.
+`npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes at six widths, the Writing timer, draft protection, highlighted comments, Settings and the Admin tabs. The Reading and Listening suites check paragraph focus, answer counts, playback layout and transcript gating. The Coach suite checks history, drafts, full screen and mobile recovery.
 
 For isolated service integration run `python3 scripts/local-check.py --frontend --operations --speaking` from the backend root with Docker and the backend prerequisites. This uses synthetic identities and simulated providers.
 

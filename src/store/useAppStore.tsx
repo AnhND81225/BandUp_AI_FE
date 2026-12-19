@@ -1,3 +1,4 @@
+import { StudyLoading } from "../components/common/StudyLoading";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSessionSubject } from "../features/auth/AuthGate";
 import { useLearnerPreferences } from "../hooks/useLearnerPreferences";
@@ -64,6 +65,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLocationKey(window.location.hash);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  if ((!preferences.profile || !preferences.savedPreferences) && !preferences.profileError)
+    return <StudyLoading>Loading your profile…</StudyLoading>;
   if (!preferences.profile || !preferences.savedPreferences)
     return (
       <main className="p-xl" role="status">

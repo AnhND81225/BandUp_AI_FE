@@ -1,3 +1,4 @@
+import { StudyLoading } from "./components/common/StudyLoading";
 import { useStudyTime } from "./hooks/useStudyTime";
 import { useTranslation } from "react-i18next";
 import { appLocation } from "./services/routes";
@@ -143,15 +144,7 @@ function BandUpRouter() {
   };
   return (
     <RouteBoundary key={route}>
-      <Suspense
-        fallback={
-          <p role="status" className="brand-loading">
-            Loading page…
-          </p>
-        }
-      >
-        {page()}
-      </Suspense>
+      <Suspense fallback={<StudyLoading>Loading page…</StudyLoading>}>{page()}</Suspense>
     </RouteBoundary>
   );
 }
@@ -169,13 +162,7 @@ function AuthenticatedApp() {
   if (adminRoute)
     return (
       <RouteBoundary key="admin">
-        <Suspense
-          fallback={
-            <p role="status" className="brand-loading">
-              Loading Admin…
-            </p>
-          }
-        >
+        <Suspense fallback={<StudyLoading>Loading Admin…</StudyLoading>}>
           <AdminAccessView />
         </Suspense>
       </RouteBoundary>

@@ -1,3 +1,4 @@
+import { missionReasons } from "../session/missionReasons";
 import { HomeSkills, HomeReview } from "./HomeSkills";
 import { Mascot } from "../../components/common/Mascot";
 import { CheckCircle2, Disc, Circle } from "lucide-react";
@@ -27,13 +28,6 @@ import {
 } from "../../services/adaptive";
 import "./journey.css";
 import type { StudyDuration } from "../../types/bandup";
-const missionReasons: Record<string, string> = {
-  BASELINE_REQUIRED: "Find out which skills to practise first.",
-  INDEPENDENT_TRANSFER_DUE: "Try a new question on a mistake you made earlier.",
-  PREREQUISITE_MASTERY_UNLOCKED: "You’ve built the skills needed for this lesson.",
-  SUPPORTED_SKILL_GAP: "Your recent results suggest more practice here.",
-  COVERAGE_PRACTICE: "Broaden your practice with a new exercise.",
-};
 const phaseOrder = ["DIAGNOSTIC", "PRACTICE", "CHECK", "TIMED"];
 function scheduleLabel(plan: Roadmap) {
   if (plan.dateStatus === "TODAY") return "Your exam is today. Give yourself time to rest.";

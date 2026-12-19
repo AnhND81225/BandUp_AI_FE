@@ -1,10 +1,11 @@
+import { missionReasons } from "./missionReasons";
 import { tr } from "../../i18n";
 import { ApiError } from "../../services/api";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
-import { AssessmentFeedbackView } from "../assessment/AssessmentFeedbackView";
+import { StudyLoading } from "../../components/common/StudyLoading";
 import { useSessionSubject } from "../auth/AuthGate";
 import { useAppStore } from "../../store/useAppStore";
 import { AppShell } from "../../components/layout/AppShell";
@@ -128,10 +129,32 @@ export function LearningSessionView() {
       setBusy(false);
     }
   }
-  if (!raw) return <AssessmentFeedbackView />;
+  if (!raw)
+    return (
+      <AppShell coachContext="Assigned Lesson">
+        <section className="ui-surface flex flex-col items-center text-center gap-4 p-8 sm:p-14">
+          <img src="/study/skill_reading_cutout.png" className="w-40" alt="" />
+          <h1>{tr("Assigned lesson")}</h1>
+          <p>{tr("Choose a lesson in Today to continue.")}</p>
+          <ActionPillButton onClick={() => navigate("today")}>
+            {tr("Back to Learning Journey")}
+          </ActionPillButton>
+          <button className="ui-button" onClick={() => navigate("assessment")}>
+            {tr("Assessment history")}
+          </button>
+        </section>
+      </AppShell>
+    );
+  if (!task && !error)
+    return (
+      <AppShell coachContext="Assigned Lesson">
+        <StudyLoading inline>Loading saved lesson…</StudyLoading>
+      </AppShell>
+    );
   return (
     <AppShell coachContext="Assigned Lesson">
-      <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+      <section className="ui-surface mx-auto w-full max-w-4xl p-6 sm:p-12 flex flex-col gap-5">
+        <span className="text-sm text-[#4664c2]">{tr("Assigned lesson")}</span>
         <h1 className="font-headline text-headline-md">
           {task?.content.title || "Assigned lesson"}
         </h1>
@@ -151,7 +174,12 @@ export function LearningSessionView() {
         </p>
         {task ? (
           <>
-            <p>{task.content.reasonCode.replaceAll("_", " ").toLowerCase()}</p>
+            <p>
+              {tr(
+                missionReasons[task.content.reasonCode] ??
+                  "Practise this skill in your current lesson.",
+              )}
+            </p>
             <p>
               {tr(
                 "Your attempt and assessment are saved on the server. Reading an explanation or copying a correction does not establish mastery.",
@@ -177,9 +205,9 @@ export function LearningSessionView() {
               ) : null}
               {task.state === "ACTIVE" ? (
                 <>
-                  <button className="ui-button" disabled={busy} onClick={() => open(plan!, task)}>
+                  <ActionPillButton disabled={busy} onClick={() => open(plan!, task)}>
                     {tr("Resume attempt")}
-                  </button>
+                  </ActionPillButton>
                   <button className="ui-button" disabled={busy} onClick={() => act("complete")}>
                     {tr("Verify task completion")}
                   </button>

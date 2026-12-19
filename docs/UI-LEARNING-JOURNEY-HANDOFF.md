@@ -1,5 +1,7 @@
 # Learning Journey · 16 December 2026
 
+The [assigned lesson](screenshots/session.png) opens from Today with a saved plan selection. Without that selection, `#learning-session` offers Today and assessment history. An outdated selection still requires checking the current plan.
+
 The learner sees their profile target and four suggested stages on #today. Choose **View details** in Journey to inspect the roadmap, streak, lesson controls and learning record. The details replace Skills and Review until closed. Each stage opens independently. An active timed exam takes priority, then an active lesson or completed plan, then the scheduled phase. The learner can switch stages without losing the plan.
 
 | Practice milestone | Source |

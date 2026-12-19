@@ -366,6 +366,8 @@ try {
   await page.locator(".journey-milestones time").waitFor();
   await page.getByRole("button", { name: "Continue learning" }).click();
   await page.waitForURL("**/#learning-session");
+  await page.getByRole("button",{name:"Resume attempt"}).waitFor();
+  await page.screenshot({path:resolve(artifacts,"session.png"),fullPage:true,animations:"disabled"});
   assert.deepEqual(
     JSON.parse(
       await page.evaluate(() =>

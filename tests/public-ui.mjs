@@ -152,9 +152,11 @@ try {
   console.log("PASS native OAuth and return hash");
   session = "loading";
   await page.goto(origin + "/#settings");
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.locator(".study-wait-page").waitFor();
   await page.getByText("Checking your session…", { exact: true }).waitFor();
-  assert.ok(await page.getByRole("button", { name: "Sign in" }).isDisabled());
+  assert.equal(await page.getByRole("button", { name: "Sign in" }).count(), 0);
+  await page.locator(".study-wait img").evaluate(img=>img.decode());
+  await page.screenshot({path:resolve(artifacts,"loading.png"),animations:"disabled"});
   session = "anonymous";
   releaseSession();
   await page.getByRole("button", { name: "Sign in" }).waitFor({ state: "visible" });

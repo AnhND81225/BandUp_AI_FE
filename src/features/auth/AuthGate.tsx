@@ -1,3 +1,4 @@
+import { StudyLoading } from "../../components/common/StudyLoading";
 import { appLocation } from "../../services/routes";
 import { recoveryGet, recoverySet, recoveryRemove } from "../../services/recoveryStorage";
 import {
@@ -73,18 +74,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <AdminContext.Provider value={adminAccess}>{children}</AdminContext.Provider>
       </SubjectContext.Provider>
     );
+  if (status === "loading") return <StudyLoading>Checking your session…</StudyLoading>;
   const login = (register = false) => {
     recoverySet("bandup_return_hash", window.location.hash, "session");
     window.location.assign(`/oauth2/authorization/bandup${register ? "?action=register" : ""}`);
   };
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-xl">
-          Checking your session…
-        </p>
-      }
-    >
+    <Suspense fallback={<StudyLoading>Checking your session…</StudyLoading>}>
       <PublicEntry
         status={status}
         onLogin={() => login()}

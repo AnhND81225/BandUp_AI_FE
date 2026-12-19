@@ -240,11 +240,11 @@
   --color-on-primary-container: #294697;
   --font-sans: "Inter Tight", "Plus Jakarta Sans", system-ui, sans-serif;
 }
-body:has(.study-shell, .guide-setup),
+body:has(.study-shell, .guide-setup, .study-wait-page),
 .study-shell {
   background: var(--surface);
 }
-#root:has(.study-shell, .guide-setup) {
+#root:has(.study-shell, .guide-setup, .study-wait-page) {
   margin: 0;
   max-width: none;
   box-shadow: none;
@@ -835,3 +835,22 @@ body:has(.ui-editor-grid) {
 .study-shell .ui-workspace > [role=note] {font-size:13px;color:var(--ink-muted);border:0;background:transparent;padding:0;}
 .study-shell .ui-control:focus {outline:2px solid var(--accent);outline-offset:1px;}
 .study-shell .ui-workspace .action-pill-dark {color:white;}
+
+.study-wait {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:14px;
+  padding:32px 16px;
+  color:var(--ink-muted);
+  font:500 14px/1.5 var(--font-sans);
+  text-align:center;
+}
+.study-wait-page {min-height:100dvh;background:var(--surface);}
+.study-wait img {width:104px;height:104px;object-fit:contain;}
+.study-wait-track {width:144px;height:4px;background:#e4ebfa;overflow:hidden;border-radius:8px;}
+.study-wait-track::after {content:"";display:block;background:#5b7cf0;width:46%;height:100%;border-radius:inherit;}
+@media (prefers-reduced-motion:no-preference) {
+ .study-wait-track::after {animation:study-wait 1.1s ease-in-out infinite alternate;}
+}
+@keyframes study-wait {to {transform:translateX(117%)}}

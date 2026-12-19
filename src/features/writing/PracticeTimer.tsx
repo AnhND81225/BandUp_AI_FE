@@ -17,7 +17,7 @@ export function PracticeTimer({ minutes, vi }: { minutes: number; vi: boolean })
   if (!Number.isFinite(minutes) || minutes <= 0) return null;
   const Icon = deadline ? Pause : Play;
   return (
-    <div className="inline-flex items-center gap-3 rounded-full bg-[#eef2f8] px-4 py-1 text-sm tabular-nums">
+    <div className="inline-flex items-center gap-1 rounded-full bg-white ring-1 ring-[#0b1d3a]/8 pl-3 pr-1 text-[13px] tabular-nums">
       <span role="timer" aria-label={vi ? "Thời gian luyện viết" : "Writing practice timer"}>
         {String(Math.floor(remaining / 60)).padStart(2, "0")}:
         {String(remaining % 60).padStart(2, "0")}

@@ -1,3 +1,6 @@
+import { AppShell } from "../../components/layout/AppShell";
+import { StudyLoading } from "../../components/common/StudyLoading";
+import { WritingModes } from "../writing/WritingModes";
 import { tr } from "../../i18n";
 import "./assessment.css";
 import { ArrowLeft, ArrowRight, RefreshCw, BookOpen, Lightbulb, Target } from "lucide-react";
@@ -31,7 +34,7 @@ function assessmentIssue(code: string | null) {
 
 export function AssessmentFeedbackView() {
   const subject = useSessionSubject();
-  const { navigate, locationKey } = useAppStore();
+  const { navigate, locationKey, vietnamese: vi } = useAppStore();
   const linked = appLocation(locationKey);
   const [rows, setRows] = useState<Assessment[]>([]);
   const [value, setValue] = useState<Assessment | null>(null);
@@ -155,67 +158,61 @@ export function AssessmentFeedbackView() {
     (!value.feedbackAvailability || value.feedbackAvailability === "AVAILABLE")
       ? value.feedback
       : null;
+  const openDraft = () =>
+    attempt
+      ? navigate(attempt.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio", {
+          attempt: attempt.id,
+        })
+      : navigate("learning-hub");
+  const waiting =
+    !error &&
+    (value?.status === "QUEUED" ||
+      value?.status === "RUNNING" ||
+      (!value && !!selected && (!attempt || attempt.state === "SUBMITTED")));
   return (
-    <div className="min-h-screen text-on-surface">
-      <header className="assessment-bar ui-workflow-bar bg-surface border-b border-border p-lg flex flex-wrap items-center justify-between gap-md">
-        <button
-          className="ui-button"
-          onClick={() =>
-            navigate(
-              attempt?.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio",
-              attempt ? { attempt: attempt.id } : {},
-            )
-          }
-        >
-          <ArrowLeft size={18} aria-hidden />
-          <span>{tr("Back to Writing Studio")}</span>
-        </button>
-        <h1 className="font-headline text-title-lg">{tr("Assessment & Feedback")}</h1>
-        <button className="ui-button" onClick={() => setRefresh((n) => n + 1)}>
-          <RefreshCw size={17} aria-hidden />
-          <span>{tr("Refresh saved status")}</span>
-        </button>
-      </header>
-      <main className="ui-workspace assessment-page mx-auto flex flex-col">
-        <div className="assessment-history">
-          <label>
-            {tr("Assessment history")}
-            <select
-              aria-label={tr("Assessment history")}
-              value={selected}
-              onChange={(e) => {
-                setSelected(e.target.value);
-                sessionRecovery.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
-                const [attempt, evaluation] = e.target.value.split(":");
-                if (attempt)
-                  navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
-              }}
-              className="ui-control border border-border bg-surface p-sm rounded w-full"
-            >
-              <option value="">{tr("Choose submitted work")}</option>
-              {rows.map((row) => (
-                <option key={row.id} value={`${row.attemptId}:${row.id}`}>
-                  {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)}{" "}
-                  {tr("· revision")} {row.revision}
-                </option>
-              ))}
-            </select>
-          </label>
-          {value?.status === "COMPLETED" ? (
-            <div className="ui-actions" role="status">
-              <StatusBadge state="COMPLETED" label="Feedback saved" />
-              <span>
-                {tr("Learning profile ·")} {displayLabel(value.projectionStatus || "PENDING")}
-              </span>
-            </div>
-          ) : message ? (
-            <p role="status">{message}</p>
-          ) : value && !needsAttention ? (
-            <p role="status">
-              <StatusBadge state={value.status} />
-            </p>
-          ) : null}
+    <AppShell coachContext="Writing Studio" coachEnabled={false}>
+      <header className="writing-bar">
+        <div className="studio-heading">
+          <button
+            type="button"
+            className="studio-back"
+            aria-label={tr("Back to Writing Studio")}
+            onClick={openDraft}
+          >
+            <ArrowLeft size={17} aria-hidden />
+          </button>
+          <div>
+            <p>{attempt?.content.title || tr("Writing Studio")}</p>
+            <h1 aria-label={tr("Assessment & Feedback")}>{tr("Writing Studio")}</h1>
+          </div>
         </div>
+        <div className="writing-tools">
+          <button
+            className="studio-back"
+            aria-label={tr("Refresh saved status")}
+            title={tr("Refresh saved status")}
+            onClick={() => setRefresh((n) => n + 1)}
+          >
+            <RefreshCw size={16} aria-hidden />
+          </button>
+          <WritingModes feedback onSwitch={openDraft} />
+        </div>
+      </header>
+      <div className="assessment-page flex flex-col">
+        {waiting && (
+          <StudyLoading inline>
+            {message || (vi ? "Đang xử lý bài viết…" : "Preparing your feedback…")}
+          </StudyLoading>
+        )}
+        {!error && !waiting && !value && message && (
+          <section className="ui-surface flex flex-col items-center gap-5 p-8 text-center">
+            <img src="/study/skill_writing_cutout.png" alt="" className="w-40" />
+            <h2 role="status">{tr(message)}</h2>
+            <ActionPillButton onClick={openDraft}>
+              {attempt ? tr("Back to Writing Studio") : tr("Choose a writing task")}
+            </ActionPillButton>
+          </section>
+        )}
         {value?.rubricVersion === "exact-choice-v1" ? (
           <p>
             {tr("Objective results are available in Diagnostic & Transfer.")}{" "}
@@ -267,8 +264,45 @@ export function AssessmentFeedbackView() {
         {feedback && attempt && value && (
           <WritingReview key={value.id} feedback={feedback} attempt={attempt} assessment={value} />
         )}
-      </main>
-    </div>
+        <div className="assessment-history">
+          <label>
+            {tr("Assessment history")}
+            <select
+              aria-label={tr("Assessment history")}
+              value={selected}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                sessionRecovery.setItem(lastAttemptKey(subject), e.target.value.split(":")[0]);
+                const [attempt, evaluation] = e.target.value.split(":");
+                if (attempt)
+                  navigate("assessment", { attempt, ...(evaluation ? { evaluation } : {}) });
+              }}
+              className="ui-control border border-border bg-surface p-sm rounded w-full"
+            >
+              <option value="">{tr("Choose submitted work")}</option>
+              {rows.map((row) => (
+                <option key={row.id} value={`${row.attemptId}:${row.id}`}>
+                  {new Date(row.createdAt).toLocaleString()} · {displayLabel(row.status)}{" "}
+                  {tr("· revision")} {row.revision}
+                </option>
+              ))}
+            </select>
+          </label>
+          {value?.status === "COMPLETED" ? (
+            <div className="ui-actions" role="status">
+              <StatusBadge state="COMPLETED" label="Feedback saved" />
+              <span>
+                {tr("Learning profile ·")} {displayLabel(value.projectionStatus || "PENDING")}
+              </span>
+            </div>
+          ) : value && !needsAttention ? (
+            <p role="status">
+              <StatusBadge state={value.status} />
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </AppShell>
   );
 }
 
@@ -289,6 +323,7 @@ function WritingReview({
   attempt: Attempt;
   assessment: Assessment;
 }) {
+  const { vietnamese: vi } = useAppStore();
   const [criterion, setCriterion] = useState(0);
   const [selected, setSelected] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -339,6 +374,101 @@ function WritingReview({
   }
   return (
     <>
+      <section className={active ? "review-workbench" : "review-workbench essay-only"}>
+        <article className="ui-surface review-essay">
+          <header className="review-switch">
+            <h2>{vi ? "Bài viết đã đánh dấu" : "Annotated essay"}</h2>
+            <span className="text-sm text-[#52627c]">
+              {findings.length} {vi ? "nhận xét" : findings.length === 1 ? "comment" : "comments"}
+            </span>
+          </header>
+          <p>
+            {segments.map((part, i) => {
+              const index = findings.findIndex((f) => f.id === part.findingId);
+              return index < 0 ? (
+                <span key={i}>{part.text}</span>
+              ) : (
+                <button
+                  key={i}
+                  className="essay-highlight"
+                  ref={index === selected ? highlighted : null}
+                  aria-pressed={index === selected}
+                  aria-controls="writing-comment"
+                  onClick={() => openComment(index)}
+                >
+                  {part.text}
+                </button>
+              );
+            })}
+          </p>
+        </article>
+        {active && (
+          <aside
+            ref={panel}
+            id="writing-comment"
+            tabIndex={-1}
+            className="ui-surface review-comment"
+            aria-label={tr("Passage feedback")}
+          >
+            <div className="review-switch">
+              <h2 aria-live="polite">
+                {tr("Comment")} {selected + 1} of {findings.length}
+              </h2>
+              <div>
+                <button
+                  aria-label={tr("Previous comment")}
+                  disabled={selected === 0}
+                  onClick={() => setSelected(selected - 1)}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <button
+                  aria-label={tr("Next comment")}
+                  disabled={selected === findings.length - 1}
+                  onClick={() => setSelected(selected + 1)}
+                >
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+            {hasMark && (
+              <button className="ui-button ui-ghost" onClick={() => reveal(highlighted.current)}>
+                {tr("Show in essay")}
+              </button>
+            )}
+            {loadError && <p role="alert">{loadError}</p>}
+            {findings.map((finding, index) => (
+              <div key={finding.id} hidden={selected !== index}>
+                <FindingCard
+                  saved={steps.find((row) => row.findingId === finding.id)}
+                  finding={finding}
+                  assessment={assessment}
+                  attempt={attempt}
+                />
+              </div>
+            ))}
+            {findings.length > 1 && (
+              <div
+                className="review-list"
+                role="group"
+                aria-label={vi ? "Các nhận xét" : "Essay comments"}
+              >
+                {findings.map((finding, index) => (
+                  <button
+                    key={finding.id}
+                    type="button"
+                    aria-pressed={index === selected}
+                    onClick={() => openComment(index)}
+                  >
+                    <span>{finding.quote}</span>
+                    <small>{displayLabel(finding.category)}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
+        )}
+      </section>
       <section className="ui-surface review-overview">
         <div>
           <h2>{tr("Writing feedback")}</h2>
@@ -415,77 +545,6 @@ function WritingReview({
           </div>
         </section>
       )}
-      <section className={active ? "review-workbench" : "review-workbench essay-only"}>
-        <article className="ui-surface review-essay">
-          <h2>{tr("Your essay")}</h2>
-          <p>
-            {segments.map((part, i) => {
-              const index = findings.findIndex((f) => f.id === part.findingId);
-              return index < 0 ? (
-                <span key={i}>{part.text}</span>
-              ) : (
-                <button
-                  key={i}
-                  className="essay-highlight"
-                  ref={index === selected ? highlighted : null}
-                  aria-pressed={index === selected}
-                  aria-controls="writing-comment"
-                  onClick={() => openComment(index)}
-                >
-                  {part.text}
-                </button>
-              );
-            })}
-          </p>
-        </article>
-        {active && (
-          <aside
-            ref={panel}
-            id="writing-comment"
-            tabIndex={-1}
-            className="ui-surface review-comment"
-            aria-label={tr("Passage feedback")}
-          >
-            <div className="review-switch">
-              <h2 aria-live="polite">
-                {tr("Comment")} {selected + 1} of {findings.length}
-              </h2>
-              <div>
-                <button
-                  aria-label={tr("Previous comment")}
-                  disabled={selected === 0}
-                  onClick={() => setSelected(selected - 1)}
-                >
-                  <ArrowLeft size={18} />
-                </button>
-                <button
-                  aria-label={tr("Next comment")}
-                  disabled={selected === findings.length - 1}
-                  onClick={() => setSelected(selected + 1)}
-                >
-                  <ArrowRight size={18} />
-                </button>
-              </div>
-            </div>
-            {hasMark && (
-              <button className="ui-button ui-ghost" onClick={() => reveal(highlighted.current)}>
-                {tr("Show in essay")}
-              </button>
-            )}
-            {loadError && <p role="alert">{loadError}</p>}
-            {findings.map((finding, index) => (
-              <div key={finding.id} hidden={selected !== index}>
-                <FindingCard
-                  saved={steps.find((row) => row.findingId === finding.id)}
-                  finding={finding}
-                  assessment={assessment}
-                  attempt={attempt}
-                />
-              </div>
-            ))}
-          </aside>
-        )}
-      </section>
       {feedback.citations.length > 0 && (
         <details className="ui-surface review-sources review-disclosure">
           <summary>

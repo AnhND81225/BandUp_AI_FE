@@ -232,6 +232,7 @@ export interface BankQuestion {
   choices: string[];
 }
 export interface BankContent {
+  difficulty?: string;
   id: string;
   versionId: string;
   revision: number;

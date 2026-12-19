@@ -1,3 +1,4 @@
+import { DiagnosticBank } from "./DiagnosticBank";
 import { SkillBankTemplates } from "./SkillBankTemplates";
 import { GrammarDraft } from "./GrammarDraft";
 import { ExamBank } from "./ExamBank";
@@ -256,6 +257,12 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
     <section className="flex flex-col gap-lg">
       <h2 className="font-title text-title-lg">Knowledge base</h2>
       {!busy && !message && <BankReadiness items={items} />}
+      <DiagnosticBank
+        sources={sources}
+        canAuthor={canAuthor}
+        revision={attempt}
+        refresh={() => setAttempt((n) => n + 1)}
+      />
       {canAuthor && (
         <SkillBankTemplates sources={sources} refresh={() => setAttempt((n) => n + 1)} />
       )}

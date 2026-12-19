@@ -182,6 +182,7 @@ export interface RagGate {
   policy: Record<string, unknown>;
 }
 export interface GenerationJob {
+  diagnostic?: boolean;
   id: string;
   state: string;
   version: number;

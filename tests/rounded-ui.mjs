@@ -699,14 +699,12 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       }
       if (route === "learning-hub") {
         const filters = page.getByRole("group", { name: "Filter by skill" });
-        await filters.getByRole("button", { name: "Reading", exact: true }).click();
         await page.getByRole("button", { name: "Open Reading", exact: true }).waitFor();
-        assert.equal(
-          await page.getByRole("button", { name: "Open Speaking", exact: true }).count(),
-          0,
-        );
-        await filters.getByRole("button", { name: "All", exact: true }).click();
-        await page.getByRole("button", { name: "Open Speaking", exact: true }).waitFor();
+        assert.equal(await page.locator("#writing-library, .hub-task").count(), 0);
+        assert.equal(await page.getByRole("link", {name:"Resume draft"}).count(), 0);
+        await filters.getByRole("button", { name: "Writing", exact: true }).click();
+        await page.locator("#writing-library").waitFor();
+        assert.equal(await page.getByRole("button", { name: "Open Speaking", exact: true }).count(),0);
         const draft = page.getByRole("link", { name: "Resume draft" });
         for (const [task, color] of [
           ["WRITING_TASK_1", "rgb(255, 255, 255)"],
@@ -749,6 +747,9 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           "#assessment?attempt=" + id(52),
         );
         await page.getByRole("heading", { name: "Writing tasks" }).waitFor();
+        await filters.getByRole("button", { name: "All", exact: true }).click();
+        await page.getByRole("button", { name: "Open Speaking", exact: true }).waitFor();
+        assert.equal(await draft.count(), 0);
       }
       if (route === "diagnostic") {
         await page.getByText("No diagnostic available yet").waitFor();

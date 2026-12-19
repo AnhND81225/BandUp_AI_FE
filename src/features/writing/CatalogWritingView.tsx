@@ -85,7 +85,11 @@ export function CatalogWritingView() {
         <section className="ui-surface p-8 flex flex-col items-start gap-4">
           <h1 className="font-headline text-title-md">{tr("Writing Studio")}</h1>
           <p role="alert">{error}</p>
-          <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
+          <button
+            className="ui-button"
+            type="button"
+            onClick={() => navigate("learning-hub", { skill: "writing" })}
+          >
             {tr("Choose a task")}
           </button>
           {error ? (
@@ -443,7 +447,11 @@ function PracticeEditor({
           <button className="ui-button" type="button" onClick={() => setReload((n) => n + 1)}>
             {tr("Reload saved attempt")}
           </button>
-          <button className="ui-button" type="button" onClick={() => navigate("learning-hub")}>
+          <button
+            className="ui-button"
+            type="button"
+            onClick={() => navigate("learning-hub", { skill: "writing" })}
+          >
             {tr("Back to catalog")}
           </button>
         </section>

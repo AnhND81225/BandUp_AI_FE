@@ -25,3 +25,10 @@ test("all 18 routes have an honest availability declaration and known resource d
   assert.equal(appLocation("#writing-studio?attempt=other-user").invalidResource, true);
   assert.equal(appLocation("#writing-task1?attempt=" + id).route, "writing-task1");
 });
+
+test("the Writing library is an explicit Practice selection", () => {
+  assert.equal(routeHash("learning-hub"), "#learning-hub");
+  assert.equal(routeHash("learning-hub", { skill: "writing" }), "#learning-hub?skill=writing");
+  assert.equal(routeHash("learning-hub", { skill: "unknown" }), "#learning-hub");
+  assert.equal(routeHash("today", { skill: "writing" }), "#today");
+});

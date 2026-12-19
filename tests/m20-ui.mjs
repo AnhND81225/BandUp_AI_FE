@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { fixture as common } from "./rounded-ui.mjs";
 const keys = [];
+let writingReads = 0;
 export function fixture(request, url, profile) {
   const path = url.pathname;
+  if (path === "/api/v1/content/items" ||
+      (path === "/api/v1/practice/attempts" && url.searchParams.has("writingOnly"))) {
+    writingReads++;
+  }
   if (path === "/api/v1/profile/plans") {
     assert.equal(request.method(), "POST");
     assert.deepEqual(request.postDataJSON(), { minutes: 15, setupRevision: 3 });
@@ -62,19 +67,32 @@ export async function check(page, origin, artifacts) {
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 920 });
     for (const [route, selector] of [
-      ["learning-hub", ".hub-task"],
+      ["learning-hub", "button[aria-label='Luyện viết']"],
       ["ai-studio", ".hub-tool"],
       ["knowledge-hub", ".hub-reference"],
     ]) {
+      const before = writingReads;
       await page.goto(origin + "/#" + route);
       await page.locator(selector).first().waitFor();
       if (route === "learning-hub") {
+        assert.equal(await page.locator(".hub-task, #writing-library").count(), 0);
+        assert.equal(await page.getByText("Bài đã lưu", {exact:true}).count(), 0);
+        assert.equal(writingReads, before);
         await button("Luyện viết").click();
+        await page.locator(".hub-task").first().waitFor();
         assert.equal(await page.evaluate(() => document.activeElement.id), "writing-library");
         await button("Xem thêm 1 bài").click();
+        assert.ok(writingReads >= before + 2);
         await page.getByText("Earlier draft").waitFor();
         await button("Thu gọn").click();
         assert.equal(await page.getByText("Earlier draft").count(), 0);
+        if (width === 1440) {
+          await page.screenshot({ path: artifacts + "/writing-library-vi.png", fullPage: true });
+        }
+        await page.getByRole("group", { name: "Chọn kỹ năng" })
+          .getByRole("button", { name: "Tất cả", exact: true }).click();
+        await button("Luyện viết").waitFor();
+        assert.equal(await page.locator("#writing-library").count(), 0);
       }
       await page.evaluate(async () => {
         await document.fonts.ready;

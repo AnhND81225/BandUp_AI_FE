@@ -1,3 +1,4 @@
+import { sessionRecovery } from "./recoveryStorage";
 import { api } from "./api";
 import { startAttempt, type Attempt } from "./practice";
 export interface Projection {
@@ -124,6 +125,7 @@ export interface Dashboard {
     latestMisses?: number;
     lastActivity: string;
   }[];
+  studyTime?: { studyDate: string; seconds: number }[];
   activity?: {
     today: string;
     currentDays: number;
@@ -158,7 +160,7 @@ export const studyDate = (value: string) =>
 export function studyWeek(activity: Dashboard["activity"], trend: Dashboard["trend"]) {
   if (!activity) {
     const summaries = trend.slice(0, 7);
-    return { days: summaries.map((row) => row.studyDate).reverse(), summaries };
+    return { days: summaries.map((row) => row.studyDate).reverse(), summaries, total: null };
   }
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(activity.today + "T00:00:00Z");
@@ -168,7 +170,16 @@ export function studyWeek(activity: Dashboard["activity"], trend: Dashboard["tre
   const summaries = trend.filter(
     (row) => days.includes(row.studyDate) && activity.recentDates.includes(row.studyDate),
   );
-  return { days, summaries };
+  const studied = days.filter((day) => activity.recentDates.includes(day));
+  const counts = new Map(summaries.map((row) => [row.studyDate, row.submittedAttemptCount]));
+  const complete =
+    counts.size === summaries.length &&
+    studied.every((day) => {
+      const count = counts.get(day);
+      return count !== undefined && Number.isSafeInteger(count) && count > 0;
+    });
+  const sum = summaries.reduce((total, row) => total + row.submittedAttemptCount, 0);
+  return { days, summaries, total: complete && Number.isSafeInteger(sum) ? sum : null };
 }
 
 export const dashboard = (signal?: AbortSignal, minutes = 15) =>
@@ -186,11 +197,11 @@ export const todayPlan = (minutes: number, signal?: AbortSignal) =>
   api<Plan>(`/profile/plans/today?minutes=${minutes}`, { signal });
 export const getPlan = (id: string, signal?: AbortSignal) =>
   api<Plan>(`/profile/plans/${encodeURIComponent(id)}`, { signal });
-export const makePlan = (minutes: number, key: string) =>
+export const makePlan = (minutes: number, key: string, setupRevision?: number) =>
   api<Plan>("/profile/plans", {
     method: "POST",
     headers: { "Idempotency-Key": key },
-    body: JSON.stringify({ minutes }),
+    body: JSON.stringify({ minutes, setupRevision }),
   });
 export const taskAction = (
   plan: Plan,
@@ -209,6 +220,18 @@ export const taskAction = (
   );
 export const adaptiveSelectionKey = (subject: string) =>
   `bandup_adaptive_selection:${encodeURIComponent(subject)}`;
+export function rememberAssignment(subject: string, plan: Plan, task: Task) {
+  sessionRecovery.setItem(
+    adaptiveSelectionKey(subject),
+    JSON.stringify({
+      planId: plan.id,
+      taskId: task.id,
+      version: plan.version,
+      attemptId: task.attemptId,
+      state: task.state,
+    }),
+  );
+}
 export const bankAttemptKey = (subject: string) =>
   `bandup_bank_attempt:${encodeURIComponent(subject)}`;
 export async function independentAttempt(

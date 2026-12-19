@@ -19,7 +19,7 @@
 }
 .timed-list .reading-row {
   padding-top: 14px;
-  border-top: 1px solid #e9e5f4;
+  border-top: 1px solid #eaf1ff;
 }
 .timed-room {
   max-width: 1160px;
@@ -42,7 +42,7 @@
 }
 .timed-room [role="timer"] {
   font-variant-numeric: tabular-nums;
-  background: #19191d;
+  background: #0b1d3a;
   color: #2fe0d0;
   border-radius: 40px;
   padding: 10px 16px;

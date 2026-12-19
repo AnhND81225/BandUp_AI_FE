@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../services/api";
 
@@ -68,7 +69,7 @@ export function DiagnosticBank({
       <div className="flex flex-col gap-md mt-lg">
         <div className="ui-actions">
           <label>
-            Exam track{" "}
+            {tr("Exam track")}{" "}
             <select
               className="ui-control"
               value={track}
@@ -88,7 +89,7 @@ export function DiagnosticBank({
             </select>
           </label>
           <button className={control} onClick={() => setRetry(retry + 1)}>
-            Refresh coverage
+            {tr("Refresh coverage")}
           </button>
         </div>
         <p>
@@ -127,7 +128,7 @@ export function DiagnosticBank({
                   setEditor(editor + 1);
               }}
             >
-              Clear form
+              {tr("Clear form")}
             </button>
           </>
         )}
@@ -274,10 +275,10 @@ function Editor({
   return (
     <form onSubmit={save}>
       <fieldset disabled={busy} className="flex flex-col min-w-0 gap-md">
-        <legend className="font-title text-title-lg mb-md">New diagnostic</legend>
+        <legend className="font-title text-title-lg mb-md">{tr("New diagnostic")}</legend>
         <div className="grid sm:grid-cols-2 gap-md">
           <label>
-            Skill
+            {tr("Skill")}
             <select
               className={field}
               value={skill}
@@ -295,7 +296,7 @@ function Editor({
             </select>
           </label>
           <label>
-            Verified display source
+            {tr("Verified display source")}
             <select
               className={field}
               required
@@ -306,7 +307,7 @@ function Editor({
                 resetEvidence();
               }}
             >
-              <option value="">Choose a source</option>
+              <option value="">{tr("Choose a source")}</option>
               {eligible.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
@@ -315,7 +316,7 @@ function Editor({
             </select>
           </label>
           <label>
-            Topic or title
+            {tr("Topic or title")}
             <input
               className={field}
               required
@@ -325,7 +326,7 @@ function Editor({
             />
           </label>
           <label>
-            Independent reviewer ID
+            {tr("Independent reviewer ID")}
             <input
               className={field}
               required
@@ -336,7 +337,7 @@ function Editor({
             />
           </label>
           <label>
-            Difficulty
+            {tr("Difficulty")}
             <select className={field} name="difficulty" defaultValue="B1">
               {["A1", "A2", "B1", "B2", "C1", "C2"].map((v) => (
                 <option key={v}>{v}</option>
@@ -344,7 +345,7 @@ function Editor({
             </select>
           </label>
           <label>
-            Time in minutes
+            {tr("Time in minutes")}
             <input
               type="number"
               name="minutes"
@@ -357,7 +358,7 @@ function Editor({
           </label>
         </div>
         <label>
-          Learning objective
+          {tr("Learning objective")}
           <input
             className={field}
             required
@@ -392,16 +393,16 @@ function Editor({
                 })
               }
             >
-              Find passages
+              {tr("Find passages")}
             </button>
             {chunks.length > 0 && (
               <select
                 className={field}
-                aria-label="Supporting passage"
+                aria-label={tr("Supporting passage")}
                 value={chunk}
                 onChange={(e) => setChunk(e.target.value)}
               >
-                <option value="">Choose a passage</option>
+                <option value="">{tr("Choose a passage")}</option>
                 {chunks.map((c, i) => (
                   <option value={c.id} key={c.id}>
                     {i + 1}. {c.title} · {c.section}
@@ -434,10 +435,10 @@ function Editor({
               })
             }
           >
-            Generate suggestion
+            {tr("Generate suggestion")}
           </button>
           <label>
-            Generation job ID
+            {tr("Generation job ID")}
             <input
               className={field}
               value={job}
@@ -478,7 +479,7 @@ function Editor({
               })
             }
           >
-            Load suggestion
+            {tr("Load suggestion")}
           </button>
           {suggestion && (
             <blockquote className="p-md break-words">
@@ -491,9 +492,11 @@ function Editor({
             key={i}
             className="ui-panel border border-border p-md rounded-lg min-w-0 flex flex-col gap-sm"
           >
-            <legend className="font-semibold">Question {i + 1}</legend>
+            <legend className="font-semibold">
+              {tr("Question")} {i + 1}
+            </legend>
             <label>
-              Prompt
+              {tr("Prompt")}
               <textarea
                 required
                 className={field}
@@ -502,7 +505,7 @@ function Editor({
                 onChange={(e) => update(i, { prompt: e.target.value })}
               />
             </label>
-            <p>Mark the correct answer.</p>
+            <p>{tr("Mark the correct answer.")}</p>
             {q.choices.map((choice, j) => (
               <div key={j} className="flex items-center gap-sm">
                 <input
@@ -531,7 +534,7 @@ function Editor({
                 disabled={q.choices.length >= 6}
                 onClick={() => update(i, { choices: [...q.choices, ""] })}
               >
-                Add choice
+                {tr("Add choice")}
               </button>
               <button
                 type="button"
@@ -544,11 +547,11 @@ function Editor({
                   })
                 }
               >
-                Remove last choice
+                {tr("Remove last choice")}
               </button>
             </div>
             <label>
-              Answer explanation
+              {tr("Answer explanation")}
               <textarea
                 className={field}
                 required
@@ -563,7 +566,7 @@ function Editor({
                 className={control}
                 onClick={() => setQs(qs.filter((_, j) => i !== j))}
               >
-                Remove question
+                {tr("Remove question")}
               </button>
             )}
           </fieldset>
@@ -574,15 +577,15 @@ function Editor({
           disabled={qs.length >= 30}
           onClick={() => setQs([...qs, blank()])}
         >
-          Add question
+          {tr("Add question")}
         </button>
         <label>
-          Coverage review reference
+          {tr("Coverage review reference")}
           <input className={field} required maxLength={1000} name="reference" />
         </label>
         <p>Review interval · 30 days. Saving creates a draft only.</p>
         <button className="ui-button" disabled={!eligible.length}>
-          Save diagnostic draft
+          {tr("Save diagnostic draft")}
         </button>
         {!eligible.length && <p>Verify display rights for a source before saving a diagnostic.</p>}
         <p role="status" className="break-words">

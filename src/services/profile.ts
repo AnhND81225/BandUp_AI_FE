@@ -1,6 +1,7 @@
 import type { LearnerProfile } from "../types/bandup";
 
 export interface Preferences {
+  preferredLanguage?: "vi" | "en" | null;
   name: string;
   currentLevel: string;
   examTrack: "Academic" | "General Training";

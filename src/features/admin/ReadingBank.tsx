@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState } from "react";
 import { api } from "../../services/api";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -149,7 +150,9 @@ export function ReadingBank({
   return (
     <section className="reading-bank bank-stack ui-panel" aria-label={name + " bank"}>
       <div className="bank-row">
-        <h3>{name} bank</h3>
+        <h3>
+          {name} {tr("bank")}
+        </h3>
         {author && (
           <button
             className="ui-button"
@@ -160,17 +163,20 @@ export function ReadingBank({
           </button>
         )}
         <button className="ui-button" disabled={locked} onClick={() => reload("")}>
-          Refresh {noun}
+          {tr("Refresh")} {noun}
         </button>
       </div>
       {loading ? (
-        <p role="status">Loading {noun}…</p>
+        <p role="status">
+          {tr("Loading")} {noun}…
+        </p>
       ) : loadError ? (
         <p role="alert">{loadError}</p>
       ) : (
         <p>
-          {rows.length} {name} revisions ·{" "}
-          {eligible.filter((s) => s.rights_status === "VERIFIED").length} verified display sources
+          {rows.length} {name} {tr("revisions ·")}{" "}
+          {eligible.filter((s) => s.rights_status === "VERIFIED").length}{" "}
+          {tr("verified display sources")}
         </p>
       )}
       {author && (
@@ -202,24 +208,27 @@ export function ReadingBank({
           </strong>
           <StatusBadge state={row.state} />
           <button className="ui-button" disabled={locked} onClick={() => inspect(row)}>
-            Preview {row.title}
+            {tr("Preview")} {row.title}
           </button>
         </div>
       ))}
       {detail && (
         <article className="bank-stack bank-entry">
           <h4>
-            {detail.title} · {detail.track} · {detail.difficulty} · {detail.body.minutes} min
+            {detail.title} · {detail.track} · {detail.difficulty} · {detail.body.minutes}{" "}
+            {tr("min")}
           </h4>
           <p>{detail.objective}</p>
           <p>
-            Source · {source?.title ?? detail.source_id} ·{" "}
+            {tr("Source ·")} {source?.title ?? detail.source_id} ·{" "}
             {verified ? "Verified" : "Display rights unavailable"}
           </p>
-          <p>Reviewer · {detail.reviewer_id}</p>
           <p>
-            Coverage · {detail.body.coverageReviewRef} · Review after {detail.body.reviewAfterDays}{" "}
-            days
+            {tr("Reviewer ·")} {detail.reviewer_id}
+          </p>
+          <p>
+            {tr("Coverage ·")} {detail.body.coverageReviewRef} {tr("· Review after")}{" "}
+            {detail.body.reviewAfterDays} {tr("days")}
           </p>
           <p style={{ whiteSpace: "pre-wrap" }}>{detail.body.prompt}</p>
           {listening && (
@@ -227,7 +236,7 @@ export function ReadingBank({
               <audio
                 controls
                 className="w-full"
-                aria-label="Review recording"
+                aria-label={tr("Review recording")}
                 src={"data:audio/wav;base64," + detail.body.wave}
               />
               <ol className="list-decimal pl-lg">
@@ -248,13 +257,15 @@ export function ReadingBank({
                 {q.choices.map((choice, j) => (
                   <li key={j}>
                     {choice}
-                    {j === q.answer && <strong> · Correct</strong>}
+                    {j === q.answer && <strong> {tr("· Correct")}</strong>}
                   </li>
                 ))}
               </ol>
               <p>{q.explanation}</p>
               {listening ? (
-                <p>Transcript line {detail.body.cueByQuestion[q.id] + 1}</p>
+                <p>
+                  {tr("Transcript line")} {detail.body.cueByQuestion[q.id] + 1}
+                </p>
               ) : (
                 <blockquote>
                   {displayLabel(detail.body.evidence[q.id].kind)} · “
@@ -263,7 +274,7 @@ export function ReadingBank({
               )}
             </section>
           ))}
-          {!listening && <h4>Vocabulary</h4>}
+          {!listening && <h4>{tr("Vocabulary")}</h4>}
           {!listening &&
             detail.body.vocabulary.map((word, i) => (
               <p key={i}>
@@ -280,7 +291,7 @@ export function ReadingBank({
           {options.length > 0 && (
             <>
               <label>
-                {name} decision evidence or reason
+                {name} {tr("decision evidence or reason")}
                 <textarea
                   maxLength={2000}
                   value={reason}

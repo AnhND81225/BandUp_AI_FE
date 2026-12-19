@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/rounded.css";
 @import "./styles/brand.css";
+@import "./styles/study.css";
 
 @font-face {
   font-family: "Plus Jakarta Sans";

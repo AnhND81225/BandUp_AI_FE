@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { ReactNode } from "react";
 import { ChevronRight, Layers3, BookOpenText } from "lucide-react";
 import "./studio.css";
@@ -20,15 +21,18 @@ export function StudyStudio({
   const label = lessons ? "Lessons" : "Words",
     Icon = lessons ? BookOpenText : Layers3;
   return (
-    <section className="study-studio" aria-label={lessons ? "Grammar studio" : "Vocabulary studio"}>
+    <section
+      className="study-studio"
+      aria-label={lessons ? tr("Grammar studio") : tr("Vocabulary studio")}
+    >
       <aside>
         <header>
           <Icon size={18} aria-hidden />
-          {label}
+          {tr(label)}
           <span>{items.length}</span>
         </header>
         <select
-          aria-label={label}
+          aria-label={tr(label)}
           className="ui-control"
           value={index}
           disabled={disabled}

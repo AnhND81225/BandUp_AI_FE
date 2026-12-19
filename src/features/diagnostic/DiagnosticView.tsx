@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { filterChecks, skillResults } from "../../services/diagnostic";
 import { CoverageCheck } from "../dashboard/StudyFocus";
 import { skillLabel } from "../mistakes/labels";
@@ -246,23 +247,26 @@ export function DiagnosticView() {
   return (
     <AppShell coachContext="Diagnostic">
       <header className="flex flex-col gap-md">
-        <h1 className="font-headline text-headline-lg">Diagnostic &amp; Transfer</h1>
+        <h1 className="font-headline text-headline-lg">{tr("Diagnostic & Transfer")}</h1>
         <p>
-          Work without hints to record your starting point. Each skill shows how many answers you
-          got right. Skipped questions are listed separately.
+          {tr(
+            "Work without hints to record your starting point. Each skill shows how many answers you got right. Skipped questions are listed separately.",
+          )}
         </p>
         {!noWork && <p role="status">{message}</p>}
         {!attempt && !selected && <CoverageCheck />}
-        {dirty ? <p role="status">Unsaved changes on this page. Save before leaving.</p> : null}
+        {dirty ? (
+          <p role="status">{tr("Unsaved changes on this page. Save before leaving.")}</p>
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
         {!noWork && (
           <div className="ui-actions">
             <button className="ui-button" onClick={reload}>
               <RefreshCw size={16} aria-hidden />
-              Reload saved status
+              {tr("Reload saved status")}
             </button>
             <button className="ui-button ui-ghost" onClick={() => navigate("today")}>
-              Back to Learning Journey
+              {tr("Back to Learning Journey")}
             </button>
           </div>
         )}
@@ -273,41 +277,42 @@ export function DiagnosticView() {
             <ClipboardList size={20} aria-hidden />
           </span>
           {error ? (
-            <h2>Could not load assessments</h2>
+            <h2>{tr("Could not load assessments")}</h2>
           ) : bankLoaded ? (
             <>
-              <h2 role="status">No diagnostic available yet</h2>
+              <h2 role="status">{tr("No diagnostic available yet")}</h2>
               <p>
-                Questions will appear here after independent review. You can practise writing in the
-                meantime. No score has been assigned.
+                {tr(
+                  "Questions will appear here after independent review. You can practise writing in the meantime. No score has been assigned.",
+                )}
               </p>
             </>
           ) : (
             <p role="status" className="brand-loading">
-              Loading available assessments…
+              {tr("Loading available assessments…")}
             </p>
           )}
           <div className="ui-actions">
             <ActionPillButton onClick={() => navigate("learning-hub")}>
-              Explore writing practice
+              {tr("Explore writing practice")}
             </ActionPillButton>
             <button className="ui-button" disabled={!bankLoaded && !error} onClick={reload}>
               <RefreshCw size={16} aria-hidden />
-              Reload saved status
+              {tr("Reload saved status")}
             </button>
             <button className="ui-button ui-ghost" onClick={() => navigate("today")}>
-              Back to Learning Journey
+              {tr("Back to Learning Journey")}
             </button>
           </div>
         </section>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl">
           <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
-            <h2 className="font-title text-title-lg">Reviewed diagnostic bank</h2>
+            <h2 className="font-title text-title-lg">{tr("Reviewed diagnostic bank")}</h2>
             {bank.length > 0 && (
               <>
                 <label>
-                  Topic or skill
+                  {tr("Topic or skill")}
                   <input
                     type="search"
                     className="ui-control w-full"
@@ -317,7 +322,7 @@ export function DiagnosticView() {
                 </label>
                 <div className="flex flex-wrap gap-sm">
                   <label>
-                    Time
+                    {tr("Time")}
                     <select
                       className="ui-control block"
                       value={minutes}
@@ -325,19 +330,19 @@ export function DiagnosticView() {
                     >
                       {[5, 15, 30, 60].map((m) => (
                         <option key={m} value={m}>
-                          Up to {m} min
+                          {tr("Up to")} {m} {tr("min")}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label>
-                    Level
+                    {tr("Level")}
                     <select
                       className="ui-control block"
                       value={level}
                       onChange={(e) => setLevel(e.target.value)}
                     >
-                      <option value="">All levels</option>
+                      <option value="">{tr("All levels")}</option>
                       {Array.from(new Set(bank.map((b) => b.difficulty).filter(Boolean))).map(
                         (l) => (
                           <option key={l}>{l}</option>
@@ -347,7 +352,7 @@ export function DiagnosticView() {
                   </label>
                 </div>
                 <small role="status">
-                  {visible.length} of {bank.length} loaded checks match
+                  {visible.length} of {bank.length} {tr("loaded checks match")}
                 </small>
               </>
             )}
@@ -359,13 +364,13 @@ export function DiagnosticView() {
                   {history.some((h) => h.contentVersionId === b.versionId)
                     ? "Previously opened"
                     : "New"}{" "}
-                  · {b.questions.length} questions {b.difficulty && " · " + b.difficulty}
+                  · {b.questions.length} {tr("questions")} {b.difficulty && " · " + b.difficulty}
                 </p>
                 <p>
-                  {b.minutes} min · version {b.revision}
+                  {b.minutes} {tr("min · version")} {b.revision}
                 </p>
                 <button disabled={busy} className="ui-button text-primary" onClick={() => start(b)}>
-                  Start new diagnostic
+                  {tr("Start new diagnostic")}
                 </button>
               </div>
             ))}
@@ -405,15 +410,15 @@ export function DiagnosticView() {
                   }
                 }}
               >
-                Load more checks
+                {tr("Load more checks")}
               </button>
             )}
-            {!bank.length ? <p>Awaiting independently reviewed content.</p> : null}
+            {!bank.length ? <p>{tr("Awaiting independently reviewed content.")}</p> : null}
             {history.length > 0 && (
               <label>
-                Saved attempts
+                {tr("Saved attempts")}
                 <select
-                  aria-label="Diagnostic history"
+                  aria-label={tr("Diagnostic history")}
                   value={selected}
                   onChange={(e) => {
                     if (dirty && !window.confirm("Discard unsaved edits?")) return;
@@ -422,7 +427,7 @@ export function DiagnosticView() {
                   }}
                   className="ui-control w-full bg-background border border-border rounded p-sm"
                 >
-                  <option value="">Choose saved work</option>
+                  <option value="">{tr("Choose saved work")}</option>
                   {history.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.title} · {displayLabel(h.state)} · {new Date(h.startedAt).toLocaleString()}
@@ -468,15 +473,15 @@ export function DiagnosticView() {
                   ))}
                   {content.writingTask ? (
                     <div className="flex flex-col gap-md">
-                      <h3 className="font-title text-title-lg">Writing sample</h3>
+                      <h3 className="font-title text-title-lg">{tr("Writing sample")}</h3>
                       <p>
                         {writingTask?.prompt ||
                           "Writing prompt unavailable. Reload to verify current content before submitting a sample."}
                       </p>
                       <label>
-                        Your writing
+                        {tr("Your writing")}
                         <textarea
-                          aria-label="Diagnostic writing sample"
+                          aria-label={tr("Diagnostic writing sample")}
                           rows={10}
                           value={writing}
                           disabled={submitted || busy || conflict || !writingTask}
@@ -488,8 +493,9 @@ export function DiagnosticView() {
                         />
                       </label>
                       <p>
-                        Blank or insufficient samples remain unassessed. Eligible samples are
-                        submitted for separate writing feedback.
+                        {tr(
+                          "Blank or insufficient samples remain unassessed. Eligible samples are submitted for separate writing feedback.",
+                        )}
                       </p>
                     </div>
                   ) : null}
@@ -503,34 +509,43 @@ export function DiagnosticView() {
                         setDirty(true);
                       }}
                     />
-                    I used outside help. Assisted results are excluded from independent
-                    baseline/mastery.
+                    {tr(
+                      "I used outside help. Assisted results are excluded from independent baseline/mastery.",
+                    )}
                   </label>
                   {!submitted ? (
                     <div className="flex flex-wrap gap-lg">
                       <ActionPillButton disabled={busy || !dirty || conflict} onClick={save}>
-                        Save answers
+                        {tr("Save answers")}
                       </ActionPillButton>
                       <button
                         disabled={busy || dirty || conflict || attempt.revision === 0}
                         onClick={submit}
                         className="ui-button border border-border rounded px-lg py-md"
                       >
-                        Submit saved answers
+                        {tr("Submit saved answers")}
                       </button>
                     </div>
                   ) : (
-                    <p>Submitted answers are immutable. Start a new attempt for a retake.</p>
+                    <p>
+                      {tr("Submitted answers are immutable. Start a new attempt for a retake.")}
+                    </p>
                   )}
                 </article>
                 {outcome?.feedback ? (
                   <article className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-                    <h2 className="font-title text-title-lg">Supported sub-skill results</h2>
+                    <h2 className="font-title text-title-lg">
+                      {tr("Supported sub-skill results")}
+                    </h2>
                     <p>
-                      <StatusBadge state={outcome.feedback.status} /> · projection{" "}
+                      <StatusBadge state={outcome.feedback.status} /> {tr("· projection")}{" "}
                       {displayLabel(outcome.projectionStatus)}
                     </p>
-                    <p>Based on this attempt only. Skipped questions are excluded from accuracy.</p>
+                    <p>
+                      {tr(
+                        "Based on this attempt only. Skipped questions are excluded from accuracy.",
+                      )}
+                    </p>
                     {skillResults(outcome.feedback).map(({ skill, answered, correct, skipped }) => (
                       <div key={skill} className="grid gap-sm">
                         <div className="flex flex-wrap justify-between gap-sm">
@@ -555,12 +570,12 @@ export function DiagnosticView() {
                         )}
                         <p>
                           {answered ? correct + " of " + answered + " correct" : "No answers"} ·{" "}
-                          {skipped} skipped
+                          {skipped} {tr("skipped")}
                         </p>
                       </div>
                     ))}
                     <button className="ui-button self-start" onClick={() => navigate("today")}>
-                      View my journey
+                      {tr("View my journey")}
                     </button>
                     {outcome.feedback.coverage.map((q) => (
                       <div key={q.questionId} className="border-b border-border py-sm">
@@ -580,21 +595,23 @@ export function DiagnosticView() {
                         </p>
                       </div>
                     ))}
-                    {assisted ? <p>Assisted learning evidence only.</p> : null}
+                    {assisted ? <p>{tr("Assisted learning evidence only.")}</p> : null}
                     {content.writingTask && (
-                      <p>Writing: {displayLabel(writingOutcome || "PENDING")}.</p>
+                      <p>
+                        {tr("Writing:")} {displayLabel(writingOutcome || "PENDING")}.
+                      </p>
                     )}
                     <button
                       className="ui-button text-primary text-left"
                       onClick={() => navigate("my-progress")}
                     >
-                      View evidence in Skill Tree
+                      {tr("View evidence in Skill Tree")}
                     </button>
                   </article>
                 ) : null}
               </>
             ) : (
-              <p>Choose an assessment to see the questions here.</p>
+              <p>{tr("Choose an assessment to see the questions here.")}</p>
             )}
           </section>
         </div>

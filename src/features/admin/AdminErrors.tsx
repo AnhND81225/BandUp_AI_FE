@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { AdminConsoleState } from "./useAdminConsole";
 import { ERROR_STATUS_STYLES } from "./adminUtils";
 
@@ -18,7 +19,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
       <div className="flex flex-wrap items-center justify-between gap-md">
         <div
           role="group"
-          aria-label="Filter errors by category"
+          aria-label={tr("Filter errors by category")}
           className="flex flex-wrap items-center gap-xs p-xs rounded-md bg-surface border border-border"
         >
           {(["all", "Rate Limit", "Schema Validation", "Provider Outage", "Timeout"] as const).map(
@@ -47,7 +48,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
       <div className="flex flex-col gap-md">
         {filteredErrors.length === 0 ? (
           <p role="status" className="p-lg border border-border rounded">
-            No incidents match this category.
+            {tr("No incidents match this category.")}
           </p>
         ) : null}
         {filteredErrors.map((err) => {
@@ -88,7 +89,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
                   }}
                   className="font-mono text-label-sm text-primary hover:underline"
                 >
-                  Inspect {err.relatedJobId} →
+                  {tr("Inspect")} {err.relatedJobId} →
                 </button>
 
                 <div className="flex flex-wrap items-center gap-xs">
@@ -106,7 +107,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
                       onClick={() => handleUpdateErrorStatus(err, "acknowledged")}
                       className="px-md py-xs rounded bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap"
                     >
-                      Acknowledge
+                      {tr("Acknowledge")}
                     </button>
                   ) : null}
                   {err.status !== "resolved" ? (
@@ -116,7 +117,7 @@ export function AdminErrors({ state }: { state: AdminConsoleState }) {
                       onClick={() => handleUpdateErrorStatus(err, "resolved")}
                       className="px-md py-xs rounded bg-primary text-on-primary font-label text-label-sm disabled:opacity-50 hover:opacity-95 whitespace-nowrap"
                     >
-                      Mark Resolved
+                      {tr("Mark Resolved")}
                     </button>
                   ) : null}
                 </div>

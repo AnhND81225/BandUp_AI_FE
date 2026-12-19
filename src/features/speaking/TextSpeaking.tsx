@@ -1,3 +1,4 @@
+import i18n, { tr } from "../../i18n";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -98,59 +99,74 @@ export function TextSpeaking() {
     }
   }
   return (
-    <section className="ui-surface bg-surface border border-border rounded-lg p-xl flex flex-col gap-md">
-      <h2 className="font-headline text-title-lg">Speaking practice · text only</h2>
-      <p>
-        This is the text-only alternative around your selected task. It produces no recording,
-        acoustic metrics or pronunciation score.
-      </p>
-      {!attemptId ? (
-        <p role="status">
-          Open a published task in Writing Studio first to establish your practice context.
+    <details className="ui-surface voice-text" open={!!attemptId}>
+      <summary>
+        <h2 className="font-headline text-title-lg">{tr("Speaking practice · text only")}</h2>
+      </summary>
+      <div className="flex flex-col gap-md mt-md">
+        <p>
+          {tr(
+            "This is the text-only alternative around your selected task. It produces no recording, acoustic metrics or pronunciation score.",
+          )}
         </p>
-      ) : null}
-      <ol className="flex flex-col gap-md" aria-label="Saved conversation">
-        {thread?.messages.map((m) => (
-          <li key={m.id} className="p-md bg-background rounded">
-            <strong>{m.role === "USER" ? "You" : "Tutor"}</strong>
-            <p className="whitespace-pre-wrap">{m.text}</p>
-          </li>
-        ))}
-      </ol>
-      {job ? (
-        <p role="status">
-          Reply {job.state.toLowerCase()}
-          {job.errorCode
-            ? ` · ${job.errorCode}. Your message is saved; check policy/content/service availability.`
-            : ""}
-        </p>
-      ) : null}
-      {error ? <p role="alert">{error}</p> : null}
-      <label htmlFor="speaking-turn">Your typed turn</label>
-      <textarea
-        id="speaking-turn"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        maxLength={2500}
-        className="ui-control border border-border rounded p-md bg-background"
-      />
-      <div className="flex gap-md">
-        <button
-          className="ui-button"
-          onClick={send}
-          disabled={
-            busy ||
-            !attemptId ||
-            text.trim().length < 2 ||
-            (!!job && ["QUEUED", "RUNNING", "CANCEL_REQUESTED"].includes(job.state))
-          }
-        >
-          Send
-        </button>
-        <button className="ui-button" onClick={refresh} disabled={!thread || busy}>
-          Refresh saved reply
-        </button>
+        {!attemptId ? (
+          <p role="status">
+            {tr(
+              "Open a published task in Writing Studio first to establish your practice context.",
+            )}
+          </p>
+        ) : null}
+        <ol className="flex flex-col gap-md" aria-label={tr("Saved conversation")}>
+          {thread?.messages.map((m) => (
+            <li key={m.id} className="p-md bg-background rounded">
+              <strong>{m.role === "USER" ? "You" : "Tutor"}</strong>
+              <p className="whitespace-pre-wrap">{m.text}</p>
+            </li>
+          ))}
+        </ol>
+        {job ? (
+          <p role="status">
+            {tr("Reply")} {job.state.toLowerCase()}
+            {job.errorCode
+              ? ` · ${job.errorCode}. Your message is saved; check policy/content/service availability.`
+              : ""}
+          </p>
+        ) : null}
+        {error ? <p role="alert">{error}</p> : null}
+        {!attemptId ? (
+          <a href="#writing-studio" className="ui-button self-start">
+            {i18n.language === "vi" ? "Chọn bài viết" : "Choose a writing task"}
+          </a>
+        ) : (
+          <>
+            <label htmlFor="speaking-turn">{tr("Your typed turn")}</label>
+            <textarea
+              id="speaking-turn"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={2500}
+              className="ui-control border border-border rounded p-md bg-background"
+            />
+            <div className="flex gap-md">
+              <button
+                className="ui-button"
+                onClick={send}
+                disabled={
+                  busy ||
+                  !attemptId ||
+                  text.trim().length < 2 ||
+                  (!!job && ["QUEUED", "RUNNING", "CANCEL_REQUESTED"].includes(job.state))
+                }
+              >
+                {tr("Send")}
+              </button>
+              <button className="ui-button" onClick={refresh} disabled={!thread || busy}>
+                {tr("Refresh saved reply")}
+              </button>
+            </div>
+          </>
+        )}
       </div>
-    </section>
+    </details>
   );
 }

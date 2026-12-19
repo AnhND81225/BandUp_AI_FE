@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { startRecording, type Recording } from "../speaking/recording";
 import { saveVoiceMedia } from "../../services/speaking";
@@ -61,10 +62,11 @@ export function ExamResponse({
     <fieldset className="reading-stack" disabled={disabled}>
       {speaking ? (
         <>
-          <legend>Discuss the topic aloud in your own words</legend>
+          <legend>{tr("Discuss the topic aloud in your own words")}</legend>
           <p>
-            Speak for up to three minutes. Stop to save before time runs out. Your recording is
-            unscored.
+            {tr(
+              "Speak for up to three minutes. Stop to save before time runs out. Your recording is unscored.",
+            )}
           </p>
           {!saved.mediaId && (
             <>
@@ -75,11 +77,13 @@ export function ExamResponse({
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
                 />{" "}
-                I consent to private audio storage and provider processing under the voice policy.
+                {tr(
+                  "I consent to private audio storage and provider processing under the voice policy.",
+                )}
               </label>
               {state === "recording" ? (
                 <button className="ui-button" onClick={() => recorder.current?.stop()}>
-                  Stop and save recording
+                  {tr("Stop and save recording")}
                 </button>
               ) : (
                 <button
@@ -101,7 +105,7 @@ export function ExamResponse({
       ) : (
         <>
           <label>
-            Your essay
+            {tr("Your essay")}
             <textarea
               className="ui-control w-full"
               rows={12}
@@ -111,11 +115,11 @@ export function ExamResponse({
             />
           </label>
           <p>
-            {text.trim() ? text.trim().split(/\s+/).length : 0} words ·{" "}
+            {text.trim() ? text.trim().split(/\s+/).length : 0} {tr("words ·")}{" "}
             {text === (saved.writing ?? "") ? "No unsaved edits" : "Unsaved edits"}
           </p>
           <button className="ui-button" onClick={() => onChange({ writing: text }, false)}>
-            Save essay
+            {tr("Save essay")}
           </button>
         </>
       )}

@@ -1,5 +1,7 @@
 # Reference-inspired pastel workspace — 09/12/2026
 
+This historical handoff describes the earlier design. See the [current study theme](UI-ROUNDED-HANDOFF.md) and [guided learning flow](M20-GUIDED-LEARNING.md).
+
 Branch `ui-pastel-workspace` starts at merged rounded-system PR25/main `8677a051c0379ed74aaddfa9abb85dc0867f954a`. The owner supplied two design references and authorized a visual redesign while preserving functions.
 
 ## Result and scope

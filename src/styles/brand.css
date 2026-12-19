@@ -1,14 +1,9 @@
 :root {
-  --brand-ink: #19191d;
+  --brand-ink: #0b1d3a;
   --brand-mint: #2fe0d0;
-  --brand-accent: #6b55cd;
+  --brand-accent: #395fce;
   --brand-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
-  --brand-gradient: radial-gradient(
-    ellipse at 50% 0,
-    var(--ui-pastel-blue) 0,
-    var(--ui-pastel-lilac) 48%,
-    #f2f2f8 85%
-  );
+  --brand-gradient: linear-gradient(145deg, #f7f9fc, #eef4ff);
   --brand-glass: #ffffffd9;
 }
 .brand-wordmark {
@@ -166,26 +161,8 @@ a.action-pill-dark:hover {
 #root:not(:has(.bandup-public)) h1 {
   font-weight: 600;
 }
-.ui-app-shell .ui-sidebar,
-.admin-workspace .admin-sidebar,
-.ui-mobile-bar,
-.ui-onboarding-header,
-.ui-workflow-bar,
-.ui-workspace-topbar {
-  background: var(--brand-glass);
-  backdrop-filter: blur(14px);
-}
-.ui-workspace-topbar {
-  border-radius: 999px;
-  padding: 6px 14px 6px 6px;
-  border: 1px solid #ffffffab;
-}
-.ui-workspace-topbar .ui-knowledge-shortcut {
-  background: #f5f5fb;
-  border-radius: 999px;
-}
 #root:not(:has(.bandup-public))
-  :is(.ui-button, .settings-button, .ui-nav-item, .knowledge-filters .ui-control) {
+  :is(.ui-button, .settings-button, .ui-nav-item, .knowledge-filters .ui-control):not(:where(.skill-options a)) {
   border-radius: 999px;
 }
 .ui-filters {
@@ -198,8 +175,7 @@ a.action-pill-dark:hover {
   background: var(--ui-pastel-cream);
 }
 .practice-card[data-task="WRITING_TASK_1"],
-.brand-grid > article:nth-child(3n + 2),
-.ui-editor-grid > aside:first-child {
+.brand-grid > article:nth-child(3n + 2) {
   background: var(--ui-pastel-blue);
 }
 .practice-card[data-task="WRITING_TASK_2"],
@@ -242,15 +218,19 @@ a.action-pill-dark:hover {
   flex: 1;
   min-width: 80px;
 }
+.brand-loading {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  color:#52627c;
+  font-size:14px;
+}
 .brand-loading::after {
-  content: "";
-  display: block;
-  margin-top: 10px;
-  width: min(100%, 28rem);
-  height: 14px;
-  border-radius: 999px;
-  background: linear-gradient(100deg, var(--ui-pastel-blue), #ffffffdb, var(--ui-pastel-lilac)) 0
-    0 / 200% 100%;
+  content:"";
+  background:#5b7cf0;
+  width:8px;
+  height:8px;
+  border-radius:50%;
 }
 @keyframes brand-enter {
   from {
@@ -266,7 +246,7 @@ a.action-pill-dark:hover {
 }
 @keyframes brand-shimmer {
   to {
-    background-position: 100% 0;
+    opacity: .3;
   }
 }
 @keyframes brand-record {
@@ -275,7 +255,7 @@ a.action-pill-dark:hover {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-workspace > :not(.ui-workspace-topbar, [role="status"]),
+  .ui-workspace > :not([role="status"]),
   .ui-editor-grid,
   .admin-main {
     animation: brand-enter 360ms var(--brand-ease) backwards;

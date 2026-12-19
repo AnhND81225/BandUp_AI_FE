@@ -1,3 +1,4 @@
+import i18n, { tr } from "../i18n";
 import { clearVolatileRecovery } from "./recoveryStorage";
 let protectedRequests = new AbortController();
 export function startSessionRequests() {
@@ -77,7 +78,21 @@ async function readResponse<T>(response: Response, recovery: string): Promise<T>
       ...raw,
       traceId: safeReference(raw.traceId) ?? safeReference(response.headers.get("X-Request-ID")),
     };
-    const detail = typeof problem.detail === "string" ? problem.detail : recovery;
+    const vi = i18n.language === "vi";
+    const detail =
+      vi &&
+      problem.code &&
+      [
+        "AUTH_REQUIRED",
+        "ACCESS_DENIED",
+        "VALIDATION_FAILED",
+        "PROFILE_REVISION_CONFLICT",
+        "RATE_LIMITED",
+      ].includes(problem.code)
+        ? tr(problem.code)
+        : typeof problem.detail === "string"
+          ? problem.detail
+          : recovery;
     const fields = Array.isArray(problem.fieldErrors)
       ? problem.fieldErrors
           .slice(0, 5)
@@ -90,8 +105,10 @@ async function readResponse<T>(response: Response, recovery: string): Promise<T>
       [
         detail,
         ...fields,
-        ...(wait ? [`Try again in ${wait} seconds.`] : []),
-        ...(problem.traceId ? [`Reference: ${problem.traceId}`] : []),
+        ...(wait ? [vi ? `Thử lại sau ${wait} giây.` : `Try again in ${wait} seconds.`] : []),
+        ...(problem.traceId
+          ? [vi ? `Mã tham chiếu: ${problem.traceId}` : `Reference: ${problem.traceId}`]
+          : []),
       ].join(" "),
       problem,
       wait,

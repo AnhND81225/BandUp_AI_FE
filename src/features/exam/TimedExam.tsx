@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState, useEffect, useRef } from "react";
 import { Clock3, Headphones, BookOpen } from "lucide-react";
 import { api, ApiError } from "../../services/api";
@@ -45,7 +46,9 @@ type Result = { attemptId: string; total: number; answered: number; type: RefIte
 type Exam = Summary & { sectionCount?: number; section?: Section; results?: Result[] };
 const base = "/practice/exams";
 export function Simulations() {
-  const { navigate, profile } = useAppStore();
+  const { navigate, profile, vietnamese: vi } = useAppStore();
+  const [filter, setFilter] = useState("all");
+
   const track = profile.examTrack;
   const [available, setAvailable] = useState<Blueprint[]>([]),
     [history, setHistory] = useState<Summary[]>([]);
@@ -74,15 +77,14 @@ export function Simulations() {
     });
     return () => c.abort();
   }, [track, reload]);
+  const [pending, setPending] = useState<Blueprint>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (pending) dialog.current?.showModal();
+  }, [pending]);
   async function start(b: Blueprint) {
-    if (
-      !window.confirm(
-        "Start this " +
-          b.minutes +
-          " minute exam? The timer continues if you leave. At time up, only saved answers count.",
-      )
-    )
-      return;
+    if (busy || error || active || !available.includes(b)) return;
+    dialog.current?.close();
     if (intent.current.id !== b.id) intent.current = { id: b.id, key: crypto.randomUUID() };
     setBusy(true);
     setError("");
@@ -100,65 +102,158 @@ export function Simulations() {
   }
   const active = history.find((e) => e.state === "ACTIVE");
   return (
-    <section className="ui-surface timed-list p-lg @xl:p-xl">
-      <h2>
-        <Clock3 size={20} />
-        Timed practice
-      </h2>
-      <p>
-        All sections share one timer. Four-skill practice includes an essay and a private recording.
-        No hints or feedback until you finish.
-      </p>
-      {error && (
-        <p role="alert">
-          {error}{" "}
-          <button className="ui-button" onClick={() => setReload((n) => n + 1)}>
-            Reload exams
-          </button>
+    <>
+      <dialog
+        ref={dialog}
+        aria-labelledby="exam-question"
+        onClose={() => setPending(undefined)}
+        className="m-auto w-[min(92vw,460px)] rounded-[28px] bg-white p-7 text-[#0b1d3a] shadow-xl backdrop:bg-[#0b1d3a]/40"
+      >
+        {pending && (
+          <>
+            <h2 id="exam-question" className="text-2xl font-semibold">
+              {pending.title}
+            </h2>
+            <p className="my-3 flex items-center gap-2">
+              <Clock3 size={18} aria-hidden />
+              {pending.minutes} {vi ? "phút" : "minutes"}
+            </p>
+            <p>
+              {vi
+                ? "Đồng hồ vẫn chạy khi bạn rời bài thi. Khi hết giờ, chỉ câu trả lời đã lưu được tính."
+                : "The timer continues if you leave. At time up, only saved answers count."}
+            </p>
+            {pending.sections?.length === 4 && (
+              <p>{vi ? "Bạn cần micrô cho phần Nói." : "Speaking requires a microphone."}</p>
+            )}
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <ActionPillButton tone="secondary" onClick={() => dialog.current?.close()}>
+                {vi ? "Hủy" : "Cancel"}
+              </ActionPillButton>
+              <ActionPillButton
+                disabled={busy || !!error || !!active || !available.includes(pending)}
+                onClick={() => start(pending)}
+              >
+                {vi ? "Bắt đầu tính giờ" : "Start timer"}
+              </ActionPillButton>
+            </div>
+          </>
+        )}
+      </dialog>
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <h1 aria-label={tr("Exam Center")}>{vi ? "Thi thử" : "Mock Tests"}</h1>
+        {!active && (
+          <div className="inline-flex flex-wrap rounded-full bg-[#f1f5fb] p-1">
+            {[
+              ["all", "All", "Tất cả"],
+              ["full", "Full test", "Đủ 4 kỹ năng"],
+              ["pair", "Listening + Reading", "Nghe + Đọc"],
+            ].map(([key, en, vn]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={key === filter}
+                onClick={() => setFilter(key)}
+                className={`cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-medium ${filter === key ? "bg-[#0b1d3a] text-white" : "text-[#1d2f4f]"}`}
+              >
+                {vi ? vn : en}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+      <section className="timed-list">
+        <h2>
+          <Clock3 size={20} />
+          {tr("Timed practice")}
+        </h2>
+        <p>
+          {tr(
+            "All sections share one timer. Four-skill practice includes an essay and a private recording. No hints or feedback until you finish.",
+          )}
         </p>
-      )}
-      {busy && <p role="status">Loading exams…</p>}
-      {active ? (
-        <div className="reading-row">
-          <strong>{active.title}</strong>
-          <ActionPillButton onClick={() => navigate("exam-center", { attempt: active.id })}>
-            Resume exam
-          </ActionPillButton>
-        </div>
-      ) : (
-        available.map((b) => (
-          <div key={b.id} className="reading-row">
-            <strong>
-              {b.title} · {b.minutes} min ·{" "}
-              {b.sections?.length === 4 ? "Four skills · microphone needed" : "Listening + Reading"}
-            </strong>
-            <ActionPillButton disabled={busy || !!error} onClick={() => start(b)}>
-              Start exam
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            <button className="ui-button" onClick={() => setReload((n) => n + 1)}>
+              {tr("Reload exams")}
+            </button>
+          </p>
+        )}
+        {busy && <p role="status">{tr("Loading exams…")}</p>}
+        {active ? (
+          <div className="reading-row">
+            <strong>{active.title}</strong>
+            <ActionPillButton onClick={() => navigate("exam-center", { attempt: active.id })}>
+              {tr("Resume exam")}
             </ActionPillButton>
           </div>
-        ))
-      )}
-      {!active && !available.length && !error && !busy && <p>No reviewed exams for {track} yet.</p>}
-      {history
-        .filter((e) => e.state !== "ACTIVE")
-        .map((e) => (
-          <div className="reading-row" key={e.id}>
-            <div>
-              <strong>{e.title}</strong>
-              <p>
-                {new Date(e.startedAt).toLocaleString()} ·{" "}
-                {e.state === "EXPIRED" ? "Time up" : "Submitted"}
-              </p>
-            </div>
-            <button
-              className="ui-button"
-              onClick={() => navigate("exam-center", { attempt: e.id })}
-            >
-              Exam results
-            </button>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2">
+            {available
+              .filter((b) => filter === "all" || (filter === "full") === (b.sections?.length === 4))
+              .map((b) => (
+                <div
+                  key={b.id}
+                  className="flex flex-col items-start justify-between gap-6 rounded-[26px] bg-white p-6 ring-1 ring-[#0b1d3a]/6 sm:p-7"
+                >
+                  <div className="w-full">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#52627c]">
+                      <span>{b.track || track}</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock3 size={15} />
+                        {b.minutes} {vi ? "phút" : "min"}
+                      </span>
+                    </div>
+                    <h2 className="mt-3 text-[21px] font-medium tracking-[-0.02em]">{b.title}</h2>
+                    <p className="mt-2 text-sm text-[#52627c]">
+                      {b.sections?.length === 4
+                        ? vi
+                          ? "Bốn kỹ năng · Cần micrô"
+                          : "Four skills · microphone needed"
+                        : vi
+                          ? "Nghe + Đọc"
+                          : "Listening + Reading"}
+                    </p>
+                  </div>
+                  <ActionPillButton disabled={busy || !!error} onClick={() => setPending(b)}>
+                    {tr("Start exam")}
+                  </ActionPillButton>
+                </div>
+              ))}
+            {!!available.length &&
+              filter !== "all" &&
+              !available.some((b) => (filter === "full") === (b.sections?.length === 4)) && (
+                <p>{vi ? "Không có bài thi phù hợp." : "No matching exams."}</p>
+              )}
           </div>
-        ))}
-    </section>
+        )}
+        {!active && !available.length && !error && !busy && (
+          <p>
+            {tr("No reviewed exams for")} {track} {tr("yet.")}
+          </p>
+        )}
+        {history
+          .filter((e) => e.state !== "ACTIVE")
+          .map((e) => (
+            <div className="reading-row" key={e.id}>
+              <div>
+                <strong>{e.title}</strong>
+                <p>
+                  {new Date(e.startedAt).toLocaleString()} ·{" "}
+                  {e.state === "EXPIRED" ? "Time up" : tr("Submitted")}
+                </p>
+              </div>
+              <button
+                className="ui-button"
+                onClick={() => navigate("exam-center", { attempt: e.id })}
+              >
+                {tr("Exam results")}
+              </button>
+            </div>
+          ))}
+      </section>
+    </>
   );
 }
 export function TimedExam({ id }: { id: string }) {
@@ -262,7 +357,7 @@ export function TimedExam({ id }: { id: string }) {
               navigate("exam-center");
           }}
         >
-          Exam Center
+          {tr("Exam Center")}
         </button>
         <h1>{exam?.title ?? "Timed practice"}</h1>
         {section && (
@@ -276,21 +371,21 @@ export function TimedExam({ id }: { id: string }) {
         <p role="alert">
           {error}{" "}
           <button className="ui-button" onClick={() => setReload((n) => n + 1)}>
-            Reload saved exam
+            {tr("Reload saved exam")}
           </button>
         </p>
       )}
-      {!error && !exam && <p role="status">Checking saved exam…</p>}
+      {!error && !exam && <p role="status">{tr("Checking saved exam…")}</p>}
       {section && content && (
         <>
           <div className="reading-row">
             <h2>
-              Section {section.position} of {exam?.sectionCount ?? 2} ·{" "}
+              {tr("Section")} {section.position} of {exam?.sectionCount ?? 2} ·{" "}
               {content.type[0] + content.type.slice(1).toLowerCase()}
             </h2>
             <span role="status">
               {busy
-                ? "Saving…"
+                ? tr("Saving…")
                 : error
                   ? "Save unconfirmed"
                   : section.position > 2
@@ -442,7 +537,9 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
                   ? scores[i] + " / " + r.total + " correct"
                   : (scores[i] ?? "Checking…")}
               </h3>
-              <p>{r.total - r.answered} skipped</p>
+              <p>
+                {r.total - r.answered} {tr("skipped")}
+              </p>
             </div>
             {typeof scores[i] === "number" && (
               <button
@@ -453,7 +550,7 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
                   })
                 }
               >
-                Review {listening ? "Listening" : "Reading"}
+                {tr("Review")} {listening ? "Listening" : "Reading"}
               </button>
             )}
           </div>
@@ -466,25 +563,26 @@ function Results({ exam, results }: { exam: Exam; results: Result[] }) {
         </strong>
       ) : (
         <button className="ui-button" onClick={() => setReload((n) => n + 1)}>
-          Refresh exam results
+          {tr("Refresh exam results")}
         </button>
       )}
       <p>
         {review && (
           <span>
-            Start with {review.type === "READING" ? "Reading" : "Listening"}. Review{" "}
-            {review.total - review.score} missed or skipped{" "}
-            {review.total - review.score === 1 ? "question" : "questions"} before the next timed
-            session.{" "}
+            {tr("Start with")} {review.type === "READING" ? "Reading" : "Listening"}
+            {tr(". Review")} {review.total - review.score} {tr("missed or skipped")}{" "}
+            {review.total - review.score === 1 ? "question" : tr("questions")}{" "}
+            {tr("before the next timed session.")}{" "}
           </span>
         )}
         <a href="#today" className="ui-button">
-          Return to Learning Journey
+          {tr("Return to Learning Journey")}
         </a>
       </p>
       <p>
-        Practice results only. Writing and Speaking are unscored. IELTS readiness cannot be
-        determined.
+        {tr(
+          "Practice results only. Writing and Speaking are unscored. IELTS readiness cannot be determined.",
+        )}
       </p>
     </section>
   );

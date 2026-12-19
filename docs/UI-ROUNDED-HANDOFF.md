@@ -1,11 +1,11 @@
-# BandUp brand unification · 14 December 2026
+# BandUp brand unification · 19 December 2026
 
-The current presentation starts at FE PR38 (6f7c9b6). This section replaces the older colour and shape guidance below. The verification commands still apply.
+[Study theme](../src/styles/study.css) and [FloatingBar](../src/components/layout/FloatingBar.tsx) provide the current shared presentation. Earlier sections document previous designs.
 
-- Landing, Login and application views share Brand, ActionPillButton and src/styles/brand.css. Keep native links for destinations and use explicit submit buttons in forms. Focus and hover expand the mint dot. Disabled and busy buttons stay inactive.
-- The blue and lavender gradient sits behind translucent navigation. Use ink for primary actions and selected navigation, violet for accents, cream, blue and lilac for categories. Keep dense tables, saved writing and the editor white. Cards use 24–28px corners. Preserve warning colours and text labels.
-- Motion belongs to mounted containers. Keep polling independent of animation keys and respect reduced motion. Retain the compact copy from PR38.
-- Browser checks use synthetic data. Compare artifacts/public with artifacts/settings at desktop and mobile sizes. The Admin pass captures each of the seven tabs at 1440px and 390px in artifacts/admin-style. The route pass checks the task colours, CTA expansion, contrast, keyboard controls and viewport fit.
+- Public, learner and Admin screens compose their own actions inside the floating header. Keep native links for destinations, real buttons for actions and text labels for status.
+- Use Inter Tight with the bundled Plus Jakarta Sans fallback, navy text, blue accents, a light study surface and white rounded cards. Admin styles load with [AdminAccessView](UI-ADMIN-HANDOFF.md).
+- Load the interactive mascot separately on pages that use it. Provide a local fallback, respect reduced motion and keep network requests independent of animation.
+- Browser checks use synthetic data. Compare artifacts/public and artifacts/settings at desktop and mobile sizes. The dedicated Admin suite captures each section at 1440px and 390px in artifacts/admin-style.
 
 ## Earlier UI redesign · 14 December 2026
 

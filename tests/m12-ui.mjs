@@ -67,7 +67,7 @@ export async function check(page, origin, artifacts) {
   await page.goto(origin + "/#today");
   await button("Dismiss for today").click();
   await page.reload();
-  await page.getByText("Learning Journey", { exact: true }).first().waitFor();
+  await page.getByRole("heading", { name: "Learning Journey", exact: true }).waitFor();
   assert.equal(await button("Dismiss for today").count(), 0);
   await page.goto(origin + "/#admin");
   await button("Content").click();

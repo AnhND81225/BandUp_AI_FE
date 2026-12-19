@@ -1,50 +1,11 @@
-import { ActionPillButton } from "../../components/common/ActionPillButton";
+import { BowlGlowCanvas } from "../../components/common/BowlGlowCanvas";
+import { LanguagePicker } from "../../components/common/LanguagePicker";
 import { Brand } from "../../components/common/Brand";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { ArrowRight, ArrowLeft, Check, Clock3, Flag, CalendarDays } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
-
-const STEP_LABELS = [
-  "1. English level",
-  "2. Target band",
-  "3. Study time",
-  "4. Exam date",
-  "5. Interests",
-];
-
-const LEVEL_OPTIONS = [
-  {
-    title: "Intermediate (B1)",
-    desc: "Est. Band 5.0–5.5 · Everyday topics, building fluency",
-  },
-  {
-    title: "Upper-Intermediate (B2)",
-    desc: "Est. Band 6.0–6.5 · Comfortable in most discussions",
-  },
-  {
-    title: "Advanced (C1)",
-    desc: "Est. Band 7.0–7.5 · Nuanced academic & work English",
-  },
-  {
-    title: "Not sure yet",
-    desc: "Let the adaptive diagnostic measure my baseline",
-  },
-];
-
-const BAND_OPTIONS = [
-  { band: "Band 6.5", num: "6.5", desc: "Competent" },
-  { band: "Band 7.0", num: "7.0", desc: "Good User" },
-  { band: "Band 7.5", num: "7.5", desc: "Postgrad / Pro" },
-  { band: "Band 8.0+", num: "8.0+", desc: "Very Good" },
-];
-
-const TIME_OPTIONS = [
-  { time: "5 min / day", desc: "Micro-drills & Mistake DNA flashcards" },
-  { time: "15 min / day", desc: "Focused skill session + AI feedback" },
-  { time: "30 min / day", desc: "Balanced Writing & Speaking practice" },
-  { time: "60 min / day", desc: "Intensive multi-skill + timed blocks" },
-];
-
-const EXAM_PRESETS = ["In 3–4 weeks", "In 2 months", "In 3+ months", "Not booked yet"];
+import { makePlan } from "../../services/adaptive";
+import "./setup.css";
 
 const INTEREST_TOPICS = [
   "Technology & AI",
@@ -57,498 +18,308 @@ const INTEREST_TOPICS = [
 ];
 
 export function OnboardingView() {
-  const { profile, updateProfile, completeOnboarding, skipOnboarding, navigate } = useAppStore();
-  const [step, setStep] = useState(1);
-  const [dateLabel, setDateLabel] = useState(profile.examDate || "Not booked yet");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const nextLabels: Record<number, string> = {
-    1: "Next Step",
-    2: "Next Step",
-    3: "Next Step",
-    4: "Next Step",
-    5: "Start Diagnostic",
-  };
-
-  const toggleInterest = (topic: string) => {
-    const exists = profile.interests.includes(topic);
-    const updated = exists
-      ? profile.interests.filter((t) => t !== topic)
-      : [...profile.interests, topic];
-    updateProfile({ interests: updated });
-  };
-
-  const handleNext = async () => {
-    if (step < 5) {
-      setStep((s) => s + 1);
-    } else {
-      setSaving(true);
-      setError(null);
-      try {
-        await completeOnboarding();
-        navigate("diagnostic");
-      } catch (error) {
-        setError(error instanceof Error ? error.message : "Unable to save onboarding.");
-      } finally {
-        setSaving(false);
+  const {
+    needsLanguage,
+    profile,
+    completeOnboarding,
+    skipOnboarding,
+    navigate,
+    vietnamese: vi,
+  } = useAppStore();
+  const [draft, set] = useState(profile);
+  const [step, go] = useState(0);
+  const [busy, working] = useState(false);
+  const [error, report] = useState("");
+  const [saved, remember] = useState<{ revision: number; dailyMinutes: number }>();
+  const key = useRef(crypto.randomUUID());
+  const heading = useRef<HTMLHeadingElement>(null);
+  const labels = vi
+    ? ["Mục tiêu", "Ngày thi", "Thời gian học"]
+    : ["Your goal", "Exam date", "Daily practice"];
+  const titles = vi
+    ? ["Bạn muốn đạt band bao nhiêu?", "Bạn dự định thi khi nào?", "Mỗi ngày bạn học được bao lâu?"]
+    : ["What band are you aiming for?", "When is your exam?", "How much time can you set aside?"];
+  function move(next: number) {
+    report("");
+    go(next);
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+  async function save(skip = false) {
+    if (busy) return;
+    working(true);
+    report("");
+    let receipt = saved;
+    try {
+      if (skip) {
+        await skipOnboarding();
+        navigate("today");
+        return;
       }
+      if (!receipt) {
+        receipt = await completeOnboarding(draft);
+        remember(receipt);
+      }
+      await makePlan(receipt.dailyMinutes, key.current, receipt.revision);
+      navigate("today");
+    } catch (e) {
+      report(
+        receipt
+          ? vi
+            ? "Đã lưu mục tiêu. Chưa xác nhận được kế hoạch. Hãy thử lại hoặc mở hành trình để kiểm tra."
+            : "Goals saved. We couldn’t confirm your plan. Retry or open your journey to check."
+          : e instanceof Error
+            ? e.message
+            : "Could not save setup.",
+      );
+    } finally {
+      working(false);
     }
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col text-on-surface">
-      {/* Minimal Onboarding Header */}
-      <header className="ui-onboarding-header sticky top-0 z-20 bg-surface border-b border-border px-lg md:px-2xl py-md flex items-center justify-between gap-md">
-        <div className="flex items-center gap-md">
+  }
+  if (needsLanguage)
+    return (
+      <div className="guide-setup">
+        <header>
           <Brand />
-        </div>
-
-        <div className="flex items-center gap-md">
-          <span className="font-label text-label-md text-on-surface-secondary tabular-nums">
-            Step {step} of 5
-          </span>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={async () => {
-              setSaving(true);
-              setError(null);
-              try {
-                await skipOnboarding();
-                navigate("today");
-              } catch (error) {
-                setError(error instanceof Error ? error.message : "Unable to skip setup.");
-              } finally {
-                setSaving(false);
-              }
-            }}
-            className="ui-button shrink-0 px-md py-sm rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-150 whitespace-nowrap"
-          >
-            Skip setup
+        </header>
+        <main className="first-language">
+          <h1 lang="vi">Chọn ngôn ngữ</h1>
+          <p lang="en">Choose your language</p>
+          <LanguagePicker first />
+        </main>
+      </div>
+    );
+  const mins = parseInt(draft.dailyCommitment, 10);
+  return (
+    <div className="guide-setup" lang={vi ? "vi" : "en"}>
+      <BowlGlowCanvas mode="static" />
+      <header>
+        <Brand />
+        <LanguagePicker />
+        {!saved && (
+          <button className="ui-button" disabled={busy} onClick={() => save(true)}>
+            {vi ? "Bỏ qua" : "Skip setup"}
           </button>
-        </div>
+        )}
       </header>
-
       <main
-        className="flex-1 w-full max-w-6xl mx-auto p-lg md:p-2xl flex flex-col justify-center gap-xl"
-        aria-busy={saving}
+        aria-busy={busy}
+        className="relative z-10 w-full rounded-[32px] bg-white p-7 shadow-[0_30px_80px_-34px_rgba(11,29,58,0.22)] ring-1 ring-[#0b1d3a]/8 sm:p-10"
       >
-        {error ? <p role="alert">{error}</p> : null}
-        {/* Progress Step Bar */}
-        <nav aria-label="Onboarding steps" className="flex flex-col gap-sm">
-          <div className="grid grid-cols-5 gap-sm">
-            {[1, 2, 3, 4, 5].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setStep(s)}
-                aria-label={STEP_LABELS[s - 1]}
-                className={`h-2 rounded-full transition-colors duration-150 ${
-                  s <= step ? "bg-primary" : "bg-border"
-                }`}
-              />
-            ))}
-          </div>
-          <div className="hidden sm:grid grid-cols-5 gap-sm">
-            {STEP_LABELS.map((label, idx) => (
-              <span
-                key={label}
-                className={`font-label text-label-sm ${
-                  idx + 1 === step ? "text-primary" : "text-on-surface-secondary"
-                }`}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-        </nav>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-          {/* Active Step Form Card */}
-          <section className="ui-surface lg:col-span-8 bg-surface border border-border rounded-lg p-xl md:p-2xl shadow-sm flex flex-col justify-between gap-xl min-h-[460px]">
-            {step === 1 ? (
-              <div className="flex flex-col gap-xl">
-                <div className="flex flex-col gap-sm">
-                  <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-md w-fit">
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      auto_awesome
-                    </span>
-                    <span>Baseline Calibration</span>
-                  </span>
-                  <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                    Where is your English right now?
-                  </h1>
-                  <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Pick the level that feels closest today. You can fine-tune this with a 5-minute
-                    diagnostic right after.
-                  </p>
-                </div>
-
-                <div
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-md"
-                  role="radiogroup"
-                  aria-label="Current English level"
-                >
-                  {LEVEL_OPTIONS.map((opt) => {
-                    const selected = profile.currentLevel === opt.title;
-                    return (
-                      <button
-                        key={opt.title}
-                        type="button"
-                        onClick={() => updateProfile({ currentLevel: opt.title })}
-                        className={`ui-button text-left p-lg rounded-md transition-colors duration-150 flex flex-col gap-xs ${
-                          selected
-                            ? "border-2 border-primary bg-primary-container"
-                            : "border border-border bg-surface hover:border-primary"
-                        }`}
-                      >
-                        <span
-                          className={`font-title text-title-md ${
-                            selected ? "text-on-primary-container" : "text-on-surface"
-                          }`}
-                        >
-                          {opt.title}
-                        </span>
-                        <span
-                          className={`font-body text-body-sm ${
-                            selected ? "text-on-surface" : "text-on-surface-secondary"
-                          }`}
-                        >
-                          {opt.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {step === 2 ? (
-              <div className="flex flex-col gap-xl">
-                <div className="flex flex-col gap-sm">
-                  <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md w-fit">
-                    Goal Setting
-                  </span>
-                  <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                    What is your target IELTS band?
-                  </h1>
-                  <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Choose your exam track and target score so we weight Writing, Speaking, Reading,
-                    and Listening accordingly.
-                  </p>
-                </div>
-
-                <div className="ui-panel inline-flex items-center gap-xs p-xs rounded-md bg-surface-subtle border border-border w-fit">
-                  {(["Academic", "General Training"] as const).map((track) => {
-                    const active = profile.examTrack === track;
-                    return (
-                      <button
-                        key={track}
-                        type="button"
-                        onClick={() => updateProfile({ examTrack: track })}
-                        className={`ui-button px-lg py-sm rounded-sm font-label text-label-lg whitespace-nowrap ${
-                          active
-                            ? "bg-surface text-primary shadow-sm"
-                            : "text-on-surface-secondary hover:text-on-surface"
-                        }`}
-                      >
-                        {track === "Academic" ? "IELTS Academic" : "General Training"}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-md">
-                  {BAND_OPTIONS.map((b) => {
-                    const active = profile.targetBand === b.band;
-                    return (
-                      <button
-                        key={b.band}
-                        type="button"
-                        onClick={() => updateProfile({ targetBand: b.band })}
-                        className={`ui-button p-lg rounded-md text-center flex flex-col gap-xs ${
-                          active
-                            ? "border-2 border-primary bg-primary-container"
-                            : "border border-border bg-surface hover:border-primary"
-                        }`}
-                      >
-                        <span
-                          className={`font-headline text-headline-md tabular-nums ${
-                            active ? "text-on-primary-container" : "text-on-surface"
-                          }`}
-                        >
-                          {b.num}
-                        </span>
-                        <span
-                          className={`font-body text-body-sm ${
-                            active ? "text-on-surface" : "text-on-surface-secondary"
-                          }`}
-                        >
-                          {b.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {step === 3 ? (
-              <div className="flex flex-col gap-xl">
-                <div className="flex flex-col gap-sm">
-                  <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md w-fit">
-                    Daily Rhythm
-                  </span>
-                  <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                    How much time can you study most days?
-                  </h1>
-                  <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    Consistency beats cramming. You can always switch between 5, 15, 30, or
-                    60-minute sessions on your Learning Journey.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
-                  {TIME_OPTIONS.map((t) => {
-                    const active = profile.dailyCommitment === t.time;
-                    return (
-                      <button
-                        key={t.time}
-                        type="button"
-                        onClick={() => updateProfile({ dailyCommitment: t.time })}
-                        className={`ui-button text-left p-lg rounded-md flex flex-col gap-xs ${
-                          active
-                            ? "border-2 border-primary bg-primary-container"
-                            : "border border-border bg-surface hover:border-primary"
-                        }`}
-                      >
-                        <span
-                          className={`font-title text-title-md tabular-nums ${
-                            active ? "text-on-primary-container" : "text-on-surface"
-                          }`}
-                        >
-                          {t.time}
-                        </span>
-                        <span
-                          className={`font-body text-body-sm ${
-                            active ? "text-on-surface" : "text-on-surface-secondary"
-                          }`}
-                        >
-                          {t.desc}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {step === 4 ? (
-              <div className="flex flex-col gap-xl">
-                <div className="flex flex-col gap-sm">
-                  <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md w-fit">
-                    Timeline
-                  </span>
-                  <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                    When is your target exam date?
-                  </h1>
-                  <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    We pace your mock exams and skill-tree milestones around your test date.
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-lg">
-                  <div className="flex flex-col gap-xs max-w-(--container-xs)">
-                    <label
-                      htmlFor="exam-date-input"
-                      className="font-label text-label-md text-on-surface"
+        <ol>
+          {labels.map((label, i) => (
+            <li
+              key={i}
+              aria-current={step === i ? "step" : undefined}
+              className={step >= i ? "on" : ""}
+            >
+              <span>{step > i ? <Check size={16} /> : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) step === 2 ? save() : move(step + 1);
+          }}
+        >
+          <fieldset disabled={busy || !!saved}>
+            <h1 ref={heading} tabIndex={-1}>
+              {titles[step]}
+            </h1>
+            {step === 0 ? (
+              <>
+                <p>
+                  {vi
+                    ? "Chọn mục tiêu IELTS. Bạn có thể thay đổi sau."
+                    : "Choose your IELTS goal. You can change it later."}
+                </p>
+                <label>
+                  {vi ? "Tên của bạn" : "Your name"}
+                  <input
+                    className="ui-control"
+                    required
+                    maxLength={80}
+                    pattern=".*\S.*"
+                    value={draft.name}
+                    onChange={(e) => set({ ...draft, name: e.target.value })}
+                  />
+                </label>
+                <div className="setup-fields">
+                  <label>
+                    {vi ? "Hệ thi" : "Test type"}
+                    <select
+                      className="ui-control"
+                      value={draft.examTrack}
+                      onChange={(e) =>
+                        set({ ...draft, examTrack: e.target.value as typeof draft.examTrack })
+                      }
                     >
-                      Select exam date
-                    </label>
-                    <input
-                      id="exam-date-input"
-                      type="date"
-                      value={profile.examDate}
-                      onChange={(e) => {
-                        updateProfile({ examDate: e.target.value });
-                        setDateLabel(e.target.value || "Flexible");
-                      }}
-                      className="ui-control rounded border border-border bg-surface px-md py-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary tabular-nums"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-sm">
-                    {EXAM_PRESETS.map((preset) => {
-                      const active = dateLabel === preset;
-                      return (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => {
-                            setDateLabel(preset);
-                            if (preset === "Not booked yet") {
-                              updateProfile({ examDate: "" });
-                              return;
-                            }
-                            const date = new Date();
-                            if (preset === "In 3–4 weeks") date.setDate(date.getDate() + 28);
-                            else
-                              date.setMonth(date.getMonth() + (preset === "In 2 months" ? 2 : 3));
-                            const local = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-                            updateProfile({ examDate: local });
-                          }}
-                          className={`ui-button px-md py-sm rounded-full font-label text-label-md whitespace-nowrap ${
-                            active
-                              ? "border border-primary bg-primary-container text-on-primary-container"
-                              : "border border-border bg-surface text-on-surface-secondary hover:text-on-surface"
-                          }`}
-                        >
-                          {preset}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      <option>Academic</option>
+                      <option>General Training</option>
+                    </select>
+                  </label>
+                  <label>
+                    {vi ? "Mục tiêu" : "Target band"}
+                    <select
+                      className="ui-control"
+                      value={draft.targetBand}
+                      onChange={(e) => set({ ...draft, targetBand: e.target.value })}
+                    >
+                      {Array.from({ length: 19 }, (_, i) => "Band " + (9 - i / 2).toFixed(1)).map(
+                        (b) => (
+                          <option key={b}>{b}</option>
+                        ),
+                      )}
+                    </select>
+                  </label>
                 </div>
-              </div>
-            ) : null}
-
-            {step === 5 ? (
-              <div className="flex flex-col gap-xl">
-                <div className="flex flex-col gap-sm">
-                  <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-md w-fit">
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      auto_awesome
-                    </span>
-                    <span>Adaptive Topics</span>
-                  </span>
-                  <h1 className="font-headline text-headline-lg text-on-surface text-balance">
-                    Pick 2–4 topics you actually enjoy
-                  </h1>
-                  <p className="font-body text-body-md text-on-surface-secondary text-pretty max-w-prose">
-                    We tailor your Reading passages, Speaking Part 2 prompts, and vocabulary
-                    examples to your interests.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-md">
-                  {INTEREST_TOPICS.map((topic) => {
-                    const active = profile.interests.includes(topic);
-                    return (
+                <details>
+                  <summary>
+                    {vi
+                      ? "Trình độ và chủ đề yêu thích (tuỳ chọn)"
+                      : "Level and interests (optional)"}
+                  </summary>
+                  <label>
+                    {vi ? "Trình độ tự đánh giá" : "Your current level"}
+                    <select
+                      className="ui-control"
+                      value={draft.currentLevel}
+                      onChange={(e) => set({ ...draft, currentLevel: e.target.value })}
+                    >
+                      {[
+                        ...new Set([
+                          "Not sure yet",
+                          "Intermediate (B1)",
+                          "Upper-Intermediate (B2)",
+                          "Advanced (C1)",
+                          draft.currentLevel,
+                        ]),
+                      ].map((l) => (
+                        <option key={l}>{l}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="topics">
+                    {[...new Set([...INTEREST_TOPICS, ...draft.interests])].map((topic) => (
                       <button
-                        key={topic}
                         type="button"
-                        onClick={() => toggleInterest(topic)}
-                        className={`ui-button px-lg py-sm rounded-full font-label text-label-lg whitespace-nowrap ${
-                          active
-                            ? "border-2 border-primary bg-primary-container text-on-primary-container"
-                            : "border border-border bg-surface text-on-surface hover:border-primary"
-                        }`}
+                        aria-pressed={draft.interests.includes(topic)}
+                        key={topic}
+                        onClick={() =>
+                          set({
+                            ...draft,
+                            interests: draft.interests.includes(topic)
+                              ? draft.interests.filter((t) => t !== topic)
+                              : [...draft.interests, topic],
+                          })
+                        }
                       >
                         {topic}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                </details>
+              </>
+            ) : step === 1 ? (
+              <>
+                <p>
+                  {vi
+                    ? "Chưa đặt lịch? Bạn có thể học theo tuần và cập nhật ngày thi sau."
+                    : "No date yet? Start with a weekly plan and add your exam date later."}
+                </p>
+                <label>
+                  {vi ? "Ngày thi (tuỳ chọn)" : "Exam date (optional)"}
+                  <input
+                    className="ui-control"
+                    type="date"
+                    value={draft.examDate}
+                    onChange={(e) => set({ ...draft, examDate: e.target.value })}
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-pressed={!draft.examDate}
+                  onClick={() => set({ ...draft, examDate: "" })}
+                >
+                  {vi ? "Chưa đặt lịch" : "Not booked yet"}
+                </button>
+              </>
+            ) : (
+              <>
+                <p>
+                  {vi
+                    ? "Chọn khoảng thời gian phù hợp ngay cả vào ngày bận rộn."
+                    : "Pick a length you can manage even on a busy day."}
+                </p>
+                <div className="time-grid">
+                  {[5, 15, 30, 60].map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      aria-pressed={mins === n}
+                      onClick={() => set({ ...draft, dailyCommitment: n + " min / day" })}
+                    >
+                      {n} {vi ? "phút" : "min"}
+                    </button>
+                  ))}
                 </div>
-              </div>
-            ) : null}
-
-            <footer className="flex items-center justify-between gap-md pt-lg border-t border-border">
-              <button
-                type="button"
-                disabled={step === 1}
-                onClick={() => setStep((s) => Math.max(1, s - 1))}
-                className={`ui-button inline-flex items-center gap-sm px-lg py-md rounded border border-border text-on-surface font-label text-label-lg transition-colors duration-150 shrink-0 whitespace-nowrap ${
-                  step === 1
-                    ? "bg-surface-subtle opacity-60 pointer-events-none"
-                    : "bg-surface hover:bg-surface-subtle"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  arrow_back
-                </span>
-                <span>Back</span>
+                <div className="setup-review">
+                  <span>
+                    <Flag />
+                    {draft.examTrack} · {draft.targetBand}
+                  </span>
+                  <span>
+                    <CalendarDays />
+                    {draft.examDate || (vi ? "Theo tuần" : "Weekly plan")}
+                  </span>
+                  <span>
+                    <Clock3 />
+                    {mins} {vi ? "phút mỗi ngày" : "minutes a day"}
+                  </span>
+                </div>
+                <p>
+                  {vi
+                    ? "Nếu có bài kiểm tra phù hợp, hãy tự làm để tìm kỹ năng cần luyện. Bài này không tính điểm band IELTS."
+                    : "If a short check is available, try it on your own to find skills to practise. It won’t estimate your IELTS band."}
+                </p>
+              </>
+            )}
+          </fieldset>
+          {error && <p role="alert">{error}</p>}
+          <footer>
+            {saved ? (
+              <button type="button" disabled={busy} onClick={() => navigate("today")}>
+                {vi ? "Mở hành trình" : "Open journey"}
               </button>
-
-              <ActionPillButton type="button" loading={saving} onClick={handleNext}>
-                <span>{nextLabels[step]}</span>
-              </ActionPillButton>
-            </footer>
-          </section>
-
-          {/* Live Learning Profile Preview */}
-          <aside className="ui-surface lg:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
-            <div className="flex items-center gap-sm">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-ai-container text-on-ai-container">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  auto_awesome
-                </span>
-              </span>
-              <div className="flex flex-col">
-                <h2 className="font-title text-title-md text-on-surface">Your Learning Profile</h2>
-                <span className="font-label text-label-sm text-on-surface-secondary">
-                  Updates live as you choose
-                </span>
-              </div>
-            </div>
-
-            <dl className="flex flex-col gap-md pt-sm border-t border-border">
-              <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">Current level</dt>
-                <dd className="font-label text-label-md text-on-surface text-right">
-                  {profile.currentLevel}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">Exam goal</dt>
-                <dd className="font-label text-label-md text-primary text-right tabular-nums">
-                  {profile.examTrack} · {profile.targetBand}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">
-                  Daily commitment
-                </dt>
-                <dd className="font-label text-label-md text-on-surface text-right tabular-nums">
-                  {profile.dailyCommitment}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-md">
-                <dt className="font-body text-body-sm text-on-surface-secondary">Timeline</dt>
-                <dd className="font-label text-label-md text-on-surface text-right tabular-nums">
-                  {dateLabel}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-xs pt-xs border-t border-border">
-                <dt className="font-body text-body-sm text-on-surface-secondary">Focus topics</dt>
-                <dd className="flex flex-wrap gap-xs">
-                  {profile.interests.length > 0 ? (
-                    profile.interests.map((item) => (
-                      <span
-                        key={item}
-                        className="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-sm text-on-surface"
-                      >
-                        {item}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="font-body text-body-sm text-on-surface-secondary">
-                      None selected yet
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="ui-panel p-md rounded-md bg-background border border-border flex flex-col gap-xs">
-              <span className="font-label text-label-md text-on-surface">Next up after setup</span>
-              <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Diagnostic practice measures only supported, reviewed sub-skills. An overall IELTS
-                baseline has not been assessed.
-              </p>
-            </div>
-          </aside>
-        </div>
+            ) : (
+              step > 0 && (
+                <button type="button" disabled={busy} onClick={() => move(step - 1)}>
+                  <ArrowLeft size={18} />
+                  {vi ? "Quay lại" : "Back"}
+                </button>
+              )
+            )}
+            <button type="submit" disabled={busy}>
+              {busy
+                ? vi
+                  ? "Đang lưu…"
+                  : "Saving…"
+                : saved
+                  ? vi
+                    ? "Thử lại"
+                    : "Retry"
+                  : step === 2
+                    ? vi
+                      ? "Tạo buổi học"
+                      : "Prepare my lesson"
+                    : vi
+                      ? "Tiếp tục"
+                      : "Next Step"}
+              <ArrowRight size={18} />
+            </button>
+          </footer>
+        </form>
       </main>
     </div>
   );

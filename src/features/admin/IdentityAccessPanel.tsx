@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { displayLabel } from "../../components/common/StatusBadge";
 import { useState, type FormEvent } from "react";
@@ -63,7 +64,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
     <section className="flex flex-col gap-lg" aria-labelledby="identity-heading">
       <div>
         <h3 id="identity-heading" className="font-title text-title-lg">
-          Account access
+          {tr("Account access")}
         </h3>
         <p>
           Learners use the learning workspace. Admin adds content, RAG, AI budgets and account
@@ -87,7 +88,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
       </p>
       <form onSubmit={find} className="flex flex-wrap items-end gap-md">
         <label className="flex flex-col gap-xs flex-1 min-w-0">
-          Account email
+          {tr("Account email")}
           <input
             className="ui-control border border-border rounded p-sm w-full"
             type="email"
@@ -108,7 +109,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
 
           disabled={busy}
         >
-          Find account
+          {tr("Find account")}
         </ActionPillButton>
       </form>
       {message ? <p role="status">{message}</p> : null}
@@ -122,7 +123,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
             <p role="status">Your own access is protected from changes in this panel.</p>
           ) : null}
           <label className="flex flex-col gap-xs">
-            Reason for access change
+            {tr("Reason for access change")}
             <textarea
               className="ui-control border border-border rounded p-sm"
               value={reason}
@@ -132,7 +133,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
               placeholder="State the operational reason; exclude passwords and private learning data."
             />
           </label>
-          <ul className="flex flex-col gap-sm" aria-label="Account roles">
+          <ul className="flex flex-col gap-sm" aria-label={tr("Account roles")}>
             {user.availableRoles
               .filter((role) => role === "ADMIN")
               .map((role) => {
@@ -144,7 +145,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
                     className="ui-panel flex flex-wrap items-center justify-between gap-md p-md border border-border rounded"
                   >
                     <div>
-                      <p>Admin</p>
+                      <p>{tr("Admin")}</p>
                       <p className="text-body-sm">
                         Manage content, RAG, AI operations, budgets and account access.
                       </p>
@@ -170,7 +171,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
                         setPending({ role, granted: !assigned, key: crypto.randomUUID() })
                       }
                     >
-                      {assigned ? "Revoke" : "Grant"} Admin
+                      {assigned ? "Revoke" : "Grant"} {tr("Admin")}
                     </button>
                   </li>
                 );
@@ -181,7 +182,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
           ) : null}
           {user.roles.some((role) => role !== "ADMIN") ? (
             <details>
-              <summary>Advanced access details</summary>
+              <summary>{tr("Advanced access details")}</summary>
               <p className="text-body-sm">
                 Existing individual grants are retained. Removing Admin does not remove separately
                 assigned access.
@@ -197,13 +198,15 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
           {pending ? (
             <div
               role="region"
-              aria-label="Confirm access change"
+              aria-label={tr("Confirm access change")}
               className="ui-panel p-lg border border-border rounded flex flex-col gap-md"
             >
               <p className="break-all">
                 {pending.granted ? "Grant" : "Revoke"} full Admin access for {user.email}?
               </p>
-              <p>Reason: {reason}</p>
+              <p>
+                {tr("Reason:")} {reason}
+              </p>
               <div className="flex gap-md">
                 <ActionPillButton
                   type="button"
@@ -211,7 +214,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
                   disabled={busy}
                   onClick={() => void confirm()}
                 >
-                  Confirm access change
+                  {tr("Confirm access change")}
                 </ActionPillButton>
                 <button
                   type="button"
@@ -219,7 +222,7 @@ export function IdentityAccessPanel({ permissions }: { permissions: string[] }) 
                   disabled={busy}
                   onClick={() => setPending(null)}
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </button>
               </div>
             </div>

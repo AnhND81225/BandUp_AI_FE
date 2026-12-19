@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useState } from "react";
 import type { Revision } from "./ContentAdminView";
 const statuses = {
@@ -23,13 +24,15 @@ export function BankReadiness({ items }: { items: Revision[] }) {
   const rows = items.filter((r) => r.track === track);
   return (
     <details className="ui-surface p-lg">
-      <summary className="font-semibold cursor-pointer">Content readiness · {track}</summary>
+      <summary className="font-semibold cursor-pointer">
+        {tr("Content readiness ·")} {track}
+      </summary>
       <p className="text-sm my-md">
         Assigned revisions only (up to 200 across tracks). Active counts include the current
         reviewed version with display rights. Owner practice is separate.
       </p>
       <label>
-        Exam track{" "}
+        {tr("Exam track")}{" "}
         <select className="ui-control" value={track} onChange={(e) => setTrack(e.target.value)}>
           <option>Academic</option>
           <option>General Training</option>

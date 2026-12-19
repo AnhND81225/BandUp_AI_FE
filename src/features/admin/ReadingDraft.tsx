@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "../../services/api";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -183,7 +184,7 @@ function Entries({
   return (
     <section className="bank-stack">
       <h4>
-        {words ? "Vocabulary" : "Questions"} · {ids.length}
+        {words ? tr("Vocabulary") : "Questions"} · {ids.length}
       </h4>
       {words && (
         <label>
@@ -203,21 +204,21 @@ function Entries({
         return (
           <fieldset key={key} className="bank-entry bank-grid">
             <legend>
-              {words ? "Word" : "Question"} {i + 1}
+              {words ? "Word" : tr("Question")} {i + 1}
             </legend>
             <input type="hidden" name={noun} value={key} />
             {words ? (
               <>
                 <label>
-                  Word or phrase
+                  {tr("Word or phrase")}
                   <input required name={id + "lemma"} defaultValue={word?.lemma} maxLength={80} />
                 </label>
                 <label>
-                  Meaning
+                  {tr("Meaning")}
                   <input required name={id + "sense"} defaultValue={word?.sense} maxLength={200} />
                 </label>
                 <label className="bank-wide">
-                  Context from passage
+                  {tr("Context from passage")}
                   <textarea
                     required
                     name={id + "context"}
@@ -226,15 +227,15 @@ function Entries({
                   />
                 </label>
                 <label>
-                  Topic (optional)
+                  {tr("Topic (optional)")}
                   <input name={id + "topic"} defaultValue={word?.topic} maxLength={80} />
                 </label>
                 <label>
-                  IPA (optional)
+                  {tr("IPA (optional)")}
                   <input name={id + "ipa"} defaultValue={word?.ipa} maxLength={100} />
                 </label>
                 <label>
-                  Collocation (optional)
+                  {tr("Collocation (optional)")}
                   <input
                     name={id + "collocation"}
                     defaultValue={word?.collocation}
@@ -245,7 +246,7 @@ function Entries({
             ) : (
               <>
                 <label className="bank-wide">
-                  Question text
+                  {tr("Question text")}
                   <textarea
                     required
                     name={id + "prompt"}
@@ -254,7 +255,7 @@ function Entries({
                   />
                 </label>
                 <label>
-                  Choices, one per line
+                  {tr("Choices, one per line")}
                   <textarea
                     required
                     rows={4}
@@ -291,14 +292,14 @@ function Entries({
                 ) : (
                   <>
                     <label>
-                      Evidence type
+                      {tr("Evidence type")}
                       <select name={id + "kind"} defaultValue={evidence?.kind}>
-                        <option value="PARAPHRASE">Paraphrase</option>
-                        <option value="DISTRACTOR">Distractor</option>
+                        <option value="PARAPHRASE">{tr("Paraphrase")}</option>
+                        <option value="DISTRACTOR">{tr("Distractor")}</option>
                       </select>
                     </label>
                     <label>
-                      Exact quote from passage
+                      {tr("Exact quote from passage")}
                       <textarea
                         required
                         maxLength={500}
@@ -309,7 +310,7 @@ function Entries({
                   </>
                 )}
                 <label className="bank-wide">
-                  Answer explanation
+                  {tr("Answer explanation")}
                   <textarea
                     required
                     name={id + "explanation"}
@@ -325,7 +326,7 @@ function Entries({
                 type="button"
                 onClick={() => setIds(ids.filter((v) => v !== key))}
               >
-                Remove {noun} {i + 1}
+                {tr("Remove")} {noun} {i + 1}
               </button>
             )}
           </fieldset>
@@ -337,7 +338,7 @@ function Entries({
         disabled={ids.length >= (words ? 40 : 30)}
         onClick={() => setIds([...ids, crypto.randomUUID()])}
       >
-        Add {noun}
+        {tr("Add")} {noun}
       </button>
     </section>
   );
@@ -393,16 +394,16 @@ export function ReadingDraft({
             <input required name="title" defaultValue={template?.title} maxLength={200} />
           </label>
           <label>
-            {listening ? "Listening" : "Reading"} track
+            {listening ? "Listening" : "Reading"} {tr("track")}
             <select name="track" defaultValue={template?.track}>
               <option>Academic</option>
               <option>General Training</option>
             </select>
           </label>
           <label>
-            Source
+            {tr("Source")}
             <select required name="source" defaultValue="">
-              <option value="">Choose a source</option>
+              <option value="">{tr("Choose a source")}</option>
               {sources.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title} · {s.rights_status === "VERIFIED" ? "Verified" : "Awaiting review"}
@@ -411,15 +412,15 @@ export function ReadingDraft({
             </select>
           </label>
           <label>
-            Independent reviewer ID
+            {tr("Independent reviewer ID")}
             <input required name="reviewer" maxLength={255} />
           </label>
           <label>
-            Learning objective
+            {tr("Learning objective")}
             <input required name="objective" defaultValue={template?.objective} maxLength={1000} />
           </label>
           <label>
-            Difficulty
+            {tr("Difficulty")}
             <input
               required
               name="difficulty"
@@ -429,7 +430,7 @@ export function ReadingDraft({
             />
           </label>
           <label>
-            Minutes
+            {tr("Minutes")}
             <input
               type="number"
               required
@@ -440,7 +441,7 @@ export function ReadingDraft({
             />
           </label>
           <label>
-            Review interval in days
+            {tr("Review interval in days")}
             <input
               required
               name="days"
@@ -451,7 +452,7 @@ export function ReadingDraft({
             />
           </label>
           <label className="bank-wide">
-            Coverage review reference
+            {tr("Coverage review reference")}
             <input name="ref" required maxLength={1000} />
           </label>
           {listening ? (
@@ -475,7 +476,7 @@ export function ReadingDraft({
             </>
           ) : (
             <label className="bank-wide">
-              Passage text
+              {tr("Passage text")}
               <textarea
                 required
                 rows={9}
@@ -490,11 +491,11 @@ export function ReadingDraft({
         {!listening && <Entries template={template} words />}
         {error && <p role="alert">{error}</p>}
         <button className="ui-button" disabled={!sources.length} type="submit">
-          {busy ? "Saving…" : listening ? "Save Listening draft" : "Save Reading draft"}
+          {busy ? tr("Saving…") : listening ? "Save Listening draft" : "Save Reading draft"}
         </button>
         {cancel && (
           <button type="button" className="ui-button" onClick={cancel}>
-            Discard edits
+            {tr("Discard edits")}
           </button>
         )}{" "}
       </fieldset>

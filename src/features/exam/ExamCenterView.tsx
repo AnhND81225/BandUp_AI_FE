@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { CoverageCheck } from "../dashboard/StudyFocus";
 import { appLocation } from "../../services/routes";
 import { TimedExam, Simulations } from "./TimedExam";
@@ -101,47 +102,48 @@ function ExamCenter({ subject }: { subject: string }) {
   return (
     <AppShell
       coachContext="Exam Center"
-      coachInsightTitle="Assessment history"
-      coachInsightBody="Open a saved writing task to review feedback and practise corrections."
+      coachInsightTitle={tr("Assessment history")}
+      coachInsightBody={tr(
+        "Open a saved writing task to review feedback and practise corrections.",
+      )}
     >
-      <h1 className="font-headline text-headline-lg">Exam Center</h1>
       <div className="@container grid gap-lg min-w-0">
         <Simulations />
         <CoverageCheck />
-        <section className="grid @xl:grid-cols-2 gap-md" aria-label="Practice options">
-          <article className="ui-surface !bg-[var(--ui-pastel-blue)] p-lg @xl:p-xl flex flex-col gap-md items-start">
+        <section className="grid @xl:grid-cols-2 gap-md" aria-label={tr("Practice options")}>
+          <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
             <PenLine aria-hidden className="text-primary" />
-            <h2 className="font-title text-title-lg">Writing practice</h2>
+            <h2 className="font-title text-title-lg">{tr("Writing practice")}</h2>
             <ActionPillButton className="mt-auto" onClick={() => navigate("learning-hub")}>
-              Choose a task
+              {tr("Choose a task")}
             </ActionPillButton>
           </article>
-          <article className="ui-surface !bg-[var(--ui-pastel-lilac)] p-lg @xl:p-xl flex flex-col gap-md items-start">
+          <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
             <ClipboardList aria-hidden className="text-primary" />
-            <h2 className="font-title text-title-lg">Diagnostic &amp; Transfer</h2>
+            <h2 className="font-title text-title-lg">{tr("Diagnostic & Transfer")}</h2>
             <ActionPillButton
               className="mt-auto"
               tone="secondary"
               onClick={() => navigate("diagnostic")}
             >
-              Open diagnostic
+              {tr("Open diagnostic")}
             </ActionPillButton>
           </article>
         </section>
-        <section className="ui-surface p-md @xl:p-xl" aria-label="Recent assessments">
+        <section className="ui-surface p-md @xl:p-xl" aria-label={tr("Recent assessments")}>
           <div className="ui-section-head">
-            <h2>Recent assessments</h2>
+            <h2>{tr("Recent assessments")}</h2>
             <button
               className="ui-button ui-ghost"
               disabled={loading}
               onClick={() => setRefresh((n) => n + 1)}
             >
-              <RefreshCw size={16} aria-hidden /> Refresh history
+              <RefreshCw size={16} aria-hidden /> {tr("Refresh history")}
             </button>
           </div>
           {loading && (
             <p role="status" className="brand-loading">
-              Loading history…
+              {tr("Loading history…")}
             </p>
           )}
           {error && (
@@ -154,14 +156,18 @@ function ExamCenter({ subject }: { subject: string }) {
               <span className="ui-emblem">
                 <FileCheck2 size={20} aria-hidden />
               </span>
-              <h3 className="text-title-md">No assessments yet</h3>
-              <p>Submit a writing task or diagnostic to see your results here.</p>
+              <h3 className="text-title-md">{tr("No assessments yet")}</h3>
+              <p>{tr("Submit a writing task or diagnostic to see your results here.")}</p>
             </div>
           )}
           {rows.length > 0 && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-sm py-md border-b border-border">
-                <div role="group" aria-label="Assessment type" className="flex flex-wrap gap-xs">
+                <div
+                  role="group"
+                  aria-label={tr("Assessment type")}
+                  className="flex flex-wrap gap-xs"
+                >
                   {["All", "Writing", "Reading", "Listening", "Diagnostic & Transfer"].map(
                     (label) => (
                       <button
@@ -177,7 +183,7 @@ function ExamCenter({ subject }: { subject: string }) {
                 </div>
                 <select
                   className="ui-control bg-background rounded-xl pl-md max-w-full"
-                  aria-label="Assessment status"
+                  aria-label={tr("Assessment status")}
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                 >
@@ -191,7 +197,7 @@ function ExamCenter({ subject }: { subject: string }) {
               </div>
               {!filtered.length && (
                 <div className="ui-empty">
-                  <p>No assessments match these filters.</p>
+                  <p>{tr("No assessments match these filters.")}</p>
                   <button
                     className="ui-button"
                     onClick={() => {
@@ -199,7 +205,7 @@ function ExamCenter({ subject }: { subject: string }) {
                       setStatus("");
                     }}
                   >
-                    Clear filters
+                    {tr("Clear filters")}
                   </button>
                 </div>
               )}
@@ -230,7 +236,11 @@ function ExamCenter({ subject }: { subject: string }) {
                             timeStyle: "short",
                           })}
                         </time>
-                        {!isBank && <span>Revision {row.revision}</span>}
+                        {!isBank && (
+                          <span>
+                            {tr("Revision")} {row.revision}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <button className="ui-button" onClick={() => open(row)}>
@@ -248,8 +258,9 @@ function ExamCenter({ subject }: { subject: string }) {
         </section>
         <aside className="flex items-center gap-sm text-sm text-on-surface-variant">
           <LockKeyhole size={16} className="shrink-0" aria-hidden />
-          Timed practice uses reviewed sections. Only Listening and Reading receive automatic
-          scores.
+          {tr(
+            "Timed practice uses reviewed sections. Only Listening and Reading receive automatic scores.",
+          )}
         </aside>
       </div>
     </AppShell>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import {
@@ -48,7 +49,7 @@ function ReviewAction({
       }}
     >
       <label>
-        Independent review evidence
+        {tr("Independent review evidence")}
         <textarea
           required
           maxLength={2000}
@@ -88,18 +89,18 @@ function ReviewAction({
         </div>
       ) : null}
       <label>
-        Decision
+        {tr("Decision")}
         <select
           value={String(approved)}
           onChange={(event) => setApproved(event.target.value === "true")}
           className="ui-control block max-w-full border border-border rounded p-sm"
         >
-          <option value="true">Approve recorded evidence</option>
-          <option value="false">Reject</option>
+          <option value="true">{tr("Approve recorded evidence")}</option>
+          <option value="false">{tr("Reject")}</option>
         </select>
       </label>
       <button disabled={busy} className="ui-button self-start">
-        Submit assigned review
+        {tr("Submit assigned review")}
       </button>
       {message ? <p role="alert">{message}</p> : null}
     </form>
@@ -215,7 +216,7 @@ export function RagEvaluationPanel({
                 </label>
               ))}
               <label>
-                Track
+                {tr("Track")}
                 <select
                   value={track}
                   onChange={(event) => setTrack(event.target.value)}
@@ -226,7 +227,7 @@ export function RagEvaluationPanel({
                 </select>
               </label>
               <label>
-                Category
+                {tr("Category")}
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
@@ -248,7 +249,7 @@ export function RagEvaluationPanel({
               </label>
             </div>
             <button disabled={busy} className="ui-button self-start">
-              Create pending case
+              {tr("Create pending case")}
             </button>
           </form>
         </details>
@@ -261,7 +262,8 @@ export function RagEvaluationPanel({
               {item.query_text}
             </summary>
             <p className="text-body-sm break-all">
-              Case {item.id} · reviewer {item.reviewer_id} · corpus {item.corpus_hash}
+              {tr("Case")} {item.id} {tr("· reviewer")} {item.reviewer_id} {tr("· corpus")}{" "}
+              {item.corpus_hash}
             </p>
             <p className="break-all">
               Gold: {item.gold_chunks.join(", ") || "No answerable evidence"}
@@ -277,7 +279,7 @@ export function RagEvaluationPanel({
                     )
                   }
                 />{" "}
-                Include in report
+                {tr("Include in report")}
               </label>
             ) : null}
             {canReview && item.state === "PENDING_REVIEW" ? (
@@ -305,7 +307,7 @@ export function RagEvaluationPanel({
           <h4>Compare exact baseline and hybrid candidate</h4>
           <p>{selected.length} selected reviewed cases; labels must match the target corpus.</p>
           <label>
-            Assigned report reviewer
+            {tr("Assigned report reviewer")}
             <input
               required
               value={reviewer}
@@ -315,7 +317,7 @@ export function RagEvaluationPanel({
             />
           </label>
           <label>
-            Optional shadow index ID
+            {tr("Optional shadow index ID")}
             <input
               value={target}
               maxLength={36}
@@ -324,32 +326,32 @@ export function RagEvaluationPanel({
             />
           </label>
           <button disabled={busy || selected.length === 0} className="ui-button self-start">
-            Queue metered evaluation
+            {tr("Queue metered evaluation")}
           </button>
         </form>
       ) : null}
       {reports.map((report) => (
         <details key={report.id} className="ui-panel border border-border rounded p-md">
           <summary>
-            Report {report.id} · <StatusBadge state={report.state} /> ·{" "}
+            {tr("Report")} {report.id} · <StatusBadge state={report.state} /> ·{" "}
             {displayLabel(report.provider_mode || "Pending")}
           </summary>
           <p>{report.error_code}</p>
           {report.metrics && (
             <p>
-              Evidence · {String(report.metrics.answerableCases ?? "Unknown")} answerable ·{" "}
+              {tr("Evidence ·")} {String(report.metrics.answerableCases ?? "Unknown")} answerable ·{" "}
               {String(report.metrics.noContextCases ?? "Unknown")} without context. Both groups are
               required for release.
             </p>
           )}
           <p className="break-all">
-            Target {report.target_index || "Current corpus"} · {report.model}
+            {tr("Target")} {report.target_index || "Current corpus"} · {report.model}
           </p>
           <pre className="text-body-sm whitespace-pre-wrap break-words max-h-96 overflow-auto">
             {JSON.stringify(report.metrics, null, 2)}
           </pre>
           <details>
-            <summary>Per-case result IDs</summary>
+            <summary>{tr("Per-case result IDs")}</summary>
             <pre className="text-body-sm overflow-auto max-h-80">
               {JSON.stringify(report.outcomes, null, 2)}
             </pre>
@@ -414,7 +416,7 @@ export function RagEvaluationPanel({
       {gates.map((gate) => (
         <details key={gate.id} className="ui-panel border border-border rounded p-md">
           <summary>
-            Threshold policy {gate.id} · <StatusBadge state={gate.state} />
+            {tr("Threshold policy")} {gate.id} · <StatusBadge state={gate.state} />
           </summary>
           <p>{gate.approval_ref}</p>
           <pre className="text-body-sm overflow-auto">{JSON.stringify(gate.policy, null, 2)}</pre>

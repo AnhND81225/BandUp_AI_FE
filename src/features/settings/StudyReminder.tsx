@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 import { useSessionSubject } from "../auth/AuthGate";
 import { localRecovery } from "../../services/recoveryStorage";
@@ -22,23 +23,25 @@ export function StudyReminder() {
   return (
     <section className="ui-surface p-lg flex flex-wrap items-center gap-md">
       <div className="grow">
-        <h2 className="font-semibold">Daily study reminder</h2>
+        <h2 className="font-semibold">{tr("Daily study reminder")}</h2>
         <p>
-          Shown in Learning Journey after your chosen device time. No email or push notifications.
+          {tr(
+            "Shown in Learning Journey after your chosen device time. No email or push notifications.",
+          )}
         </p>
       </div>
       <input
         className="ui-control"
         type="time"
-        aria-label="Daily reminder time"
+        aria-label={tr("Daily reminder time")}
         value={time}
         onChange={(e) => setTime(e.target.value)}
       />
       <button type="button" className="ui-button" disabled={!time} onClick={() => save(time)}>
-        Set reminder
+        {tr("Set reminder")}
       </button>
       <button type="button" className="ui-button" onClick={() => save("")}>
-        Turn off reminder
+        {tr("Turn off reminder")}
       </button>
       <span role="status">{notice}</span>
     </section>
@@ -57,7 +60,9 @@ export function DailyNote({ subject }: { subject: string }) {
   if (!time || hidden === date || now.toTimeString().slice(0, 5) < time) return null;
   return (
     <aside className="ui-surface flex flex-wrap gap-md p-md items-center">
-      <strong className="grow">Your {time} study reminder · Choose a lesson for today.</strong>
+      <strong className="grow">
+        {tr("Your")} {time} {tr("study reminder · Choose a lesson for today.")}
+      </strong>
       <button
         className="ui-button"
         onClick={() => {
@@ -65,7 +70,7 @@ export function DailyNote({ subject }: { subject: string }) {
           hide(date);
         }}
       >
-        Dismiss for today
+        {tr("Dismiss for today")}
       </button>
     </aside>
   );

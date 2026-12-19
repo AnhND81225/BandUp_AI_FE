@@ -1,289 +1,67 @@
-import { ActionPillButton } from "../../components/common/ActionPillButton";
-
+import { ArrowUpRight, AudioLines, Lightbulb, MessagesSquare, Mic, PenLine } from "lucide-react";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
-import { AppRoute } from "../../types/bandup";
+import "../learning/hubs.css";
 
-const STUDIO_ROUTES: Record<string, { route: AppRoute; subtitle: string; mode?: "shadowing" }> = {
-  "Writing Coach": {
-    route: "writing-studio",
-    subtitle: "Resume a draft or choose a writing task.",
-  },
-  "Speaking Examiner": {
-    route: "speaking-studio",
-    subtitle: "Practise a guided conversation.",
-  },
-  "AI Roleplay": {
-    route: "speaking-studio",
-    subtitle: "Choose a situation, record a response and request a follow-up.",
-  },
-  "Shadowing Studio": {
-    route: "listening-studio",
-    subtitle: "Practise with a submitted Listening exercise.",
-    mode: "shadowing",
-  },
-  "Brainstorm Assistant": {
-    route: "writing-studio",
-    subtitle: "Get ideas and hints for your writing task.",
-  },
-};
+const tools = [
+  [
+    "Writing Coach",
+    "writing-studio",
+    PenLine,
+    "Write an essay",
+    "Luyện viết",
+    "Draft and get feedback",
+    "Viết bài và nhận góp ý",
+  ],
+  [
+    "Speaking Examiner",
+    "speaking-studio",
+    Mic,
+    "Practise speaking",
+    "Luyện nói",
+    "Record and review a response",
+    "Ghi âm và xem lại câu trả lời",
+  ],
+  ["Brainstorm Assistant", "writing-studio", Lightbulb, "Outline an essay", "Lập dàn ý"],
+  ["AI Roleplay", "speaking-studio", MessagesSquare, "Choose a scenario", "Hội thoại tình huống"],
+  ["Shadowing Studio", "listening-studio", AudioLines, "Listen and repeat", "Nghe và nhắc lại"],
+] as const;
 
 export function AIStudioView() {
-  const {
-    navigate,
-
-    selectedAIStudio,
-    setSelectedAIStudio,
-    setListeningStartMode,
-  } = useAppStore();
-
-  const launchStudio = (studioName: string) => {
-    setSelectedAIStudio(studioName);
-    const cfg = STUDIO_ROUTES[studioName];
-    if (cfg?.mode === "shadowing") {
-      setListeningStartMode("shadowing");
-    }
-    if (cfg) navigate(cfg.route);
-  };
-
-  const activeCfg = STUDIO_ROUTES[selectedAIStudio] ?? STUDIO_ROUTES["Writing Coach"];
-
+  const { navigate, setSelectedAIStudio, setListeningStartMode, vietnamese: vi } = useAppStore();
+  function tool([name, route, Icon, en, vn, detail, detailVi]: (typeof tools)[number]) {
+    return (
+      <button
+        key={name}
+        className="hub-tool"
+        onClick={() => {
+          setSelectedAIStudio(name);
+          if (route === "listening-studio") setListeningStartMode("shadowing");
+          navigate(route);
+        }}
+      >
+        <Icon aria-hidden />
+        <span>
+          {vi ? vn : en}
+          {detail && <small>{vi ? detailVi : detail}</small>}
+        </span>
+        <ArrowUpRight aria-hidden />
+      </button>
+    );
+  }
   return (
     <AppShell
       coachContext="AI Studio"
-      coachInsightTitle="Where should you start?"
-      coachInsightBody="Choose a writing task for feedback or practise speaking."
+      coachInsightTitle={vi ? "Chọn bài luyện" : "Choose a skill"}
+      coachInsightBody={
+        vi ? "Mở bài viết để hỏi về bản nháp." : "Open a writing task to ask about your draft."
+      }
     >
-      {/* Page Header */}
-      <section className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-md">
-        <h1 className="font-headline text-headline-lg text-on-surface text-balance">AI Studio</h1>
-      </section>
-
-      {/* 5 Studios Bento Grid */}
-      <section className="brand-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-xl items-stretch">
-        {/* 1. Writing Coach */}
-        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between gap-sm">
-              <span className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-primary-container text-on-primary-container">
-                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                  edit_note
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-ai-container text-on-ai-container font-label text-label-sm shrink-0">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  auto_awesome
-                </span>
-                <span>Recommended</span>
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <h2 className="font-headline text-headline-md text-on-surface">Writing Coach</h2>
-              <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Draft Task 1 & Task 2 essays in a distraction-free editor with progressive hints so
-                you fix mistakes yourself.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-sm">
-              <span className="px-sm py-xs rounded-full bg-background border border-border font-label text-label-sm text-on-surface-secondary">
-                Task 2 Cohesion
-              </span>
-              <span className="px-sm py-xs rounded-full bg-background border border-border font-label text-label-sm text-on-surface-secondary">
-                Self-correction
-              </span>
-            </div>
-          </div>
-
-          <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              Open your saved writing attempt
-            </span>
-            <ActionPillButton type="button" onClick={() => launchStudio("Writing Coach")}>
-              <span>Open Studio</span>
-            </ActionPillButton>
-          </footer>
-        </article>
-
-        {/* 2. Speaking Examiner */}
-        <article className="ui-surface xl:col-span-6 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between gap-sm">
-              <span className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-ai-container text-on-ai-container">
-                <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                  record_voice_over
-                </span>
-              </span>
-              <span className="inline-flex items-center px-md py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">
-                Guided text mode
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-xs">
-              <h2 className="font-headline text-headline-md text-on-surface">Speaking Examiner</h2>
-              <p className="font-body text-body-md text-on-surface-secondary text-pretty">
-                Saved typed conversations with grounded feedback. Live audio interviews are
-                unavailable.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-sm">
-              <span className="px-sm py-xs rounded-full bg-background border border-border font-label text-label-sm text-on-surface-secondary">
-                Part 2 Cue Cards
-              </span>
-              <span className="px-sm py-xs rounded-full bg-background border border-border font-label text-label-sm text-on-surface-secondary">
-                Part 3 Follow-ups
-              </span>
-            </div>
-          </div>
-
-          <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              Text practice · no audio score
-            </span>
-            <ActionPillButton type="button" onClick={() => launchStudio("Speaking Examiner")}>
-              <span>Start Interview</span>
-            </ActionPillButton>
-          </footer>
-        </article>
-
-        {/* 3. AI Roleplay */}
-        <article className="ui-surface xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between gap-sm">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                  forum
-                </span>
-              </span>
-              <span className="font-label text-label-sm text-on-surface-secondary">10–15 min</span>
-            </div>
-            <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">AI Roleplay</h2>
-              <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Practice spontaneous university seminars, campus housing, and workplace discussions.
-              </p>
-            </div>
-          </div>
-
-          <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span
-              id="roleplay-availability"
-              className="font-label text-label-sm text-on-surface-secondary"
-            >
-              Guided voice practice
-            </span>
-            <button
-              type="button"
-              aria-describedby="roleplay-availability"
-              onClick={() => launchStudio("AI Roleplay")}
-              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
-            >
-              Choose a scenario
-            </button>
-          </footer>
-        </article>
-
-        {/* 4. Shadowing Studio */}
-        <article className="ui-surface xl:col-span-6 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between gap-sm">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                  graphic_eq
-                </span>
-              </span>
-              <span className="font-label text-label-sm text-on-warning-container bg-warning-container px-sm py-xs rounded-full">
-                Listening
-              </span>
-            </div>
-            <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">Shadowing Studio</h2>
-              <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Submit a Listening exercise, then replay each line and record your voice for
-                comparison.
-              </p>
-            </div>
-          </div>
-
-          <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span
-              id="shadowing-availability"
-              className="font-label text-label-sm text-on-surface-secondary"
-            >
-              After submission
-            </span>
-            <button
-              type="button"
-              onClick={() => launchStudio("Shadowing Studio")}
-              aria-describedby="shadowing-availability"
-              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
-            >
-              Open Listening
-            </button>
-          </footer>
-        </article>
-
-        {/* 5. Brainstorm Assistant */}
-        <article className="ui-surface md:col-span-2 xl:col-span-12 2xl:col-span-4 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-lg h-full">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between gap-sm">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-subtle text-primary">
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                  lightbulb
-                </span>
-              </span>
-              <span className="font-label text-label-sm text-on-surface-secondary">
-                Pre-writing
-              </span>
-            </div>
-            <div className="flex flex-col gap-xs">
-              <h2 className="font-title text-title-lg text-on-surface">Brainstorm Assistant</h2>
-              <p className="font-body text-body-sm text-on-surface-secondary text-pretty">
-                Turn blank-page freeze into clear Task 2 arguments, counterpoints, and paragraph
-                outlines in 3 minutes.
-              </p>
-            </div>
-          </div>
-
-          <footer className="flex items-center justify-between gap-md pt-md border-t border-border">
-            <span className="font-label text-label-sm text-on-surface-secondary">
-              Outline builder
-            </span>
-            <button
-              type="button"
-              onClick={() => launchStudio("Brainstorm Assistant")}
-              className="ui-button px-md py-sm rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-surface-subtle shrink-0 whitespace-nowrap"
-            >
-              Brainstorm
-            </button>
-          </footer>
-        </article>
-      </section>
-
-      {/* Selected Studio Quick-Launch Banner */}
-      <section className="ui-surface bg-surface border border-border rounded-lg p-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
-        <div className="flex items-center gap-md">
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-ai-container text-on-ai-container shrink-0">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              play_circle
-            </span>
-          </span>
-          <div className="flex flex-col">
-            <span className="font-title text-title-md text-on-surface">{selectedAIStudio}</span>
-            <span className="font-body text-body-sm text-on-surface-secondary">
-              {activeCfg.subtitle}
-            </span>
-          </div>
-        </div>
-        <ActionPillButton
-          type="button"
-
-          onClick={() => launchStudio(selectedAIStudio)}
-        >
-          Launch Workspace
-        </ActionPillButton>
+      <section className="hub-page">
+        <h1>AI Studio</h1>
+        <div className="hub-pair">{tools.slice(0, 2).map(tool)}</div>
+        <h2>{vi ? "Luyện từng phần" : "Quick practice"}</h2>
+        <div className="hub-list">{tools.slice(2).map(tool)}</div>
       </section>
     </AppShell>
   );

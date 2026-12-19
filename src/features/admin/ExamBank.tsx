@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Revision } from "./ContentAdminView";
 import { useSessionSubject } from "../auth/AuthGate";
@@ -102,17 +103,17 @@ export function ExamBank({
     setBusy(false);
   }
   return (
-    <section className="ui-panel reading-bank bank-stack" aria-label="Exam blueprints">
+    <section className="ui-panel reading-bank bank-stack" aria-label={tr("Exam blueprints")}>
       <div className="bank-row">
-        <h3>Exam blueprints</h3>
+        <h3>{tr("Exam blueprints")}</h3>
         <button className="ui-button" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
-          Refresh exams
+          {tr("Refresh exams")}
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
       {review && (
         <details>
-          <summary className="ui-button cursor-pointer">Review a timed exam</summary>
+          <summary className="ui-button cursor-pointer">{tr("Review a timed exam")}</summary>
           <form onSubmit={approve}>
             <fieldset className="bank-stack" disabled={busy}>
               <p>
@@ -121,7 +122,7 @@ export function ExamBank({
                 topic.
               </p>
               <label>
-                Exam title
+                {tr("Exam title")}
                 <input required name="title" maxLength={160} />
               </label>
               <label>
@@ -141,7 +142,7 @@ export function ExamBank({
                         ? "Writing revision"
                         : "Speaking discussion topic"}
                   <select name={type.toLowerCase()} required defaultValue="">
-                    <option value="">Choose a published revision</option>
+                    <option value="">{tr("Choose a published revision")}</option>
                     {items
                       .filter(
                         (i) =>
@@ -159,11 +160,11 @@ export function ExamBank({
                 </label>
               ))}
               <label>
-                Review evidence
+                {tr("Review evidence")}
                 <textarea name="evidence" required maxLength={1000} />
               </label>
               <button className="ui-button" type="submit">
-                Confirm exam review
+                {tr("Confirm exam review")}
               </button>
             </fieldset>
           </form>
@@ -172,7 +173,7 @@ export function ExamBank({
       {rows.map((row) => (
         <article key={row.id} className="bank-stack">
           <div>
-            <strong>{row.title}</strong> · {row.track} · {row.minutes} min{" "}
+            <strong>{row.title}</strong> · {row.track} · {row.minutes} {tr("min")}{" "}
             <StatusBadge state={row.state} />
           </div>
           <p>{row.sections.map((r) => r.title + " · " + r.versionId.slice(0, 8)).join(" → ")}</p>

@@ -159,7 +159,29 @@ export async function checkReading(page, origin, artifacts) {
   assert.equal(await page.getByText(word.sense).count(), 0);
   assert.equal(await page.getByText("Show evidence").count(), 0);
   assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
+  const progress = page.getByRole("progressbar", { name: "Questions answered" });
+  assert.equal(await progress.getAttribute("value"), "0");
+  if (listening) {
+    const panel = await page.locator(".listening-panel").boundingBox();
+    const player = await page.locator(".listen-original").boundingBox();
+    assert.ok(player.width >= panel.width - 2);
+    await click("Forward 10 seconds");
+    await click("Back 10 seconds");
+    assert.equal(await page.getByText("Transcript", { exact: true }).count(), 0);
+  } else {
+    await click("Hint");
+    const assisted = page.getByLabel("I used help on this passage");
+    assert.ok(await assisted.isChecked());
+    await click("Hint");
+    assert.ok(await assisted.isDisabled());
+    const paragraph = page.locator(".studio-paragraph").first();
+    await paragraph.click();
+    assert.equal(await paragraph.getAttribute("aria-pressed"), "true");
+    await paragraph.click();
+    assert.equal(await paragraph.getAttribute("aria-pressed"), "false");
+  }
   await page.getByLabel("Once a week").check();
+  assert.equal(await progress.getAttribute("value"), "1");
   await click("Save draft");
   await page.getByText("Answers saved").waitFor();
   await page.reload();
@@ -170,7 +192,8 @@ export async function checkReading(page, origin, artifacts) {
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
   if (listening) {
     await page.getByText("Transcript", { exact: true }).waitFor();
-    await page.getByLabel("Playback speed").selectOption("0.75");
+    await page.getByRole("button", {name:"0.75×",exact:true}).click();
+    if (await page.locator("audio").first().evaluate(el => el.playbackRate) !== 0.75) throw Error("Playback rate");
     await click("Mute Listening recording");
     await click("Play Listening recording");
     await page.locator(".listen-lines [aria-current]").first().waitFor();

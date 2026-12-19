@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { AdminConsoleState } from "./useAdminConsole";
 import { JOB_STATUS_STYLES } from "./adminUtils";
 
@@ -21,7 +22,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-md">
           <div
             role="group"
-            aria-label="Filter AI jobs by status"
+            aria-label={tr("Filter AI jobs by status")}
             className="flex flex-wrap items-center gap-xs p-xs rounded-md bg-background border border-border"
           >
             {(["all", "failed", "running", "queued", "completed", "cancelled"] as const).map(
@@ -50,8 +51,8 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
             type="search"
             value={jobSearch}
             onChange={(e) => setJobSearch(e.target.value)}
-            placeholder="Search job ID, email, model..."
-            aria-label="Search AI jobs"
+            placeholder={tr("Search job ID, email, model...")}
+            aria-label={tr("Search AI jobs")}
             className="w-full md:w-64 rounded border border-border bg-background px-md py-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-secondary focus:border-primary focus:outline-none"
           />
         </div>
@@ -59,7 +60,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
         {filteredJobs.length === 0 ? (
           <div className="p-xl text-center border border-border rounded-md bg-background flex flex-col items-center gap-sm">
             <span className="font-title text-title-md text-on-surface">
-              No AI jobs match this filter
+              {tr("No AI jobs match this filter")}
             </span>
             <button
               type="button"
@@ -69,26 +70,26 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
               }}
               className="px-md py-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm"
             >
-              Reset filters
+              {tr("Reset filters")}
             </button>
           </div>
         ) : (
           <div
             role="region"
-            aria-label="AI jobs"
+            aria-label={tr("AI jobs")}
             tabIndex={0}
             className="overflow-x-auto min-w-0 max-w-full"
           >
-            <table aria-label="AI jobs" className="w-full border-collapse text-left">
+            <table aria-label={tr("AI jobs")} className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-border font-label text-label-sm text-on-surface-secondary">
-                  <th className="py-sm pr-md">Job ID</th>
-                  <th className="py-sm px-md">Endpoint / Model</th>
-                  <th className="py-sm px-md">Learner</th>
-                  <th className="py-sm px-md text-right">In / Out</th>
-                  <th className="py-sm px-md text-right">Latency</th>
-                  <th className="py-sm px-md">Status</th>
-                  <th className="py-sm pl-md text-right">Actions</th>
+                  <th className="py-sm pr-md">{tr("Job ID")}</th>
+                  <th className="py-sm px-md">{tr("Endpoint / Model")}</th>
+                  <th className="py-sm px-md">{tr("Learner")}</th>
+                  <th className="py-sm px-md text-right">{tr("In / Out")}</th>
+                  <th className="py-sm px-md text-right">{tr("Latency")}</th>
+                  <th className="py-sm px-md">{tr("Status")}</th>
+                  <th className="py-sm pl-md text-right">{tr("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border font-body text-body-sm">
@@ -148,7 +149,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                               onClick={() => handleRetryJob(job)}
                               className="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-sm disabled:opacity-50 hover:opacity-95"
                             >
-                              Retry
+                              {tr("Retry")}
                             </button>
                           ) : null}
                           {job.status === "queued" || job.status === "running" ? (
@@ -158,7 +159,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                               onClick={() => handleCancelJob(job)}
                               className="px-sm py-xs rounded border border-border bg-surface text-on-surface-secondary font-label text-label-sm disabled:opacity-50 hover:bg-surface-subtle"
                             >
-                              Cancel
+                              {tr("Cancel")}
                             </button>
                           ) : null}
                           <button
@@ -167,7 +168,7 @@ export function AdminJobs({ state }: { state: AdminConsoleState }) {
                             onClick={() => setSelectedJobId(job.id)}
                             className="px-sm py-xs rounded border border-border bg-surface text-on-surface font-label text-label-sm disabled:opacity-50 hover:bg-surface-subtle"
                           >
-                            Inspect
+                            {tr("Inspect")}
                           </button>
                         </div>
                       </td>

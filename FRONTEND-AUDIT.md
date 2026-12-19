@@ -1,5 +1,7 @@
 # BandUp AI — Frontend Production-Readiness Audit
 
+This audit records the original prototype. The [M20 screen comparison](docs/M20-UI-PARITY.md) tracks the newer design. See [current architecture](README.md#4-frontend-architecture) and [Admin integration](docs/UI-ADMIN-HANDOFF.md) for the production routes.
+
 **Audit Date:** 2026-11-27  
 **Target Codebase:** BandUp AI — IELTS Studio (`React 19` + `Vite 8` + `Tailwind CSS v4` + `Express` BFF + `@google/genai`)  
 **Scope:** Full architectural, functional, security, accessibility, persistence, and Java microservices migration audit across all 16 application routes and `/server.ts`.  

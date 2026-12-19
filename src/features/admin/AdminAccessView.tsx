@@ -1,3 +1,8 @@
+import { FloatingBar } from "../../components/layout/FloatingBar";
+import { useTranslation } from "react-i18next";
+import { DeviceLanguage } from "../../components/common/DeviceLanguage";
+
+import { tr } from "../../i18n";
 import { Brand } from "../../components/common/Brand";
 import {
   ArrowLeft,
@@ -22,6 +27,7 @@ import { ApiError, logoutSession } from "../../services/api";
 import { loadAdminPermissions, type AdminPermissions } from "../../services/admin";
 
 export function AdminAccessView() {
+  useTranslation();
   const [snapshot, setSnapshot] = useState<AdminPermissions | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -92,13 +98,53 @@ export function AdminAccessView() {
           document.getElementById("admin-content")?.focus();
         }}
       >
-        Skip to admin content
+        {tr("Skip to admin content")}
       </a>
-      <aside className="admin-sidebar">
-        <a href="#today" className="ui-button admin-brand" aria-label="BandUp learning workspace">
+      <FloatingBar className="admin-bar">
+        <a
+          href="#today"
+          className="ui-button admin-brand"
+          aria-label={tr("BandUp learning workspace")}
+        >
           <Brand />
         </a>
-        <nav aria-label="Admin sections" className="admin-nav">
+        <div className="admin-tools">
+          <DeviceLanguage compact />
+          <a
+            className="ui-button"
+            href="#today"
+            aria-label={tr("Return to learning workspace")}
+            title={tr("Return to learning workspace")}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            <span>{tr("Return to learning workspace")}</span>
+          </a>
+          <button
+            type="button"
+            aria-label={tr("Sign out")}
+            title={tr("Sign out")}
+            onClick={() =>
+              logoutSession().catch(() => setError("Sign out could not be confirmed. Retry."))
+            }
+          >
+            <LogOut size={17} aria-hidden="true" />
+            <span>{tr("Sign out")}</span>
+          </button>
+        </div>
+      </FloatingBar>
+      <div className="admin-main">
+        <div className="admin-topbar">
+          <h1>{tr("Admin Console")}</h1>
+          <button
+            type="button"
+            className="ui-button admin-refresh"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {tr("Refresh access")}
+          </button>
+        </div>
+        <nav aria-label={tr("Admin sections")} className="admin-nav">
           {tabs.map(({ name, icon: Icon }) => (
             <button
               key={name}
@@ -108,59 +154,26 @@ export function AdminAccessView() {
               onClick={() => setTab(name)}
             >
               <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
-              <span>{name}</span>
+              <span>{tr(name)}</span>
             </button>
           ))}
         </nav>
-        <div className="admin-sidebar-footer">
-          <a className="ui-button" href="#today">
-            <ArrowLeft size={17} aria-hidden="true" />
-            Return to learning workspace
-          </a>
-          <button
-            type="button"
-            onClick={() =>
-              logoutSession().catch(() => setError("Sign out could not be confirmed. Retry."))
-            }
-          >
-            <LogOut size={17} aria-hidden="true" />
-            Sign out
-          </button>
-        </div>
-      </aside>
-      <div className="admin-main">
-        <header className="admin-topbar">
-          <h1>Admin Console</h1>
-          <button
-            type="button"
-            className="ui-button admin-refresh"
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-            Refresh access
-          </button>
-        </header>
         <section className="admin-hero" aria-labelledby="admin-section-title">
-          <div>
-            <h2 id="admin-section-title">{tab}</h2>
-            <p>{selected.description}</p>
-          </div>
-          <span className="admin-hero-icon" aria-hidden="true">
-            <selected.icon size={38} strokeWidth={1.3} />
-          </span>
+          <h2 id="admin-section-title">{tr(tab)}</h2>
+          <p>{tr(selected.description)}</p>
         </section>
         <section className="admin-access" aria-labelledby="admin-access-title">
           <div className="admin-access-label">
             <KeyRound size={19} aria-hidden="true" />
             <div>
-              <h2 id="admin-access-title">{snapshot ? "Verified access" : "Account access"}</h2>
-              <p>{snapshot ? "Account access" : "Server verification required"}</p>
+              <h2 id="admin-access-title">{snapshot ? "Verified access" : tr("Account access")}</h2>
+              <p>{snapshot ? tr("Account access") : "Server verification required"}</p>
             </div>
           </div>
           {snapshot ? (
-            <ul aria-label="Assigned roles" className="admin-role-list">
+            <ul aria-label={tr("Assigned roles")} className="admin-role-list">
               <li>
-                {snapshot.roles.includes("ADMIN") ? "Admin" : "Limited administrative access"}
+                {snapshot.roles.includes("ADMIN") ? tr("Admin") : "Limited administrative access"}
               </li>
             </ul>
           ) : (
@@ -186,9 +199,9 @@ export function AdminAccessView() {
                 <>
                   <details className="admin-grants">
                     <summary>
-                      Verified server permissions <span>{snapshot.permissions.length}</span>
+                      {tr("Verified server permissions")} <span>{snapshot.permissions.length}</span>
                     </summary>
-                    <ul aria-label="Verified server permissions" className="admin-role-list">
+                    <ul aria-label={tr("Verified server permissions")} className="admin-role-list">
                       {snapshot.permissions.map((grant) => (
                         <li key={grant}>{grant}</li>
                       ))}
@@ -201,7 +214,7 @@ export function AdminAccessView() {
                 snapshot.permissions.some((p) => p.startsWith("content:")) ? (
                   <ContentAdminView permissions={snapshot.permissions} />
                 ) : (
-                  <p role="status">This account has no content management permission.</p>
+                  <p role="status">{tr("This account has no content management permission.")}</p>
                 )
               ) : ["Overview", "AI Jobs", "Quotas"].includes(tab) ? (
                 <AiOperationsView tab={tab} permissions={snapshot.permissions} />

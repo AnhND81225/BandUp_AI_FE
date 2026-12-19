@@ -1,7 +1,13 @@
+import { Mascot } from "../common/Mascot";
+import { FloatingBar } from "./FloatingBar";
+import { StudyMascotCorner } from "../common/StudyMascotCorner";
+import { tr } from "../../i18n";
+import { LanguagePicker } from "../common/LanguagePicker";
 import { CoachDraft } from "../../features/knowledge/LanguageTools";
 import { CoachReferences, ReplySources } from "./CoachReferences";
 import { Brand } from "../common/Brand";
 import {
+  MessageSquare,
   Maximize2,
   Minimize2,
   RefreshCw,
@@ -39,7 +45,7 @@ const NAV_ITEMS: NavItem[] = [
     route: "learning-hub",
     label: "Learning Hub",
     icon: BookOpen,
-    matchRoutes: ["learning-hub", "reading-studio", "listening-studio"],
+    matchRoutes: ["learning-hub", "reading-studio", "listening-studio", "assessment"],
   },
   { route: "ai-studio", label: "AI Studio", icon: Sparkles },
   { route: "knowledge-hub", label: "Knowledge Hub", icon: Library },
@@ -71,6 +77,7 @@ export interface CoachRecentItem {
 }
 
 interface AppShellProps {
+  coachEnabled?: boolean;
   children: React.ReactNode;
   coachContext: string;
   referenceTopic?: string;
@@ -84,6 +91,7 @@ interface AppShellProps {
 }
 
 export function AppShell({
+  coachEnabled = true,
   children,
   coachContext,
   referenceTopic,
@@ -100,10 +108,11 @@ export function AppShell({
     navigate,
     profile,
     onboardingIncomplete,
-    sidebarCollapsed,
-    setSidebarCollapsed,
-    coachOpen,
-    setCoachOpen,
+
+    coachOpen: regularCoach,
+    setCoachOpen: setRegularCoach,
+    vietnamese: vi,
+
     coachMessages,
     sendCoachQuestion,
     coachLoading,
@@ -111,9 +120,36 @@ export function AppShell({
     refreshCoach,
   } = useAppStore();
 
+  const [hubCoach, setHubCoach] = useState(false);
+  const hub = [
+    "learning-hub",
+    "ai-studio",
+    "knowledge-hub",
+    "speaking-studio",
+    "my-progress",
+  ].includes(route);
+  const coachOpen = coachEnabled && (hub ? hubCoach : regularCoach);
+  const setCoachOpen = hub ? setHubCoach : setRegularCoach;
+  const names: Partial<Record<typeof route, string>> = {
+    today: "Hành trình",
+    "learning-hub": "Luyện kỹ năng",
+    "ai-studio": "AI Studio",
+    "knowledge-hub": "Từ vựng & ngữ pháp",
+    "my-progress": "Tiến độ",
+    "exam-center": "Thi thử",
+    settings: "Cài đặt",
+    admin: "Quản trị",
+  };
   const adminAccess = useAdminAccess();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [coachExpanded, setCoachExpanded] = useState(false);
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  React.useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktop(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [coachInput, setCoachInput] = useState("");
 
   const prompts: Partial<Record<typeof route, string>> = {
@@ -156,6 +192,7 @@ export function AppShell({
   const renderNavLinks = (onAfterSelect?: () => void) => (
     <nav className="ui-nav flex flex-col gap-xs">
       {NAV_ITEMS.filter((item) => item.route !== "admin" || adminAccess).map((item) => {
+        const label = vi ? (names[item.route] ?? item.label) : item.label;
         const isActive =
           item.route === route || (item.matchRoutes ? item.matchRoutes.includes(route) : false);
         return (
@@ -163,11 +200,11 @@ export function AppShell({
             key={item.route}
             type="button"
             onClick={() => {
-              navigate(item.route);
+              navigate(item.route, item.route === "knowledge-hub" ? { study: "due" } : undefined);
               onAfterSelect?.();
             }}
-            aria-label={item.label}
-            title={sidebarCollapsed && !onAfterSelect ? item.label : undefined}
+            aria-label={label}
+
             aria-current={isActive ? "page" : undefined}
             className={`ui-button ui-nav-item flex items-center gap-md px-md py-sm rounded font-label text-label-lg transition-colors duration-150 ease-out text-left whitespace-nowrap shrink-0 ${
               isActive
@@ -176,9 +213,7 @@ export function AppShell({
             }`}
           >
             <item.icon size={19} strokeWidth={1.8} aria-hidden className="shrink-0" />
-            {!sidebarCollapsed || onAfterSelect ? (
-              <span className="truncate">{item.label}</span>
-            ) : null}
+            <span className="truncate">{label}</span>
           </button>
         );
       })}
@@ -187,20 +222,27 @@ export function AppShell({
 
   const renderCoachContent = (onClose: () => void) =>
     route === "diagnostic" ? (
-      <p role="note">
-        Coaching and hints are unavailable during diagnostic and independent transfer checks.
-      </p>
+      <>
+        <button type="button" className="self-end" aria-label={tr("Close")} onClick={onClose}>
+          <X />
+        </button>
+        <p role="note">
+          {tr(
+            "Coaching and hints are unavailable during diagnostic and independent transfer checks.",
+          )}
+        </p>
+      </>
     ) : (
       <>
         <header className="flex items-center gap-xs pb-md border-b border-border shrink-0">
-          <Sparkles size={20} aria-hidden className="text-primary shrink-0" />
-          <h2 className="font-title text-title-md flex-1">AI Coach</h2>
+          <Mascot variant="avatar" className="h-11 w-11 shrink-0" ariaLabel="BandUp AI Coach" />
+          <h2 className="font-title text-title-md flex-1">BandUp Coach</h2>
           {coachAttemptId && (
             <button
               type="button"
               className="ui-icon-button coach-tool"
-              aria-label="Refresh saved conversation"
-              title="Refresh saved conversation"
+              aria-label={tr("Refresh saved conversation")}
+              title={tr("Refresh saved conversation")}
               disabled={coachLoading}
               onClick={refreshCoach}
             >
@@ -212,8 +254,8 @@ export function AppShell({
               type="button"
               ref={expandButton}
               className="ui-icon-button coach-tool"
-              aria-label="Expand AI Coach"
-              title="Full screen"
+              aria-label={tr("Expand AI Coach")}
+              title={tr("Full screen")}
               onClick={() => {
                 restoreFocus.current = true;
                 setCoachExpanded(true);
@@ -234,21 +276,21 @@ export function AppShell({
         <div ref={stream} className="flex flex-col gap-lg overflow-y-auto flex-1 min-h-0">
           <div className="coach-tip p-md rounded-md bg-ai-container flex flex-col gap-xs">
             <span className="font-label text-label-sm text-on-ai-container">
-              {coachContext} tip
+              {coachContext} {tr("tip")}
             </span>
             <strong className="text-body-sm">{coachInsightTitle}</strong>
             <p className="text-body-sm text-on-surface-secondary">{coachInsightBody}</p>
           </div>
           {coachAttemptId && suggested && (
             <div className="flex flex-col gap-xs text-body-sm">
-              <span>Chat uses your guided Writing task.</span>
+              <span>{tr("Chat uses your guided Writing task.")}</span>
               <button
                 type="button"
                 className="ui-button"
                 disabled={!!coachInput || coachLoading}
                 onClick={() => setCoachInput(suggested)}
               >
-                Draft a question for this page
+                {tr("Draft a question for this page")}
               </button>
             </div>
           )}
@@ -279,7 +321,7 @@ export function AppShell({
           {coachRecentItems && coachRecentItems.length > 0 ? (
             <div className="flex flex-col gap-sm">
               <span className="font-label text-label-md text-on-surface-secondary">
-                Recent studio sessions
+                {tr("Recent studio sessions")}
               </span>
               {coachRecentItems.map((item) => (
                 <div
@@ -304,26 +346,28 @@ export function AppShell({
           )}
           {!coachAttemptId ? (
             <div className="flex flex-col gap-sm text-body-sm">
-              <strong>Start a conversation</strong>
+              <strong>{tr("Start a conversation")}</strong>
               <p className="text-on-surface-secondary">
-                Open a guided Writing task to ask for hints and save your replies with the task.
+                {tr(
+                  "Open a guided Writing task to ask for hints and save your replies with the task.",
+                )}
               </p>
               <a
                 className="ui-button self-start"
                 href="#learning-hub"
                 onClick={() => setCoachExpanded(false)}
               >
-                Choose a writing task
+                {tr("Choose a writing task")}
               </a>
             </div>
           ) : (
             <div
               role="log"
-              aria-label="Saved conversation"
+              aria-label={tr("Saved conversation")}
               className="flex flex-col gap-md text-body-sm"
             >
               {!messages.length && !coachLoading && (
-                <p>Ask for a hint or an explanation about your saved task.</p>
+                <p>{tr("Ask for a hint or an explanation about your saved task.")}</p>
               )}
               {messages.map((m) => (
                 <div key={m.id} className={"coach-message coach-" + m.role}>
@@ -340,7 +384,7 @@ export function AppShell({
               ))}
               {coachLoading && (
                 <p role="status" className="text-on-surface-secondary">
-                  Checking for a reply…
+                  {tr("Checking for a reply…")}
                 </p>
               )}
             </div>
@@ -355,7 +399,7 @@ export function AppShell({
               htmlFor="coach-question"
               className="font-label text-label-sm text-on-surface-secondary"
             >
-              Guided practice · Saved task
+              {tr("Guided practice · Saved task")}
             </label>
             <div className="flex items-center gap-sm">
               <textarea
@@ -365,13 +409,13 @@ export function AppShell({
                 disabled={coachLoading}
                 value={coachInput}
                 onChange={(e) => setCoachInput(e.target.value)}
-                placeholder="Ask for a hint…"
+                placeholder={tr("Ask for a hint…")}
                 className="ui-control flex-1 min-w-0 rounded border border-border bg-background p-sm text-body-sm resize-none"
               />
               <button
                 type="submit"
                 disabled={coachLoading || coachInput.trim().length < 2}
-                aria-label="Send question to AI Coach"
+                aria-label={tr("Send question to AI Coach")}
                 className="ui-icon-button inline-flex items-center justify-center w-10 h-10 rounded bg-primary text-on-primary disabled:opacity-50 shrink-0"
               >
                 <Send size={18} aria-hidden />
@@ -384,46 +428,94 @@ export function AppShell({
 
   return (
     <div
-      className={`ui-app-shell min-h-screen flex flex-col lg:flex-row text-on-surface ${sidebarCollapsed ? "is-nav-collapsed" : ""}`}
+      data-page={route}
+      className="ui-app-shell study-shell min-h-screen flex flex-col lg:flex-row text-on-surface"
     >
-      {/* Mobile / Tablet Top Bar */}
-      <header className="ui-mobile-bar lg:hidden sticky top-0 z-30 bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md">
-        <div className="flex items-center gap-md">
+      <FloatingBar>
+        <button onClick={() => navigate("today")}>
+          <Brand />
+        </button>
+        <nav className="hidden lg:flex gap-[24px]" aria-label={tr("Primary navigation")}>
+          {(
+            [
+              ["today", "Today", "Hôm nay"],
+              ["learning-hub", "Practice", "Luyện tập"],
+              ["knowledge-hub", "Review", "Ôn tập"],
+              ["exam-center", "Mock Tests", "Thi thử"],
+              ["my-progress", "Progress", "Tiến độ"],
+            ] as const
+          ).map(([key, en, vn]) => {
+            const active =
+              route === key ||
+              NAV_ITEMS.find((item) => item.route === key)?.matchRoutes?.includes(route) ||
+              (key === "learning-hub" &&
+                ["writing-studio", "writing-task1", "speaking-studio", "ai-studio"].includes(
+                  route,
+                ));
+            return (
+              <button
+                key={key}
+                aria-current={active ? "page" : undefined}
+                aria-label={key === "knowledge-hub" ? tr("Browse reviewed knowledge") : undefined}
+                onClick={() =>
+                  navigate(key, key === "knowledge-hub" ? { study: "due" } : undefined)
+                }
+              >
+                {vi ? vn : en}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="study-tools">
+          <div className="hidden lg:block">
+            <LanguagePicker compact />
+          </div>
+          {coachEnabled && (
+            <>
+              <button
+                className="hidden lg:flex study-chat"
+                aria-label={coachOpen ? "Hide AI Coach" : "Show AI Coach"}
+                aria-expanded={coachOpen}
+                onClick={() => setCoachOpen(!coachOpen)}
+              >
+                <MessageSquare size={14} color="#5b7cf0" />
+                AI Coach
+              </button>
+              <button
+                className="lg:hidden"
+                onClick={() => setCoachExpanded(true)}
+                aria-haspopup="dialog"
+                aria-expanded={coachExpanded}
+              >
+                AI Coach
+              </button>
+            </>
+          )}
           <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            aria-label="Open navigation menu"
+            className="study-avatar hidden lg:block"
+            aria-label={tr("Open profile settings")}
+            onClick={() => navigate("settings")}
+          >
+            {profile.name
+              .trim()
+              .split(/\s+/)
+              .slice(-2)
+              .map((part) => part[0])
+              .join("")
+              .toUpperCase() || "?"}
+          </button>
+          <button
+            aria-label={tr("Open navigation menu")}
             aria-haspopup="dialog"
             aria-expanded={mobileNavOpen}
-            className="ui-icon-button inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150"
+            onClick={() => setMobileNavOpen(true)}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span aria-hidden className="material-symbols-outlined">
               menu
             </span>
           </button>
-          <button
-            type="button"
-            onClick={() => navigate("today")}
-            className="ui-brand-button flex items-center gap-sm text-left"
-          >
-            <Brand />
-          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setCoachExpanded(true)}
-          aria-haspopup="dialog"
-          aria-expanded={coachExpanded}
-          className="ui-button inline-flex items-center gap-xs px-md py-sm rounded bg-ai-container text-on-ai-container font-label text-label-md whitespace-nowrap shrink-0"
-        >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-            auto_awesome
-          </span>
-          <span>AI Coach</span>
-        </button>
-      </header>
-
+      </FloatingBar>
       {/* Mobile Nav Drawer */}
       {mobileNavOpen ? (
         <MobileDrawer label="Navigation menu" onClose={() => setMobileNavOpen(false)}>
@@ -434,7 +526,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label={tr("Close navigation menu")}
                   className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -443,6 +535,7 @@ export function AppShell({
                 </button>
               </div>
               {renderNavLinks(() => setMobileNavOpen(false))}
+              <LanguagePicker />
             </div>
             <div className="pt-lg border-t border-border flex items-center gap-md">
               <SafeImage
@@ -455,7 +548,7 @@ export function AppShell({
                   {profile.name}
                 </span>
                 <span className="font-label text-label-sm text-on-surface-secondary tabular-nums">
-                  Goal {profile.targetBand.replace("Band ", "")}
+                  {tr("Goal")} {profile.targetBand.replace("Band ", "")}
                 </span>
               </div>
             </div>
@@ -463,7 +556,7 @@ export function AppShell({
         </MobileDrawer>
       ) : null}
 
-      {coachExpanded ? (
+      {coachEnabled && coachExpanded ? (
         <MobileDrawer label="AI Coach" onClose={() => setCoachExpanded(false)}>
           <div className="coach-fullscreen">
             <div className="coach-workspace">
@@ -473,155 +566,23 @@ export function AppShell({
         </MobileDrawer>
       ) : null}
 
-      {/* Desktop Collapsible Left Sidebar */}
-      <aside
-        aria-label="Primary navigation"
-        className={`ui-sidebar hidden lg:flex lg:flex-col justify-between shrink-0 min-h-screen bg-surface border-r border-border p-lg sticky top-0 h-screen ${
-          sidebarCollapsed ? "w-[76px]" : "w-[248px]"
-        }`}
-      >
-        <div className="flex flex-col gap-xl">
-          <div className="flex items-center justify-between gap-sm px-xs">
-            <button
-              type="button"
-              onClick={() => navigate("today")}
-              aria-label="BandUp AI — Learning Journey"
-              className="ui-icon-button flex items-center gap-md min-w-0 text-left"
-            >
-              <Brand compact={sidebarCollapsed} />
-            </button>
-            {!sidebarCollapsed ? (
-              <button
-                type="button"
-                onClick={() => setSidebarCollapsed(true)}
-                aria-label="Collapse sidebar"
-                aria-expanded="true"
-                className="ui-icon-button inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors duration-150 shrink-0"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  dock_to_right
-                </span>
-              </button>
-            ) : null}
-          </div>
-
-          {sidebarCollapsed ? (
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed(false)}
-              aria-label="Expand sidebar"
-              aria-expanded="false"
-              className="ui-icon-button inline-flex items-center justify-center w-10 h-10 mx-auto rounded text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                dock_to_left
-              </span>
-            </button>
-          ) : null}
-
-          {renderNavLinks()}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate("settings")}
-          className="ui-profile-button pt-lg border-t border-border flex items-center gap-md px-xs text-left hover:opacity-90"
-        >
-          <SafeImage
-            src={ASSETS.learnerAvatar}
-            alt={profile.name}
-            className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
-          />
-          {!sidebarCollapsed ? (
-            <div className="flex flex-col min-w-0">
-              <span className="font-label text-label-lg text-on-surface truncate">
-                {profile.name}
-              </span>
-              <span className="font-label text-label-sm text-on-surface-secondary tabular-nums whitespace-nowrap">
-                Goal {profile.targetBand.replace("Band ", "")}
-              </span>
-            </div>
-          ) : null}
-        </button>
-      </aside>
-
-      {/* Main Workspace */}
-      <main className="ui-workspace flex-1 min-w-0 p-lg md:p-xl lg:p-2xl flex flex-col gap-xl">
-        <header className="ui-workspace-topbar">
-          <button
-            type="button"
-            className="ui-knowledge-shortcut"
-            onClick={() => navigate("knowledge-hub")}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m16 16 4 4" strokeLinecap="round" />
-            </svg>
-            <span>Browse reviewed knowledge</span>
-          </button>
-          <button
-            type="button"
-            className="ui-coach-toggle"
-            aria-label={coachOpen ? "Hide AI Coach" : "Show AI Coach"}
-            aria-expanded={coachOpen}
-            onClick={() => setCoachOpen(!coachOpen)}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path
-                d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="ui-account-chip"
-            aria-label="Open profile settings"
-            onClick={() => navigate("settings")}
-          >
-            <SafeImage
-              src={ASSETS.learnerAvatar}
-              alt={profile.name}
-              className="ui-account-avatar"
-            />
-            <span className="min-w-0">
-              <strong>{profile.name}</strong>
-              <small>Goal {profile.targetBand.replace("Band ", "")}</small>
-            </span>
-          </button>
-        </header>
-        {ROUTES[route].status === "PARTIAL" && ROUTES[route].note ? (
+      <main className="ui-workspace flex-1 min-w-0 flex flex-col gap-xl">
+        {route !== "speaking-studio" && ROUTES[route].status === "PARTIAL" && ROUTES[route].note ? (
           <p role="note" className="border border-border rounded p-md bg-surface-subtle">
             {ROUTES[route].note}
           </p>
         ) : null}
         {onboardingIncomplete ? (
           <p role="status" className="border border-border rounded p-md">
-            Setup incomplete. Complete your preferences to align available learning.{" "}
+            {vi ? "Chưa đặt mục tiêu." : "Set your study goal."}{" "}
             <button className="ui-button" type="button" onClick={() => navigate("onboarding")}>
-              Continue setup
+              {vi ? "Tiếp tục" : "Continue setup"}
             </button>
           </p>
         ) : null}
         <CoachDraft.Provider
           value={
-            coachAttemptId && !coachInput && !coachLoading && route !== "diagnostic"
+            coachEnabled && coachAttemptId && !coachInput && !coachLoading && route !== "diagnostic"
               ? (question) => {
                   setCoachInput(question);
                   setCoachExpanded(true);
@@ -633,14 +594,23 @@ export function AppShell({
         </CoachDraft.Provider>
       </main>
 
+      {["reading-studio", "listening-studio", "speaking-studio"].includes(route) &&
+        !coachOpen &&
+        !coachExpanded && (
+          <div className="studio-companion">
+            <StudyMascotCorner emotion="focused" />
+          </div>
+        )}
       {/* Desktop Collapsible AI Coach Right Panel */}
-      {coachOpen ? (
-        <aside
-          aria-label="Contextual AI Coach"
-          className="ui-coach-panel hidden lg:flex lg:flex-col justify-between w-[320px] shrink-0 min-h-screen sticky top-0 h-screen bg-surface border-l border-border p-lg gap-lg"
-        >
-          {!coachExpanded && renderCoachContent(() => setCoachOpen(false))}
-        </aside>
+      {coachOpen && desktop && !coachExpanded ? (
+        <MobileDrawer right label={tr("Contextual AI Coach")} onClose={() => setCoachOpen(false)}>
+          <aside
+            aria-label={tr("Contextual AI Coach")}
+            className="ui-coach-panel flex flex-col min-h-0 gap-lg"
+          >
+            {renderCoachContent(() => setCoachOpen(false))}
+          </aside>
+        </MobileDrawer>
       ) : null}
     </div>
   );

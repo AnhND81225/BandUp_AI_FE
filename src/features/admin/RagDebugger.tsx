@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useState } from "react";
 import { knowledgeCommand, type RagPreview } from "../../services/knowledge";
@@ -41,12 +42,12 @@ export function RagDebugger() {
       onSubmit={submit}
       className="ui-panel border border-border rounded p-lg flex flex-col gap-md"
     >
-      <h3 className="font-title text-title-lg">Synthetic retrieval debugger</h3>
+      <h3 className="font-title text-title-lg">{tr("Synthetic retrieval debugger")}</h3>
       <p>
         Query embeddings use the system AI budget. Do not enter learner text or private information.
       </p>
       <label>
-        Synthetic query
+        {tr("Synthetic query")}
         <textarea
           required
           maxLength={1000}
@@ -75,7 +76,7 @@ export function RagDebugger() {
           </label>
         ))}
         <label>
-          Track
+          {tr("Track")}
           <select
             className="ui-control block max-w-full border border-border rounded p-sm"
             value={track}
@@ -86,7 +87,7 @@ export function RagDebugger() {
           </select>
         </label>
         <label>
-          Candidate policy
+          {tr("Candidate policy")}
           <select
             className="ui-control block max-w-full border border-border rounded p-sm"
             value={policy}
@@ -114,13 +115,13 @@ export function RagDebugger() {
       </button>
       {error ? <p role="alert">{error}</p> : null}
       {result ? (
-        <section aria-label="Retrieval result">
+        <section aria-label={tr("Retrieval result")}>
           <p>
-            <StatusBadge state={result.status} /> · {displayLabel(result.providerMode)} · retrieval{" "}
-            {result.retrievalMs}ms · {result.policy}
+            <StatusBadge state={result.status} /> · {displayLabel(result.providerMode)}{" "}
+            {tr("· retrieval")} {result.retrievalMs}ms · {result.policy}
           </p>
           <p className="break-all">
-            Usage call: {result.callId} · {JSON.stringify(result.accounting)}
+            {tr("Usage call:")} {result.callId} · {JSON.stringify(result.accounting)}
           </p>
           {result.hits.map((hit) => (
             <article key={hit.chunkId} className="border-t border-border p-md">
@@ -130,7 +131,7 @@ export function RagDebugger() {
               <p className="whitespace-pre-wrap break-words">{hit.text}</p>
               <p>{hit.attribution}</p>
               <p className="text-body-sm break-all">
-                Chunk {hit.chunkId} · version {hit.documentVersionId}
+                {tr("Chunk")} {hit.chunkId} {tr("· version")} {hit.documentVersionId}
               </p>
             </article>
           ))}

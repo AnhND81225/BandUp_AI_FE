@@ -1,3 +1,6 @@
+import { ArrowUpRight } from "lucide-react";
+import "./coverage.css";
+import i18n, { tr } from "../../i18n";
 import { useState } from "react";
 import { dashboard } from "../../services/adaptive";
 import type { Dashboard } from "../../services/adaptive";
@@ -7,20 +10,36 @@ const studios = ["Listening", "Reading", "Writing", "Speaking"];
 // The planner owns assigned work. These links only suggest separate studio practice.
 export function studioSuggestion(data: Dashboard) {
   if (!data.coverage) return;
+  const vi = i18n.language === "vi";
   const choices = studios.map((name) => {
     const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
     const objective = name === "Reading" || name === "Listening";
-    if (!row) return { name, priority: 3, reason: "No assessment recorded yet." };
+    if (!row)
+      return {
+        name,
+        priority: 3,
+        reason: vi ? "Chưa có bài đánh giá." : "No assessment recorded yet.",
+      };
     if (objective && row.independent && row.freshIndependent === 0)
-      return { name, priority: 1, reason: "Your last check is due for review." };
+      return {
+        name,
+        priority: 1,
+        reason: vi ? "Đã đến lúc kiểm tra lại." : "Your last check is due for review.",
+      };
     if (objective && row.independent && row.latestMisses)
       return {
         name,
         priority: 0,
-        reason: `You missed ${row.latestMisses} ${row.latestMisses === 1 ? "question" : "questions"} on your last independent check.`,
+        reason: vi
+          ? `Bạn sai ${row.latestMisses} câu ở lần tự làm gần nhất.`
+          : `You missed ${row.latestMisses} ${row.latestMisses === 1 ? "question" : "questions"} on your last independent check.`,
       };
     if (objective && !row.independent)
-      return { name, priority: 2, reason: "Try a check without hints." };
+      return {
+        name,
+        priority: 2,
+        reason: vi ? "Thử làm bài không dùng gợi ý." : "Try a check without hints.",
+      };
   });
   return choices.filter((c) => c !== undefined).sort((a, b) => a.priority - b.priority)[0];
 }
@@ -34,60 +53,96 @@ function StudioStep({ data }: { data: Dashboard }) {
         <strong>{step.name}</strong> · {step.reason}
       </p>
       <a className="ui-button" href={"#" + step.name.toLowerCase() + "-studio"}>
-        Open {step.name} Studio
+        {tr("Open")} {step.name} Studio
       </a>
     </div>
   );
 }
 
 export function Coverage({ data }: { data: Dashboard }) {
-  if (!data.coverage) return null;
+  const vi = i18n.language === "vi";
+  const step = studioSuggestion(data);
+  const count = studios.filter((name) =>
+    data.coverage?.some((row) => row.skill === name.toUpperCase() && row.attempts > 0),
+  ).length;
   return (
-    <section className="ui-surface p-lg" aria-label="Four-skill practice">
-      <h2 className="font-title text-title-lg">Four-skill practice</h2>
-      <p className="text-sm text-on-surface-variant mb-md">
-        Current track · Independent checks count answered, reviewed questions. Writing and Speaking
-        provide feedback only.
-      </p>
-      <StudioStep data={data} />
-      <div className="grid gap-sm sm:grid-cols-2 xl:grid-cols-4">
-        {studios.map((name) => {
-          const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
+    <section className="ui-surface skill-overview" aria-label={tr("Four-skill practice")}>
+      <header>
+        <h2 className="text-[18px] font-medium">
+          {vi ? "4 kỹ năng luyện tập" : "Skill shortcuts"}
+        </h2>
+        {data.coverage && (
+          <span>{vi ? `Đã đánh giá ${count}/4 kỹ năng` : `${count} of 4 skills assessed`}</span>
+        )}
+      </header>
+      <div className="skill-options">
+        {studios.map((name, i) => {
+          const label = vi ? ["Nghe", "Đọc", "Viết", "Nói"][i] : name;
+          const skill = name.toLowerCase();
           return (
-            <div
-              key={name}
-              className="flex flex-col items-start gap-sm rounded-lg bg-surface-container-low p-md"
-            >
-              <h3 className="font-semibold">{name}</h3>
-              {row ? (
-                <>
-                  <span>
-                    {row.attempts} assessed · {row.independent} independent
-                  </span>
-                  {row.freshIndependent !== undefined &&
-                    ["READING", "LISTENING"].includes(row.skill) && (
-                      <small>
-                        {row.freshIndependent > 0
-                          ? row.freshIndependent + " within the review period"
-                          : row.independent > 0
-                            ? "Due for a fresh check"
-                            : "Independent check needed"}
-                      </small>
-                    )}
-                  <time className="text-sm" dateTime={row.lastActivity}>
-                    {new Date(row.lastActivity).toLocaleDateString()}
-                  </time>
-                </>
-              ) : (
-                <span>No assessed work yet</span>
-              )}
-              <a className="ui-button mt-auto" href={"#" + name.toLowerCase() + "-studio"}>
-                Practise {name}
-              </a>
-            </div>
+            <a className="ui-button" key={name} href={"#" + skill + "-studio"}>
+              <img alt="" src={"/study/skill_" + skill + "_cutout.png"} />
+              <span>
+                {label}
+                <ArrowUpRight aria-hidden size={15} />
+              </span>
+              {step?.name === name && <strong>{vi ? "Nên luyện tiếp" : "Up next"}</strong>}
+            </a>
           );
         })}
       </div>
+      {data.coverage && (
+        <details>
+          <summary className="cursor-pointer text-sm">
+            {vi ? "Chi tiết đánh giá" : "Assessment details"}
+          </summary>
+          {studios.map((name, i) => {
+            const row = data.coverage?.find((r) => r.skill === name.toUpperCase());
+            const suggested = step?.name === name;
+            return (
+              <article key={name}>
+                <h3>{vi ? ["Nghe", "Đọc", "Viết", "Nói"][i] : name}</h3>
+                {row ? (
+                  <>
+                    <span>
+                      {vi ? `${row.attempts} bài đã đánh giá` : `${row.attempts} assessed`} ·{" "}
+                      {row.independent} {vi ? "tự làm" : "independent"}
+                    </span>
+                    {i < 2 && row.freshIndependent !== undefined && (
+                      <small>
+                        {row.freshIndependent > 0
+                          ? vi
+                            ? `${row.freshIndependent} bài trong kỳ ôn`
+                            : `${row.freshIndependent} within the review period`
+                          : row.independent
+                            ? vi
+                              ? "Đến hạn kiểm tra lại"
+                              : "Due for a fresh check"
+                            : vi
+                              ? "Cần làm bài độc lập"
+                              : "Independent check needed"}
+                      </small>
+                    )}
+                    <time dateTime={row.lastActivity}>
+                      {new Date(row.lastActivity).toLocaleDateString(vi ? "vi-VN" : "en-GB", {
+                        dateStyle: "medium",
+                      })}
+                    </time>
+                    {suggested && step.priority === 0 && <small>{step.reason}</small>}
+                  </>
+                ) : (
+                  <span>{tr("No assessed work yet")}</span>
+                )}
+              </article>
+            );
+          })}
+          <p>
+            {tr(
+              "Current track · Independent checks count answered, reviewed questions. Writing and Speaking provide feedback only.",
+            )}
+          </p>
+        </details>
+      )}
     </section>
   );
 }
@@ -98,25 +153,25 @@ export function StudyFocus({ data }: { data: Dashboard }) {
   if (!studio && !due && !skill?.startsWith("grammar.")) return null;
   if (studio)
     return (
-      <section className="ui-surface px-md py-sm" aria-label="Studio suggestion">
+      <section className="ui-surface px-md py-sm" aria-label={tr("Studio suggestion")}>
         <StudioStep data={data} />
       </section>
     );
   return (
     <section
       className="ui-surface flex items-center flex-wrap gap-md p-md"
-      aria-label="Focused practice"
+      aria-label={tr("Focused practice")}
     >
       {due !== undefined && due > 0 && (
         <>
           <div className="grow">
             <strong>
-              {due} {due === 1 ? "word" : "words"} scheduled for review
+              {due} {due === 1 ? "word" : tr("words")} {tr("scheduled for review")}
             </strong>
-            <p className="text-sm">Available sources are checked when you open the deck.</p>
+            <p className="text-sm">{tr("Available sources are checked when you open the deck.")}</p>
           </div>
           <a className="ui-button" href="#knowledge-hub?study=due">
-            Review vocabulary
+            {tr("Review vocabulary")}
           </a>
         </>
       )}
@@ -174,7 +229,9 @@ export function CoverageCheck() {
         {loading ? "Checking…" : "Check four-skill coverage"}
       </button>
       {error && (
-        <p role="alert">Could not load coverage. Retry when your learning record is available.</p>
+        <p role="alert">
+          {tr("Could not load coverage. Retry when your learning record is available.")}
+        </p>
       )}
       {data && (
         <div className="w-full">
@@ -186,12 +243,12 @@ export function CoverageCheck() {
                   !data.coverage?.some((r) => r.skill === name.toUpperCase() && r.attempts > 0),
               ).length
             }{" "}
-            of 4 skills still need assessment evidence.
+            {tr("of 4 skills still need assessment evidence.")}
           </p>
           <a className="ui-button" href="#exam-center">
-            Find a timed check
+            {tr("Find a timed check")}
           </a>
-          <p>Practice history alone cannot predict exam readiness or an overall band.</p>
+          <p>{tr("Practice history alone cannot predict exam readiness or an overall band.")}</p>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 export function ConnectionStatus() {
   const [state, setState] = useState<"online" | "offline" | "restored">(() =>
@@ -25,7 +26,7 @@ export function ConnectionStatus() {
         : "Connection restored. Refresh saved state before retrying any change whose result was unknown."}
       {state === "restored" ? (
         <button type="button" className="ui-button ml-md" onClick={() => setState("online")}>
-          Dismiss connection notice
+          {tr("Dismiss connection notice")}
         </button>
       ) : null}
     </aside>

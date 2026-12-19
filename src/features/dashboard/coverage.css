@@ -1,0 +1,66 @@
+.skill-overview {
+  container-type: inline-size;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px);
+}
+.skill-overview header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skill-overview header span,
+.skill-overview p,
+.skill-overview time {
+  font-size: 13px;
+  color: #58576e;
+}
+.skill-options {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:18px 0;
+}
+.study-shell .skill-options a.ui-button {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:start;
+  height:auto;
+  padding:12px;
+  border:0;
+  border-radius:20px;
+  background:#f7f9fc;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:500;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.study-shell .skill-options a.ui-button:hover {background:#eef4ff}
+.skill-options img {
+  height:clamp(74px,30cqi,140px);
+  object-fit:contain;
+  filter:drop-shadow(0 10px 10px #0b1d3a12);
+}
+.skill-options span {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.skill-options strong {font-size:12px;color:#3059b9}
+.skill-overview article {
+  display:grid;
+  gap:4px;
+  padding:12px 0;
+  margin-top:8px;
+  border-top:1px solid var(--line);
+  font-size:14px;
+  overflow-wrap:anywhere;
+}
+.skill-overview article h3 {font-weight:600}
+@container (min-width:700px) {
+  .skill-options {grid-template-columns:repeat(4,minmax(0,1fr))}
+}

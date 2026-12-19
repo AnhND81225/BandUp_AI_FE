@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { DiagnosticBank } from "./DiagnosticBank";
 import { SkillBankTemplates } from "./SkillBankTemplates";
 import { GrammarDraft } from "./GrammarDraft";
@@ -155,15 +156,17 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           className="ui-panel p-lg rounded border border-border flex flex-col gap-sm"
         >
           <h4>
-            {row.title} · Revision {row.revision}
+            {row.title} {tr("· Revision")} {row.revision}
           </h4>
           <p>
-            <StatusBadge state={row.state} /> · Change version {row.version}
+            <StatusBadge state={row.state} /> {tr("· Change version")} {row.version}
           </p>
-          <p className="text-body-sm break-all">Reviewer identity: {row.reviewer_id}</p>
+          <p className="text-body-sm break-all">
+            {tr("Reviewer identity:")} {row.reviewer_id}
+          </p>
           <div className="flex flex-wrap gap-sm">
             <button className="ui-button" type="button" onClick={() => inspect(row, kind)}>
-              Read revision
+              {tr("Read revision")}
             </button>
             {canAuthor && row.state === "DRAFT" ? (
               <button
@@ -174,7 +177,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   command(base + "/submit", { expectedVersion: row.version, reason: evidence })
                 }
               >
-                Submit for review
+                {tr("Submit for review")}
               </button>
             ) : null}
             {canReview && ["IN_REVIEW", "PENDING_REVIEW"].includes(row.state) ? (
@@ -244,7 +247,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                Open versioned Markdown
+                {tr("Open versioned Markdown")}
               </a>
             </>
           ) : null}
@@ -255,7 +258,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
   const inputClass = "w-full p-sm border border-border rounded bg-surface";
   return (
     <section className="flex flex-col gap-lg">
-      <h2 className="font-title text-title-lg">Knowledge base</h2>
+      <h2 className="font-title text-title-lg">{tr("Knowledge base")}</h2>
       {!busy && !message && <BankReadiness items={items} />}
       <DiagnosticBank
         sources={sources}
@@ -292,7 +295,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
       ) : null}
       <details>
-        <summary className="ui-button cursor-pointer">Advanced content workflows</summary>
+        <summary className="ui-button cursor-pointer">{tr("Advanced content workflows")}</summary>
         <div className="flex flex-col gap-lg pt-lg">
           {canAuthor ? (
             <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
@@ -319,19 +322,19 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             disabled={busy}
             onClick={() => setAttempt((n) => n + 1)}
           >
-            Refresh content
+            {tr("Refresh content")}
           </button>
           {preview ? (
             <section
               className="p-lg bg-background whitespace-pre-wrap break-words"
-              aria-label="Revision preview"
+              aria-label={tr("Revision preview")}
             >
               {preview}
             </section>
           ) : null}
           {canPublish ? (
             <section>
-              <h3>Ingestion jobs</h3>
+              <h3>{tr("Ingestion jobs")}</h3>
               {ingest.map((job) => (
                 <article key={job.id} className="ui-panel border border-border p-md">
                   <p>
@@ -348,16 +351,16 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                         })
                       }
                     >
-                      Retry ingestion
+                      {tr("Retry ingestion")}
                     </button>
                   ) : null}
                 </article>
               ))}
             </section>
           ) : null}
-          <h3>Sources</h3>
+          <h3>{tr("Sources")}</h3>
           {!sources.length ? (
-            <p>No sources registered.</p>
+            <p>{tr("No sources registered.")}</p>
           ) : (
             sources.map((source) => (
               <article key={source.id} className="ui-panel p-lg border border-border rounded">
@@ -367,12 +370,24 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                 <p>
                   {source.author} · {source.permission_ref}
                 </p>
-                <p className="break-all">Provenance: {source.uri}</p>
-                <p>Attribution: {source.attribution}</p>
-                <p>License: {source.license}</p>
-                <p>Terms: {source.terms}</p>
-                <p>Requested uses: {source.allowed_uses.map(displayLabel).join(", ")}</p>
-                <p className="break-all">Assigned reviewer: {source.reviewer_id}</p>
+                <p className="break-all">
+                  {tr("Provenance:")} {source.uri}
+                </p>
+                <p>
+                  {tr("Attribution:")} {source.attribution}
+                </p>
+                <p>
+                  {tr("License:")} {source.license}
+                </p>
+                <p>
+                  {tr("Terms:")} {source.terms}
+                </p>
+                <p>
+                  {tr("Requested uses:")} {source.allowed_uses.map(displayLabel).join(", ")}
+                </p>
+                <p className="break-all">
+                  {tr("Assigned reviewer:")} {source.reviewer_id}
+                </p>
                 {canPublish && source.rights_status === "VERIFIED" ? (
                   <button
                     className="ui-button"
@@ -385,7 +400,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                       })
                     }
                   >
-                    Revoke source rights
+                    {tr("Revoke source rights")}
                   </button>
                 ) : null}
                 {canReview && source.rights_status === "UNKNOWN" ? (
@@ -454,7 +469,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   </label>
                 ))}
                 <button className="ui-button" disabled={busy} type="submit">
-                  Register unverified source
+                  {tr("Register unverified source")}
                 </button>
               </form>
               <form
@@ -477,8 +492,8 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   });
                 }}
               >
-                <h3>New Writing Task 2 revision</h3>
-                <label htmlFor="content-source">Source</label>
+                <h3>{tr("New Writing Task 2 revision")}</h3>
+                <label htmlFor="content-source">{tr("Source")}</label>
                 <select
                   id="content-source"
                   required
@@ -486,7 +501,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   onChange={(e) => setSourceId(e.target.value)}
                   className={`ui-control ${inputClass}`}
                 >
-                  <option value="">Choose a source</option>
+                  <option value="">{tr("Choose a source")}</option>
                   {sources.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.title}
@@ -494,7 +509,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   ))}
                 </select>
                 <label>
-                  Title
+                  {tr("Title")}
                   <input
                     required
                     maxLength={200}
@@ -504,7 +519,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   />
                 </label>
                 <label>
-                  Prompt
+                  {tr("Prompt")}
                   <textarea
                     required
                     maxLength={16000}
@@ -514,7 +529,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   />
                 </label>
                 <label>
-                  Assigned reviewer identity
+                  {tr("Assigned reviewer identity")}
                   <input
                     required
                     value={reviewer}
@@ -523,12 +538,12 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
                   />
                 </label>
                 <button className="ui-button" disabled={busy} type="submit">
-                  Create draft revision
+                  {tr("Create draft revision")}
                 </button>
               </form>
             </>
           ) : null}
-          <h3>Assigned content revisions</h3>
+          <h3>{tr("Assigned content revisions")}</h3>
           {cards(
             items.filter(
               (row) =>
@@ -538,7 +553,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
             ),
             "content",
           )}
-          {!items.length ? <p>No revisions available.</p> : null}
+          {!items.length ? <p>{tr("No revisions available.")}</p> : null}
           <h3>Assigned knowledge revisions</h3>
           {cards(knowledge, "knowledge")}
           {!knowledge.length ? <p>No knowledge revisions available.</p> : null}

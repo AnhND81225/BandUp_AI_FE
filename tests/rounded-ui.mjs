@@ -146,6 +146,7 @@ const completed = {
       ],
     ].map(([quote, category, explanation], index) => ({
       id: id(101 + index),
+      suggestion: index ? undefined : "Many neighbourhoods have",
       start: essay.indexOf(quote),
       end: essay.indexOf(quote) + quote.length,
       criterion: index ? "LEXICAL_RESOURCE" : "GRAMMATICAL_RANGE_ACCURACY",
@@ -242,6 +243,14 @@ export function fixture(request, url) {
       mistakes: patterns,
       projection: updated,
       completedTaskCount: 12,
+      studyTime: [35, 50, 25, 60, 45, 70, 40].map((minutes, index) => ({
+        studyDate: "2026-12-" + String(8 + index).padStart(2, "0"),
+        seconds: minutes * 60,
+      })),
+      activity: {
+        today: "2026-12-14", currentDays: 7, bestDays: 7, studyDays: 7,
+        recentDates: Array.from({ length: 7 }, (_, i) => "2026-12-" + String(14 - i).padStart(2, "0")),
+      },
       trend: [4, 2, 5, 1, 3, 2, 1].map((n, i) => ({
         studyDate: "2026-12-" + String(14 - i).padStart(2, "0"),
         submittedAttemptCount: n,
@@ -259,6 +268,7 @@ export function fixture(request, url) {
       completedTaskCount: 0,
       trend: [],
     });
+  if(path==="/profile/vocabulary/due")return reply({items:[]});
   if (path === "/profile/skills") return reply({ items: [skill], projection });
   if (path === "/profile/mistakes")
     return reply({
@@ -511,7 +521,7 @@ export function fixture(request, url) {
 export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   const screens = [
     ["today", "Learning Journey"],
-    ["onboarding", "Tell us a little about yourself"],
+    ["onboarding", "What band are you aiming for?"],
     ["diagnostic", "Diagnostic & Transfer"],
     ["learning-hub", "Learning Hub"],
     ["ai-studio", "AI Studio"],
@@ -545,6 +555,26 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
             : "";
       await page.goto(`${origin}/#${route}${query}`);
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
+      if (route === "learning-session") {
+        await page.getByRole("heading",{name:"Assigned lesson"}).waitFor();
+        assert.equal(await page.locator(".assessment-page").count(),0);
+      }
+      if (route === "writing-studio" && width === 1680) {
+        const modes = page.getByRole("group",{name:"Writing mode"});
+        const feedback = modes.getByRole("button",{name:"Feedback"});
+        await feedback.click();
+        await page.getByText(/Submit your response to get feedback/).waitFor();
+        assert.equal(await modes.getByRole("button",{name:"Draft"}).getAttribute("aria-pressed"),"true");
+        await feedback.click();
+        const timer = page.getByRole("timer", { name: "Writing practice timer" });
+        assert.equal(await timer.textContent(), "20:00");
+        const toggle = page.getByRole("button", { name: "Toggle timer" });
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+        await page.getByRole("button", { name: "Reset timer" }).click();
+        assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+        assert.equal(await timer.textContent(), "20:00");
+      }
       await page.locator("h1").first().waitFor();
       assert.ok(
         await page
@@ -561,20 +591,32 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       );
       if (route === "my-progress") {
         await page.getByText("Assessment activity", { exact: true }).waitFor();
+        await page.getByText(/18\s*Assessed attempts in 7 days/).waitFor();
         assert.deepEqual(
           await page.locator('[aria-label="Progress summary"] strong').allTextContents(),
           ["12", "1", "1"],
         );
         assert.equal(await page.getByRole("meter").count(), 2);
-        assert.equal(await page.locator("ol time").first().getAttribute("datetime"), "2026-12-08");
+        assert.equal(await page.locator(".study-time-days li").count(), 7);
+        assert.equal(await page.getByText("5 h 25 min", {exact:true}).count(), 1);
+        assert.equal(await page.locator('[aria-label="Assessed attempts by date"] time').first().getAttribute("datetime"), "2026-12-08");
         assert.doesNotMatch(
           await page.locator("body").innerText(),
           /exact-choice-v1|EVIDENCE_REVIEW_DUE|writing\.task2/,
         );
       }
       if (route.startsWith("writing-")) await page.locator("#essay-editor").waitFor();
-      if (route === "speaking-studio")
-        await page.getByRole("button", { name: "Record a turn", exact: true }).waitFor();
+      if (route === "speaking-studio") {
+        const timer=page.locator(".speaking-timer");
+        assert.equal(await timer.locator("button[aria-pressed]").count(),3);
+        await timer.getByRole("button",{name:"Start timer"}).click();
+        await timer.getByRole("button",{name:"Stop timer"}).click();
+        await timer.getByRole("button",{name:"Try again"}).click();
+        await timer.getByRole("button",{name:/Part 3/}).click();
+        await timer.getByRole("button",{name:"Show sample opener"}).click();
+        await timer.getByText(/While digital reading/).waitFor();
+        await timer.getByRole("button",{name:/Part 2/}).click();
+      }
       await page.waitForTimeout(60);
       const overflow = await page.evaluate(() => ({
         width: innerWidth,
@@ -604,6 +646,18 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
       }
       if (route === "assessment") {
         await page.locator(".review-essay").waitFor();
+        await page.getByRole("heading",{name:"Annotated essay"}).waitFor();
+        const historyWidth = await page.getByLabel("Assessment history", {exact:true}).evaluate(el=>el.clientWidth);
+        assert.ok(historyWidth >= 220, "Keep the selected assessment readable at " + width);
+        assert.equal(await page.locator(".writing-modes [aria-pressed=true]").textContent(),"Feedback");
+        assert.equal(await page.locator(".review-list button").count(),2);
+        await page.getByRole("button",{name:"Apply fix",exact:true}).click();
+        assert.equal(await page.locator(".review-essay p").textContent(),essay.replace("Many neighbourhoods has","Many neighbourhoods have"));
+        await page.getByRole("button",{name:"Undo",exact:true}).click();
+        await page.getByRole("button",{name:"Practise your own correction"}).click();
+        await page.locator(".review-list button").last().click();
+        await page.getByText("Comment 2 of 2").waitFor();
+        await page.getByRole("button", { name: "Previous comment" }).click();
         assert.equal(await page.locator(".review-essay p").textContent(), essay);
         assert.equal(await page.locator(".review-finding:visible").count(), 1);
         assert.ok(
@@ -614,13 +668,13 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
             .locator(".review-essay")
             .evaluate((e) => e.clientHeight - e.querySelector("p").offsetHeight < 130),
         );
-        await page.getByRole("button", { name: "Lexical resource" }).click();
+        await page.getByRole("button", { name: "Lexical resource", exact: true }).click();
         await page.getByText("Use a specific amount or cost.").waitFor();
         await page.getByRole("button", { name: "Comment 2 · Word choice" }).click();
         await page.getByText("Comment 2 of 2").waitFor();
         await page.getByRole("button", { name: "Previous comment" }).click();
         assert.equal(stepReads, 1);
-        await page.getByRole("button", { name: "Task response" }).click();
+        await page.getByRole("button", { name: "Task response", exact: true }).click();
         if (width === 390) {
           const correction = page.locator(".review-finding:visible textarea");
           await correction.fill("Many neighbourhoods have");
@@ -640,13 +694,21 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           await page.getByText("Support each point with relevant details.").waitFor();
           await page.locator(".review-sources summary").click();
         }
+        await page.getByRole("button", { name: "Practise your own correction" }).click();
         await page.evaluate(() => scrollTo(0, 0));
       }
       if (route === "learning-hub") {
+        const filters = page.getByRole("group", { name: "Filter by skill" });
+        await page.getByRole("button", { name: "Open Reading", exact: true }).waitFor();
+        assert.equal(await page.locator("#writing-library, .hub-task").count(), 0);
+        assert.equal(await page.getByRole("link", {name:"Resume draft"}).count(), 0);
+        await filters.getByRole("button", { name: "Writing", exact: true }).click();
+        await page.locator("#writing-library").waitFor();
+        assert.equal(await page.getByRole("button", { name: "Open Speaking", exact: true }).count(),0);
         const draft = page.getByRole("link", { name: "Resume draft" });
         for (const [task, color] of [
-          ["WRITING_TASK_1", "rgb(217, 228, 250)"],
-          ["WRITING_TASK_2", "rgb(233, 229, 244)"],
+          ["WRITING_TASK_1", "rgb(255, 255, 255)"],
+          ["WRITING_TASK_2", "rgb(255, 255, 255)"],
         ]) {
           assert.equal(
             await page
@@ -661,7 +723,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           const dot = draft.locator(".action-pill-dot");
           assert.equal(
             await draft.evaluate((e) => getComputedStyle(e).backgroundColor),
-            "rgb(25, 25, 29)",
+            "rgb(11, 29, 58)",
           );
           assert.equal(
             await dot.evaluate((e) => getComputedStyle(e).backgroundColor),
@@ -684,7 +746,10 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
           await page.getByRole("link", { name: "View saved feedback" }).getAttribute("href"),
           "#assessment?attempt=" + id(52),
         );
-        await page.getByRole("heading", { name: "Practice library" }).waitFor();
+        await page.getByRole("heading", { name: "Writing tasks" }).waitFor();
+        await filters.getByRole("button", { name: "All", exact: true }).click();
+        await page.getByRole("button", { name: "Open Speaking", exact: true }).waitFor();
+        assert.equal(await draft.count(), 0);
       }
       if (route === "diagnostic") {
         await page.getByText("No diagnostic available yet").waitFor();
@@ -724,7 +789,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         .locator(".ui-button, .action-pill-btn, .settings-button, .ui-control, .ui-surface")
         .evaluateAll((elements) =>
           elements.map((e) => [
-            e.matches(
+            e.matches(".skill-options a.ui-button") ? "shortcut" : e.matches(
               ".ui-button, .action-pill-btn, .settings-button, .knowledge-filters .ui-control",
             )
               ? "button"
@@ -736,11 +801,11 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         );
       for (const [kind, radius] of shapes)
         assert.ok(
-          kind === "surface"
+          kind === "shortcut" ? radius === 20 : kind === "surface"
             ? radius >= 24 && radius <= 28
             : kind === "button"
               ? radius === 999
-              : radius >= 10 && radius <= 12,
+              : radius >= 10 && radius <= (route === "settings" ? 16 : 12),
           `${route}: ${kind} radius ${radius}`,
         );
       // settings-ui captures Settings after revealing every section on scroll.
@@ -795,6 +860,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.goto(
     origin + "/#assessment?attempt=" + completed.attemptId + "&evaluation=" + completed.id,
   );
+  await page.getByRole("button",{name:"Practise your own correction"}).click();
   const input = page.getByRole("textbox", { name: "Your correction" });
   const accepted = page.getByText(/Correction accepted for this finding/);
   const changed = page.getByText(/Draft changed/);
@@ -806,6 +872,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await changed.waitFor();
   assert.equal(await accepted.count(), 0);
   await page.reload();
+  await page.getByRole("button",{name:"Practise your own correction"}).click();
   await changed.waitFor();
   assert.equal(await input.inputValue(), "Many neighbourhoods is");
   assert.equal(await accepted.count(), 0);
@@ -890,21 +957,28 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   console.log("PASS All 7 Admin tabs at desktop and mobile widths");
   await page.setViewportSize({ width: 1680, height: 1050 });
   await page.goto(origin + "/#today");
+  const showDetails = page.getByRole("button", { name: "View details", exact: true });
+  await showDetails.click();
+  await page.getByRole("button", { name: "Close journey details" }).click();
+  assert.equal(await page.locator(".journey-road").isVisible(), false);
+  await showDetails.click();
   const overview = page.getByRole("region", { name: "Study overview" });
   await overview.waitFor();
   await page.getByRole("heading", { name: "Road to Band 7.5" }).waitFor();
   await overview.locator("summary").first().click();
   await overview.getByText(/0 tasks completed · 0 skills tracked/).waitFor();
   await page.getByRole("button", { name: /Build your foundation/ }).click();
-  await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-  await page.getByRole("button", { name: "Expand sidebar", exact: true }).waitFor();
-  assert.equal(Math.round((await page.locator(".ui-sidebar").boundingBox()).width), 76);
-  await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-  await page.getByRole("button", { name: "Collapse sidebar", exact: true }).waitFor();
-  await page.getByRole("button", { name: "Hide AI Coach", exact: true }).click();
+  const primary = page.getByRole("navigation", { name: "Primary navigation" });
+  await primary.getByRole("button", { name: "Today" }).waitFor();
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "AI Studio" }).waitFor();
+  await page.getByRole("button", { name: "Close navigation menu" }).click();
+  await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
+  await page.getByRole("button", { name: "Collapse AI Coach panel", exact: true }).click();
   assert.equal(await page.getByRole("complementary", { name: "Contextual AI Coach" }).count(), 0);
   await page.getByRole("button", { name: "Show AI Coach", exact: true }).click();
   await page.getByRole("complementary", { name: "Contextual AI Coach" }).waitFor();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "5 min", exact: true }).click();
   await page.getByRole("button", { name: "Check again", exact: true }).click();
   await page.getByRole("button", { name: "Check again", exact: true }).waitFor();
@@ -916,6 +990,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.goto(origin + "/#today");
   await page.reload();
   await page.getByRole("alert").filter({ hasText: "Synthetic dashboard unavailable" }).waitFor();
+  await showDetails.click();
   assert.match(await overview.textContent(), /Learning record unavailable/);
   dashboardFailure = false;
   console.log("PASS Real-data summary/unknown state, plan generation and new navigation shortcuts");
@@ -926,7 +1001,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   setIdentity(false, null);
   await page.goto(origin + "/#today");
   await page.reload();
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.getByRole("button", { name: "Sign in" }).waitFor();
   await page.screenshot({ path: `${artifacts}/sign-in-320.png` });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -935,6 +1010,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
 
 export async function checkSpeaking(page, origin) {
   await page.goto(origin + "/#speaking-studio");
+  await page.locator(".speaking-recordings summary").first().click();
   const record = page.getByRole("button", { name: "Record a turn", exact: true });
   await record.waitFor();
   assert.equal(await record.isDisabled(), true);

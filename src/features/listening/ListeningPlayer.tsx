@@ -1,6 +1,18 @@
-import { Headphones, Mic, Pause, Play, Square, Trash2, Volume2, VolumeX } from "lucide-react";
+import { tr } from "../../i18n";
+import {
+  Headphones,
+  SkipBack,
+  SkipForward,
+  Mic,
+  Pause,
+  Play,
+  Square,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import "./listening.css";
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { startRecording, type Recording } from "../speaking/recording";
 export type Cue = { startMs: number; endMs: number; text: string };
 export type Replay = { play: (index: number) => void };
@@ -31,6 +43,7 @@ function Track({
   onTime,
   onPause,
   onPlaying,
+  showWave = false,
 }: {
   src: string;
   label: string;
@@ -38,6 +51,7 @@ function Track({
   onTime?: (time: number) => void;
   onPause?: () => void;
   onPlaying?: () => void;
+  showWave?: boolean;
 }) {
   const [duration, setDuration] = useState(0),
     [position, setPosition] = useState(0),
@@ -95,6 +109,20 @@ function Track({
         <Icon size={18} fill="currentColor" />
       </button>
       <div className="listen-scrub">
+        {showWave && (
+          <div className="flex items-center h-10 gap-[2px]" aria-hidden>
+            {Array.from({ length: 48 }, (_, i) => (
+              <span
+                key={i}
+                className="flex-1 rounded-full"
+                style={{
+                  height: 28 + Math.round(Math.abs(Math.sin(i * 0.72 + 0.8)) * 68) + "%",
+                  background: duration && i / 47 <= position / duration ? "#5b7cf0" : "#d8e3f2",
+                }}
+              />
+            ))}
+          </div>
+        )}
         <input
           type="range"
           aria-label={"Seek " + label}
@@ -131,7 +159,7 @@ function Track({
       >
         {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
       </button>
-      {error && <div role="alert">Audio unavailable. Press play to retry.</div>}
+      {error && <div role="alert">{tr("Audio unavailable. Press play to retry.")}</div>}
     </div>
   );
 }
@@ -139,17 +167,22 @@ export function ListeningPlayer({
   id,
   versionId,
   cues,
+  title,
   exam = false,
+  children,
   player,
 }: {
   id: string;
   versionId: string;
   cues?: Cue[];
+  title?: string;
   exam?: boolean;
+  children?: ReactNode;
   player: Ref<Replay>;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState("");
+  const [speed, setSpeed] = useState(1);
   const [active, setActive] = useState(-1);
   const stopAt = useRef<number | null>(null);
   const frame = useRef(0);
@@ -178,26 +211,70 @@ export function ListeningPlayer({
       <section className="listen-original">
         <div className="listen-heading">
           <span>
-            <Headphones size={17} />
-            Original audio
+            {title || (
+              <>
+                <Headphones size={17} />
+                {tr("Original audio")}
+              </>
+            )}
           </span>
-          <select
-            aria-label="Playback speed"
-            defaultValue="1"
-            onChange={(e) => {
-              if (audio.current) audio.current.playbackRate = Number(e.target.value);
-            }}
-          >
-            {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-              <option key={rate} value={rate}>
-                {rate}×
-              </option>
-            ))}
-          </select>
+          {!exam && (
+            <div className="listen-skip">
+              {([-10, 10] as const).map((delta) => (
+                <button
+                  key={delta}
+                  type="button"
+                  aria-label={delta < 0 ? "Back 10 seconds" : "Forward 10 seconds"}
+                  onClick={() => {
+                    const el = audio.current;
+                    if (!el || !Number.isFinite(el.duration)) return;
+                    stopAt.current = null;
+                    el.currentTime = Math.max(0, Math.min(el.duration, el.currentTime + delta));
+                  }}
+                >
+                  {delta < 0 ? <SkipBack size={16} /> : <SkipForward size={16} />}
+                </button>
+              ))}
+            </div>
+          )}
+          {exam ? (
+            <select
+              aria-label={tr("Playback speed")}
+              defaultValue="1"
+              onChange={(e) => {
+                if (audio.current) audio.current.playbackRate = Number(e.target.value);
+              }}
+            >
+              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                <option key={rate} value={rate}>
+                  {rate}×
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="listen-rates" role="group" aria-label={tr("Playback speed")}>
+              {[0.75, 1, 1.25].map((rate) => (
+                <button
+                  type="button"
+                  key={rate}
+                  aria-pressed={speed === rate}
+                  onClick={() => {
+                    if (audio.current) {
+                      audio.current.playbackRate = rate;
+                      setSpeed(rate);
+                    }
+                  }}
+                >
+                  {rate}×
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <Track
           audio={audio}
-          label="Listening recording"
+          showWave={!exam}
+          label={tr("Listening recording")}
           src={
             "/api/v1/content/items/" +
             encodeURIComponent(id) +
@@ -222,37 +299,43 @@ export function ListeningPlayer({
           }}
         />
       </section>
-      {error && <p role="alert">{error}</p>}
-      {cues ? (
-        <>
-          <section className="listen-lines">
-            <h3>Transcript</h3>
-            {cues.map((cue, i) => (
-              <button
-                key={cue.startMs}
-                aria-current={active === i ? "true" : undefined}
-                aria-label={"Replay segment " + (i + 1) + ", " + cue.text}
-                onClick={() => play(i)}
-              >
-                <span>
-                  <Play size={12} fill="currentColor" />
-                  {clock(cue.startMs / 1000)}
-                  {cue.startMs % 1000
-                    ? "." +
-                      String(cue.startMs % 1000)
-                        .padStart(3, "0")
-                        .replace(/0+$/, "")
-                    : ""}
-                </span>
-                {cue.text}
-              </button>
-            ))}
-          </section>
-          <Shadowing />
-        </>
-      ) : (
-        !exam && <small>Submit your answers to unlock the transcript and shadowing.</small>
+      {!exam && (
+        <article className="ui-surface reading-stack reading-passage">
+          {children}
+          {error && <p role="alert">{error}</p>}
+          {cues ? (
+            <>
+              <section className="listen-lines">
+                <h3>{tr("Transcript")}</h3>
+                {cues.map((cue, i) => (
+                  <button
+                    key={cue.startMs}
+                    aria-current={active === i ? "true" : undefined}
+                    aria-label={"Replay segment " + (i + 1) + ", " + cue.text}
+                    onClick={() => play(i)}
+                  >
+                    <span>
+                      <Play size={12} fill="currentColor" />
+                      {clock(cue.startMs / 1000)}
+                      {cue.startMs % 1000
+                        ? "." +
+                          String(cue.startMs % 1000)
+                            .padStart(3, "0")
+                            .replace(/0+$/, "")
+                        : ""}
+                    </span>
+                    {cue.text}
+                  </button>
+                ))}
+              </section>
+              <Shadowing />
+            </>
+          ) : (
+            <small>{tr("Submit your answers to unlock the transcript and shadowing.")}</small>
+          )}
+        </article>
       )}
+      {exam && error && <p role="alert">{error}</p>}
     </>
   );
 }
@@ -262,11 +345,11 @@ function Shadowing() {
     <div className="listen-shadow">
       <h3>
         <Mic size={18} />
-        Shadowing
+        {tr("Shadowing")}
       </h3>
       <label>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>I agree to record my voice for playback on this device only.</span>
+        <span>{tr("I agree to record my voice for playback on this device only.")}</span>
       </label>
       {consent && <Recorder />}
     </div>
@@ -317,12 +400,12 @@ function Recorder() {
       {url ? (
         <>
           <div className="listen-own">
-            <strong>Your recording</strong>
-            <Track src={url} label="Your voice" audio={voice} />
+            <strong>{tr("Your recording")}</strong>
+            <Track src={url} label={tr("Your voice")} audio={voice} />
           </div>
           <button className="listen-delete" onClick={() => setUrl("")}>
             <Trash2 size={15} />
-            Discard recording
+            {tr("Discard recording")}
           </button>
         </>
       ) : (
@@ -339,9 +422,9 @@ function Recorder() {
         >
           {state === "recording" ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
           {state === "idle"
-            ? "Record my voice"
+            ? tr("Record my voice")
             : state === "recording"
-              ? "Stop recording"
+              ? tr("Stop recording")
               : state === "starting"
                 ? "Waiting for microphone…"
                 : "Preparing playback…"}

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { GrammarDrills } from "./GrammarDrills";
 import { AskCoach } from "./LanguageTools";
 import { BookOpenText, PencilLine, CircleCheck, Columns2 } from "lucide-react";
@@ -31,8 +32,8 @@ export function GrammarLink({ skill, compact = false }: { skill: string; compact
   if (!["grammar.tense", "grammar.agreement", "grammar.articles"].includes(skill)) return null;
   const label = "Practise " + (skill === "grammar.tense" ? "verb tenses" : skill.split(".")[1]);
   return (
-    <a className="ui-button" aria-label={label} href={"#knowledge-hub?grammar=" + skill}>
-      {compact ? "Practise" : label}
+    <a className="ui-button" aria-label={tr(label)} href={"#knowledge-hub?grammar=" + skill}>
+      {compact ? tr("Practise") : tr(label)}
     </a>
   );
 }
@@ -65,17 +66,17 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
       <p role="alert">
         {error}{" "}
         <button className="ui-button" onClick={() => setRetry(retry + 1)}>
-          Retry grammar
+          {tr("Retry grammar")}
         </button>
       </p>
     );
-  if (!rows) return <p role="status">Loading lessons…</p>;
+  if (!rows) return <p role="status">{tr("Loading lessons…")}</p>;
   if (focus.startsWith("grammar.") && !rows.some((r) => r.skillId === focus))
     return (
       <p role="status">
-        No reviewed lesson for this topic yet.{" "}
+        {tr("No reviewed lesson for this topic yet.")}{" "}
         <a className="ui-button" href="#today">
-          Return to Learning Journey
+          {tr("Return to Learning Journey")}
         </a>
       </p>
     );
@@ -83,7 +84,12 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
   const list = rows.filter((r) => !level || r.difficulty === level);
   const row =
     list.find((v) => v.versionId === selected) ?? list.find((v) => v.skillId === focus) ?? list[0];
-  if (!row) return <p>No reviewed grammar lessons for {track} yet.</p>;
+  if (!row)
+    return (
+      <p>
+        {tr("No reviewed grammar lessons for")} {track} {tr("yet.")}
+      </p>
+    );
   return (
     <StudyStudio
       lessons
@@ -93,7 +99,7 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
     >
       {levels.length > 0 && (
         <label>
-          Lesson level
+          {tr("Lesson level")}
           <select
             className="ui-control"
             value={level}
@@ -102,7 +108,7 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
               setSelected("");
             }}
           >
-            <option value="">All levels</option>
+            <option value="">{tr("All levels")}</option>
             {levels.map((l) => (
               <option key={l}>{l}</option>
             ))}
@@ -110,7 +116,7 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
         </label>
       )}
       {focus && !list.some((r) => r.skillId === focus) && (
-        <p>No lesson for this skill yet. Explore another topic below.</p>
+        <p>{tr("No lesson for this skill yet. Explore another topic below.")}</p>
       )}
       <Exercise key={row.versionId} row={row} />
       {list.indexOf(row) + 1 < list.length && (
@@ -118,7 +124,7 @@ export function Grammar({ track, focus }: { track: string; focus: string }) {
           tone="secondary"
           onClick={() => setSelected(list[list.indexOf(row) + 1].versionId)}
         >
-          Next lesson
+          {tr("Next lesson")}
         </ActionPillButton>
       )}
     </StudyStudio>
@@ -155,12 +161,12 @@ function Exercise({ row }: { row: Lesson }) {
       <div className="study-cover">
         <div className="study-topic">
           <BookOpenText size={17} aria-hidden />
-          {row.track} · Grammar
+          {row.track} {tr("· Grammar")}
         </div>
         <h2>{row.title}</h2>
         <p>{lesson.rule}</p>
         <div className="study-example">
-          <span className="study-topic">Example</span>
+          <span className="study-topic">{tr("Example")}</span>
           {lesson.example}
         </div>
       </div>
@@ -168,19 +174,19 @@ function Exercise({ row }: { row: Lesson }) {
         <div className="study-prompt">
           <h3>
             <PencilLine size={18} aria-hidden />
-            Guided correction
+            {tr("Guided correction")}
           </h3>
           <p>{lesson.sentence}</p>
         </div>
         <label>
-          Your rewrite
+          {tr("Your rewrite")}
           <textarea
             ref={input}
             className="ui-control w-full"
             maxLength={500}
             rows={2}
             value={answer}
-            placeholder="Rewrite the sentence here"
+            placeholder={tr("Rewrite the sentence here")}
             onChange={(e) => {
               setAnswer(e.target.value);
               setShown(false);
@@ -189,7 +195,7 @@ function Exercise({ row }: { row: Lesson }) {
         </label>
         {!shown ? (
           <ActionPillButton disabled={!answer.trim()} onClick={() => setShown(true)}>
-            Compare with example
+            {tr("Compare with example")}
           </ActionPillButton>
         ) : (
           <div className="study-result" data-match={matches}>
@@ -197,12 +203,12 @@ function Exercise({ row }: { row: Lesson }) {
               {matches ? (
                 <>
                   <CircleCheck size={18} aria-hidden />
-                  Matches the example
+                  {tr("Matches the example")}
                 </>
               ) : (
                 <>
                   <Columns2 size={18} aria-hidden />
-                  Suggested rewrite
+                  {tr("Suggested rewrite")}
                 </>
               )}
             </h3>
@@ -215,7 +221,7 @@ function Exercise({ row }: { row: Lesson }) {
                 input.current?.select();
               }}
             >
-              Try again
+              {tr("Try again")}
             </ActionPillButton>
           </div>
         )}
@@ -224,9 +230,9 @@ function Exercise({ row }: { row: Lesson }) {
         question={`Explain ${row.title} in my writing using a reviewed source and a short example.`}
       />
       <div className="study-actions study-check">
-        <p className="study-note">Only the independent check counts toward My Progress.</p>
+        <p className="study-note">{tr("Only the independent check counts toward My Progress.")}</p>
         <ActionPillButton tone={shown ? "dark" : "secondary"} disabled={busy} onClick={start}>
-          Start independent check
+          {tr("Start independent check")}
         </ActionPillButton>
       </div>
       {error && <p role="alert">{error}</p>}

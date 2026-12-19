@@ -1,3 +1,5 @@
+import { StudioHeading } from "../../components/layout/StudioHeading";
+import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -6,7 +8,7 @@ import {
   type Replay,
   type Cue,
 } from "../listening/ListeningPlayer";
-import { Headphones, BookOpen, Clock3 } from "lucide-react";
+import { ArrowLeft, MessageSquare, Clock3 } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -95,16 +97,25 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
             : "Reading for evidence"
           : undefined
       }
-      coachInsightTitle="Find the evidence"
+      coachInsightTitle={tr("Find the evidence")}
       coachInsightBody={
         listening
           ? "Listen for the details. Replay individual lines after submission."
           : "Choose an answer independently. After submission, compare it with the passage and save useful words."
       }
     >
-      <h1 className="font-headline text-headline-lg">{title}</h1>
+      {!location.attemptId && (
+        <StudioHeading
+          title={tr(title)}
+          subtitle={
+            profile.examTrack +
+            " · " +
+            (listening ? tr("Listening practice") : tr("Passage practice"))
+          }
+        />
+      )}
       {location.invalidResource ? (
-        <p role="alert">Invalid practice link.</p>
+        <p role="alert">{tr("Invalid practice link.")}</p>
       ) : location.attemptId ? (
         <Reader
           listening={listening}
@@ -124,7 +135,7 @@ export function ReadingPractice({ listening = false }: { listening?: boolean }) 
 function Library({ track, listening }: { track: string; listening: boolean }) {
   const type = listening ? "LISTENING" : "READING";
   const noun = listening ? "recordings" : "passages";
-  const Icon = listening ? Headphones : BookOpen;
+
   const { navigate } = useAppStore();
   const [items, setItems] = useState<Passage[]>([]),
     [history, setHistory] = useState<AttemptSummary[]>([]);
@@ -179,32 +190,34 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
   }
   return (
     <section className="reading-stack">
-      <div className="reading-banner">
-        <Icon size={28} aria-hidden="true" />
-        <div>
-          <h2>{listening ? "Listening practice" : "Passage practice"}</h2>
-          <p>
-            {track} ·{" "}
-            {listening
-              ? "Replay each answer with the transcript after submission."
-              : "Review evidence and vocabulary after submission."}
-          </p>
-        </div>
-      </div>
+      <p className="text-sm text-[#52627c]">
+        {listening
+          ? tr("Replay each answer with the transcript after submission.")
+          : tr("Review evidence and vocabulary after submission.")}
+      </p>
       {error && (
         <p role="alert">
           {error}{" "}
           <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
-            Refresh library
+            {tr("Refresh library")}
           </button>
         </p>
       )}
-      {busy && <p role="status">Loading practice…</p>}
+      {busy && <p role="status">{tr("Loading practice…")}</p>}
       {!busy && !error && !items.length && (
-        <div className="ui-surface reading-stack">
-          <h2>No reviewed {noun} yet</h2>
-          <p>Published {noun} for your track will appear here.</p>
-          <ActionPillButton href="#learning-hub">Back to Learning Hub</ActionPillButton>
+        <div className="ui-surface reading-stack studio-empty">
+          <img
+            src={`/study/skill_${listening ? "listening" : "reading"}_cutout.png`}
+            alt=""
+            className="mx-auto h-36 object-contain"
+          />
+          <h2>
+            {tr("No reviewed")} {tr(noun)} {tr("yet")}
+          </h2>
+          <p>
+            {tr("Published")} {tr(noun)} {tr("for your track will appear here.")}
+          </p>
+          <ActionPillButton href="#learning-hub">{tr("Back to Learning Hub")}</ActionPillButton>
         </div>
       )}
       {items.map((p) => (
@@ -212,28 +225,28 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
           <div>
             <h2>{p.title}</h2>
             <p>
-              <Clock3 size={15} aria-hidden="true" /> {p.minutes} min · {p.questions.length}{" "}
-              {p.questions.length === 1 ? "question" : "questions"}
+              <Clock3 size={15} aria-hidden="true" /> {p.minutes} {tr("min ·")} {p.questions.length}{" "}
+              {p.questions.length === 1 ? "question" : tr("questions")}
             </p>
           </div>
           <ActionPillButton disabled={busy} onClick={() => start(p)}>
-            {listening ? "Start listening" : "Start passage"}
+            {listening ? tr("Start listening") : tr("Start passage")}
           </ActionPillButton>
         </article>
       ))}
       <div className="flex flex-wrap gap-md">
         {cursor && (
           <button className="ui-button" onClick={() => setCursor("")}>
-            First page
+            {tr("First page")}
           </button>
         )}
         {next && (
           <button className="ui-button" onClick={() => setCursor(next)}>
-            More {noun}
+            {tr("More")} {tr(noun)}
           </button>
         )}
       </div>
-      {!!history.length && <h2>Recent attempts</h2>}
+      {!!history.length && <h2>{tr("Recent attempts")}</h2>}
       {history.map((a) => (
         <article key={a.id} className="ui-surface reading-row">
           <div>
@@ -247,7 +260,7 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
               navigate(listening ? "listening-studio" : "reading-studio", { attempt: a.id })
             }
           >
-            {a.state === "DRAFT" ? "Resume" : "Review"}
+            {a.state === "DRAFT" ? "Resume" : tr("Review")}
           </button>
         </article>
       ))}
@@ -260,12 +273,14 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
     [answers, setAnswers] = useState<Record<string, number>>({});
   const [outcome, setOutcome] = useState<Outcome | null>(null),
     [highlight, setHighlight] = useState("");
+  const [paragraph, setParagraph] = useState<number>();
   const [busy, setBusy] = useState(false),
     [dirty, setDirty] = useState(false),
     [assisted, setAssisted] = useState(false);
   const [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
-  const { navigate } = useAppStore();
+  const [hint, setHint] = useState<"unused" | "open" | "closed">("unused");
+  const { navigate, profile, vietnamese: vi } = useAppStore();
   const submitKey = useRef({ revision: -1, key: "" });
   const words = useRef<(HTMLDivElement | null)[]>([]);
   const mark = useRef<HTMLElement>(null);
@@ -352,7 +367,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
     if (!attempt || busy) return;
     if (
       submit &&
-      !window.confirm("Submit your answers? Unanswered questions will be marked as skipped.")
+      !window.confirm(tr("Submit your answers? Unanswered questions will be marked as skipped."))
     )
       return;
     setBusy(true);
@@ -381,44 +396,93 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
   return (
     <section className="reading-stack">
       <div className="reading-nav">
-        <ActionPillButton
-          disabled={busy}
-          onClick={() => {
-            if (!dirty || window.confirm("Leave without saving your latest answers?"))
-              navigate(listening ? "listening-studio" : "reading-studio");
-          }}
-          tone="secondary"
-        >
-          {listening ? "All recordings" : "All passages"}
-        </ActionPillButton>
+        <div className="studio-heading">
+          <button
+            type="button"
+            className="studio-back"
+            aria-label={listening ? tr("All recordings") : tr("All passages")}
+            disabled={busy}
+            onClick={() => {
+              if (!dirty || window.confirm(tr("Leave without saving your latest answers?")))
+                navigate(listening ? "listening-studio" : "reading-studio");
+            }}
+          >
+            {" "}
+            <ArrowLeft size={17} />{" "}
+          </button>
+          <div>
+            <p>
+              {profile.examTrack} · {listening ? tr("Listening practice") : tr("Passage practice")}
+            </p>
+            <h1>{tr(listening ? "Listening Studio" : "Reading Studio")}</h1>
+          </div>
+        </div>
         {p && (
-          <strong role="status">
+          <strong
+            role="status"
+            className="flex flex-wrap items-center gap-3 text-sm font-medium text-[#52627c]"
+          >
             {rows
               ? rows.filter((r) => r.correct).length + " / " + rows.length + " correct"
               : submitted
                 ? "Submitted"
                 : Object.keys(answers).length + " / " + p.questions.length + " answered"}
+            {!submitted && (
+              <progress
+                aria-label={vi ? "Đã chọn" : "Questions answered"}
+                max={p.questions.length}
+                value={Object.keys(answers).length}
+                className="studio-answer-progress"
+              />
+            )}
+            {!listening && !submitted && (
+              <button
+                className="studio-hint"
+                type="button"
+                aria-pressed={hint === "open"}
+                disabled={busy}
+                onClick={() => {
+                  if (hint === "unused") {
+                    setAssisted(true);
+                    setDirty(true);
+                  }
+                  setHint(hint === "open" ? "closed" : "open");
+                }}
+              >
+                <MessageSquare size={15} />
+                {vi ? "Gợi ý" : "Hint"}
+              </button>
+            )}
           </strong>
         )}
       </div>
+      {hint === "open" && !submitted && (
+        <p role="status">
+          {vi
+            ? "Tìm từ khóa trong câu hỏi và đối chiếu ý nghĩa với đoạn văn."
+            : "Find the key words in the question and compare their meaning with the passage."}
+        </p>
+      )}
       {error && (
         <p role="alert">
           {error}{" "}
           <button
             className="ui-button"
             onClick={() => {
-              if (!dirty || confirm("Discard local changes and reload the saved answers?"))
+              if (!dirty || confirm(tr("Discard local changes and reload the saved answers?")))
                 setRetry((n) => n + 1);
             }}
           >
-            Reload saved state
+            {tr("Reload saved state")}
           </button>
         </p>
       )}
-      {!error && !attempt && <p role="status">Opening exercise…</p>}
+      {!error && !attempt && <p role="status">{tr("Opening exercise…")}</p>}
       {submitted && rows && (
         <details className="ui-surface p-md">
-          <summary className="font-semibold cursor-pointer">Review by question type</summary>
+          <summary className="font-semibold cursor-pointer">
+            {tr("Review by question type")}
+          </summary>
           {(["PARAPHRASE", "DISTRACTOR"] as const).map((kind) => {
             const group = rows.filter((r) => r.kind === kind);
             if (!group.length) return null;
@@ -444,86 +508,118 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
           })}
         </details>
       )}
-      {submitted && !rows && !error && <p role="status">Checking answers…</p>}
+      {submitted && !rows && !error && <p role="status">{tr("Checking answers…")}</p>}
       {attempt && p && (
-        <div className="reading-grid">
-          <article
-            className={
-              "ui-surface reading-stack reading-passage" + (listening ? " listening-panel" : "")
-            }
-          >
-            <h2>{p.title}</h2>
-            <p>
+        <div className={listening ? "reading-grid listening-panel" : "reading-grid"}>
+          {listening ? (
+            <ListeningPlayer
+              player={player}
+              title={p.title}
+              id={p.id}
+              versionId={p.versionId}
+              cues={outcome?.feedback?.transcript}
+            >
+              <p>{p.prompt}</p>
+              <small>
+                {p.source?.label} {p.source?.attribution}
+              </small>
+              {outcome && <AddWord vietnamese={vi} skill="Listening" />}
+            </ListeningPlayer>
+          ) : (
+            <article className="ui-surface reading-stack reading-passage">
+              <h2>{p.title}</h2>
               {start < 0 ? (
-                p.prompt
+                <div className="grid gap-3">
+                  {p.prompt
+                    .split(/\n\s*\n/)
+                    .filter((part) => part.trim())
+                    .map((part, i) => (
+                      <button
+                        className="studio-paragraph"
+                        type="button"
+                        key={i}
+                        aria-pressed={paragraph === i}
+                        onClick={() => setParagraph(paragraph === i ? undefined : i)}
+                      >
+                        <span>
+                          {vi ? "Đoạn" : "Paragraph"} {i < 26 ? String.fromCharCode(65 + i) : i + 1}
+                        </span>
+                        {part}
+                      </button>
+                    ))}
+                </div>
               ) : (
-                <>
-                  {p.prompt.slice(0, start)}
-                  <mark ref={mark} tabIndex={-1}>
-                    {highlight}
-                  </mark>
-                  {p.prompt.slice(start + highlight.length)}
-                </>
+                <p>
+                  {start < 0 ? (
+                    p.prompt
+                  ) : (
+                    <>
+                      {p.prompt.slice(0, start)}
+                      <mark ref={mark} tabIndex={-1}>
+                        {highlight}
+                      </mark>
+                      {p.prompt.slice(start + highlight.length)}
+                    </>
+                  )}
+                </p>
               )}
-            </p>
-            {listening && (
-              <ListeningPlayer
-                player={player}
-                id={p.id}
-                versionId={p.versionId}
-                cues={outcome?.feedback?.transcript}
-              />
-            )}
-            {outcome && <AddWord skill={listening ? "Listening" : "Reading"} />}
-            <small>
-              {p.source?.label} {p.source?.attribution}
-            </small>
-            {!listening && outcome?.feedback?.vocabulary && (
-              <div className="flex flex-wrap gap-sm" aria-label="Passage vocabulary">
-                {outcome.feedback.vocabulary.map((word, index) => (
-                  <button
-                    key={index}
-                    className="ui-button"
-                    onClick={() => {
-                      words.current[index]?.focus();
-                      words.current[index]?.scrollIntoView({ block: "center" });
-                    }}
-                  >
-                    {word.lemma}
-                  </button>
-                ))}
-              </div>
-            )}
-          </article>
-          <div className="reading-stack">
+              {outcome && <AddWord vietnamese={vi} skill="Reading" />}
+              <small>
+                {p.source?.label} {p.source?.attribution}
+              </small>
+              {outcome?.feedback?.vocabulary && (
+                <div className="flex flex-wrap gap-sm" aria-label={tr("Passage vocabulary")}>
+                  {outcome.feedback.vocabulary.map((word, index) => (
+                    <button
+                      key={index}
+                      className="ui-button"
+                      onClick={() => {
+                        words.current[index]?.focus();
+                        words.current[index]?.scrollIntoView({ block: "center" });
+                      }}
+                    >
+                      {word.lemma}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </article>
+          )}
+          <div className="reading-stack studio-questions">
             {p.questions.map((q, i) => {
               const review = rows?.find((r) => r.questionId === q.id);
               return (
                 <article className="ui-surface reading-stack" key={q.id}>
                   <fieldset disabled={busy || submitted}>
                     <legend>
-                      {i + 1}. {q.prompt}
+                      <span>{i + 1}.</span> {q.prompt}
                     </legend>
-                    {q.choices.map((choice, j) => (
-                      <label className="reading-choice" key={j}>
-                        <input
-                          type="radio"
-                          name={q.id}
-                          checked={answers[q.id] === j}
-                          onChange={() => {
-                            setAnswers({ ...answers, [q.id]: j });
-                            setDirty(true);
-                          }}
-                        />
-                        {choice}
-                      </label>
-                    ))}
+                    <div className="studio-choices">
+                      {q.choices.map((choice, j) => (
+                        <label className="reading-choice" key={j}>
+                          <input
+                            type="radio"
+                            name={q.id}
+                            checked={answers[q.id] === j}
+                            onChange={() => {
+                              setAnswers({ ...answers, [q.id]: j });
+                              setDirty(true);
+                            }}
+                          />
+                          {choice}
+                        </label>
+                      ))}
+                    </div>
                   </fieldset>
                   {review && (
                     <div className="reading-evidence">
                       <strong>
-                        {!review.answered ? "Skipped" : review.correct ? "Correct" : "Incorrect"} ·{" "}
-                        {q.choices[review.answer]}
+                        {!review.answered
+                          ? tr("Skipped")
+                          : review.correct
+                            ? "Correct"
+                            : "Incorrect"}{" "}
+                        · {q.choices[review.answer]}
                       </strong>
                       <p>{review.explanation}</p>
                       {listening ? (
@@ -531,7 +627,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                           className="ui-button"
                           onClick={() => player.current?.play(review.cue)}
                         >
-                          Replay evidence
+                          {tr("Replay evidence")}
                         </button>
                       ) : (
                         <>
@@ -545,10 +641,10 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                               });
                             }}
                           >
-                            Show evidence
+                            {tr("Show evidence")}
                           </button>
                           <p>
-                            {review.kind === "PARAPHRASE" ? "Paraphrase" : "Distractor"} · “
+                            {review.kind === "PARAPHRASE" ? tr("Paraphrase") : tr("Distractor")} · “
                             {review.quote}”
                           </p>
                         </>
@@ -564,20 +660,20 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                   <input
                     type="checkbox"
                     checked={assisted}
-                    disabled={busy || decodeAnswers(attempt.text).assisted}
+                    disabled={busy || hint !== "unused" || decodeAnswers(attempt.text).assisted}
                     onChange={(e) => {
                       setAssisted(e.target.checked);
                       setDirty(true);
                     }}
                   />{" "}
-                  I used help on this {listening ? "recording" : "passage"}
+                  {tr("I used help on this")} {listening ? "recording" : "passage"}
                 </label>
                 <p role="status">
                   {dirty
-                    ? "Unsaved changes"
+                    ? tr("Unsaved changes")
                     : attempt.text
-                      ? "Answers saved"
-                      : "Choose one answer per question."}
+                      ? tr("Answers saved")
+                      : tr("Choose one answer per question.")}
                 </p>
                 <div className="flex flex-wrap gap-md">
                   <button
@@ -585,20 +681,20 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                     disabled={!dirty || busy}
                     onClick={() => persist(false)}
                   >
-                    Save draft
+                    {tr("Save draft")}
                   </button>
                   <ActionPillButton
                     disabled={busy || !Object.keys(answers).length}
                     onClick={() => persist(true)}
                   >
-                    Submit answers
+                    {tr("Submit answers")}
                   </ActionPillButton>
                 </div>
               </div>
             )}
             {!listening && outcome?.feedback?.vocabulary && (
               <>
-                <h2>Vocabulary</h2>
+                <h2>{tr("Vocabulary")}</h2>
                 {outcome.feedback.vocabulary.map((word, index) => (
                   <div
                     className="reading-word"

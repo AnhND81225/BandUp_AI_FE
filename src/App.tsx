@@ -1,3 +1,6 @@
+import { StudyLoading } from "./components/common/StudyLoading";
+import { useStudyTime } from "./hooks/useStudyTime";
+import { useTranslation } from "react-i18next";
 import { appLocation } from "./services/routes";
 import { ConnectionStatus } from "./components/common/ConnectionStatus";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -33,15 +36,10 @@ const LearningHubView = lazy(() =>
     default: module.LearningHubView,
   })),
 );
-const legacyPreview = import.meta.env.DEV && import.meta.env.VITE_LEGACY_PREVIEW === "true";
 const ListeningStudioView = lazy(() =>
-  legacyPreview
-    ? import("./features/listening/ListeningStudioView").then((module) => ({
-        default: module.ListeningStudioView,
-      }))
-    : import("./features/reading/ReadingPractice").then((module) => ({
-        default: module.ListeningPractice,
-      })),
+  import("./features/reading/ReadingPractice").then((module) => ({
+    default: module.ListeningPractice,
+  })),
 );
 const MistakeDNAView = lazy(() =>
   import("./features/mistakes/MistakeDNAView").then((module) => ({
@@ -54,13 +52,9 @@ const OnboardingView = lazy(() =>
   })),
 );
 const ReadingStudioView = lazy(() =>
-  legacyPreview
-    ? import("./features/reading/ReadingStudioView").then((module) => ({
-        default: module.ReadingStudioView,
-      }))
-    : import("./features/reading/ReadingPractice").then((module) => ({
-        default: module.ReadingPractice,
-      })),
+  import("./features/reading/ReadingPractice").then((module) => ({
+    default: module.ReadingPractice,
+  })),
 );
 const LearningSessionView = lazy(() =>
   import("./features/session/LearningSessionView").then((module) => ({
@@ -95,7 +89,9 @@ import { RouteBoundary } from "./components/common/RouteBoundary";
 import { AuthGate } from "./features/auth/AuthGate";
 
 function BandUpRouter() {
-  const { route } = useAppStore();
+  useTranslation();
+  const { route, locationKey } = useAppStore();
+  useStudyTime(locationKey);
 
   const page = () => {
     switch (route) {
@@ -139,15 +135,7 @@ function BandUpRouter() {
   };
   return (
     <RouteBoundary key={route}>
-      <Suspense
-        fallback={
-          <p role="status" className="brand-loading">
-            Loading page…
-          </p>
-        }
-      >
-        {page()}
-      </Suspense>
+      <Suspense fallback={<StudyLoading>Loading page…</StudyLoading>}>{page()}</Suspense>
     </RouteBoundary>
   );
 }
@@ -165,13 +153,7 @@ function AuthenticatedApp() {
   if (adminRoute)
     return (
       <RouteBoundary key="admin">
-        <Suspense
-          fallback={
-            <p role="status" className="brand-loading">
-              Loading Admin…
-            </p>
-          }
-        >
+        <Suspense fallback={<StudyLoading>Loading Admin…</StudyLoading>}>
           <AdminAccessView />
         </Suspense>
       </RouteBoundary>

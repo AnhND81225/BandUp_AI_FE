@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { createContext, useContext, useEffect, useState, type FormEvent } from "react";
 import { BookmarkPlus, Volume2, Sparkles } from "lucide-react";
 import { api } from "../../services/api";
@@ -8,13 +9,21 @@ export function AskCoach({ question }: { question: string }) {
   const open = useContext(CoachDraft);
   return open ? (
     <button type="button" className="ui-button" onClick={() => open(question)}>
-      <Sparkles size={16} aria-hidden /> Ask AI Coach
+      <Sparkles size={16} aria-hidden /> {tr("Ask AI Coach")}
     </button>
   ) : null;
 }
 
 const skills = ["Reading", "Listening", "Speaking", "Writing"] as const;
-export function AddWord({ skill, saved }: { skill?: (typeof skills)[number]; saved?: () => void }) {
+export function AddWord({
+  skill,
+  saved,
+  vietnamese: vi,
+}: {
+  vietnamese?: boolean;
+  skill?: (typeof skills)[number];
+  saved?: () => void;
+}) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
@@ -32,7 +41,11 @@ export function AddWord({ skill, saved }: { skill?: (typeof skills)[number]; sav
       !fields.sense ||
       !fields.context.toLowerCase().includes(fields.lemma.toLowerCase())
     )
-      return setError("Add a meaning and an example that includes the word.");
+      return setError(
+        vi
+          ? "Nhập nghĩa và câu ví dụ có chứa từ này."
+          : "Add a meaning and an example that includes the word.",
+      );
     setBusy(true);
     try {
       const result = await api<{ id: string; created: boolean }>("/profile/vocabulary/notes", {
@@ -43,8 +56,12 @@ export function AddWord({ skill, saved }: { skill?: (typeof skills)[number]; sav
         throw new Error("Check My vocabulary before retrying.");
       setMessage(
         result.created
-          ? "Added to My vocabulary. Your first review is due now."
-          : "You already saved this word and meaning.",
+          ? vi
+            ? "Đã thêm từ. Bạn có thể ôn ngay."
+            : "Added to My vocabulary. Your first review is due now."
+          : vi
+            ? "Bạn đã lưu từ và nghĩa này."
+            : "You already saved this word and meaning.",
       );
       if (result.created) {
         form.reset();
@@ -60,16 +77,24 @@ export function AddWord({ skill, saved }: { skill?: (typeof skills)[number]; sav
     <details className="language-tool">
       <summary>
         <BookmarkPlus size={17} aria-hidden />
-        Save a word{skill ? " from " + skill : ""}
+        {vi ? "Thêm từ" : "Save a word"}
+        {skill
+          ? vi
+            ? " từ bài " +
+              { Reading: "đọc", Listening: "nghe", Speaking: "nói", Writing: "viết" }[skill]
+            : " from " + skill
+          : ""}
       </summary>
       <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <p>
-            Use your own definition and example. Personal cards count toward recall practice only.
+            {vi
+              ? "Thẻ cá nhân chỉ dùng để ôn tập."
+              : "Personal cards count toward recall practice only."}
           </p>
           {!skill && (
             <label>
-              From
+              {vi ? "Kỹ năng" : "From"}
               <select className="ui-control" name="origin">
                 {skills.map((s) => (
                   <option key={s}>{s}</option>
@@ -78,31 +103,41 @@ export function AddWord({ skill, saved }: { skill?: (typeof skills)[number]; sav
             </label>
           )}
           <label>
-            Word or phrase
+            {vi ? "Từ hoặc cụm từ" : tr("Word or phrase")}
             <input className="ui-control" name="lemma" maxLength={80} required />
           </label>
           <label>
-            Meaning
+            {vi ? "Nghĩa" : tr("Meaning")}
             <input className="ui-control" name="sense" maxLength={200} required />
           </label>
           <label>
-            Example sentence
+            {vi ? "Câu ví dụ có chứa từ" : "Example sentence"}
             <textarea className="ui-control" name="context" maxLength={500} required />
           </label>
-          <label>
-            Topic (optional)
-            <input name="topic" className="ui-control" placeholder="Transport" maxLength={80} />
-          </label>
-          <label>
-            Pronunciation (IPA, optional)
-            <input name="ipa" className="ui-control" maxLength={100} />
-          </label>
-          <label>
-            Collocation (optional)
-            <input name="collocation" className="ui-control" maxLength={160} />
-          </label>
+          <details className="col-span-full">
+            <summary>{vi ? "Thông tin bổ sung" : "Optional details"}</summary>
+            <div className="grid gap-md mt-md sm:grid-cols-3">
+              <label>
+                {vi ? "Chủ đề" : tr("Topic (optional)")}
+                <input
+                  name="topic"
+                  className="ui-control"
+                  placeholder={tr("Transport")}
+                  maxLength={80}
+                />
+              </label>
+              <label>
+                {vi ? "Phiên âm IPA" : "Pronunciation (IPA, optional)"}
+                <input name="ipa" className="ui-control" maxLength={100} />
+              </label>
+              <label>
+                {vi ? "Cụm từ đi kèm" : tr("Collocation (optional)")}
+                <input name="collocation" className="ui-control" maxLength={160} />
+              </label>
+            </div>
+          </details>
           <button className="ui-button" type="submit">
-            {busy ? "Saving…" : "Save personal card"}
+            {vi ? (busy ? "Đang lưu…" : "Lưu từ") : busy ? "Saving…" : "Save personal card"}
           </button>
         </fieldset>
         {error && <p role="alert">{error}</p>}
@@ -137,9 +172,9 @@ export function Pronounce({ word }: { word: string }) {
   return (
     <>
       <button className="ui-button" type="button" onClick={play}>
-        <Volume2 size={16} aria-hidden /> Hear word
+        <Volume2 size={16} aria-hidden /> {tr("Hear word")}
       </button>
-      {failed && <small role="status">English audio is unavailable on this device.</small>}
+      {failed && <small role="status">{tr("English audio is unavailable on this device.")}</small>}
     </>
   );
 }
@@ -172,12 +207,12 @@ export function RecallStats() {
         if (e.currentTarget.open) void load();
       }}
     >
-      <summary>Vocabulary recall</summary>
+      <summary>{tr("Vocabulary recall")}</summary>
       {error ? (
         <p role="alert">
           {error}{" "}
           <button className="ui-button" onClick={load}>
-            Retry
+            {tr("Retry")}
           </button>
         </p>
       ) : value ? (
@@ -199,8 +234,8 @@ export function RecallStats() {
             ))}
           </div>
           <p>
-            Good or Easy on {value.recalled} of {value.reviews} reviews. Self-ratings do not affect
-            your IELTS band.
+            {tr("Good or Easy on")} {value.recalled} of {value.reviews}{" "}
+            {tr("reviews. Self-ratings do not affect your IELTS band.")}
           </p>
           <a
             className="ui-button"
@@ -210,7 +245,7 @@ export function RecallStats() {
           </a>
         </>
       ) : (
-        <p>Loading review history…</p>
+        <p>{tr("Loading review history…")}</p>
       )}
     </details>
   );

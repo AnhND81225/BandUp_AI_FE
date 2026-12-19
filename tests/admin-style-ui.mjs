@@ -152,7 +152,16 @@ try {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(origin + "/?width=" + width + "#admin");
     await page.getByRole("heading", { name: "Verified access", exact: true }).waitFor();
+    assert.ok(
+      await page.locator(".admin-skip").evaluate((el) => el.getBoundingClientRect().bottom <= 0),
+    );
     const nav = page.getByRole("navigation", { name: "Admin sections" });
+    assert.equal(
+      await page.locator(".admin-bar").evaluate((el) => getComputedStyle(el).position),
+      "fixed",
+    );
+    await page.getByRole("link", { name: "Return to learning workspace" }).waitFor();
+    await page.getByRole("button", { name: "Sign out" }).waitFor();
     for (const tab of tabs) {
       const button = nav.getByRole("button", { name: tab, exact: true });
       await button.click();
@@ -160,7 +169,7 @@ try {
       await page.locator("#admin-section-title").filter({ hasText: tab }).waitFor();
       assert.equal(
         await button.evaluate((node) => getComputedStyle(node).backgroundColor),
-        "rgb(25, 25, 29)",
+        "rgb(11, 29, 58)",
       );
       if (tab === "AI Jobs") {
         const filter = page.getByLabel("Job status");
@@ -221,6 +230,7 @@ try {
   await page.keyboard.press("Control+Home");
   const skip = page.getByRole("link", { name: "Skip to admin content", exact: true });
   await skip.focus();
+  assert.ok(await skip.evaluate((el) => el.getBoundingClientRect().top >= 0));
   await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => document.activeElement.id), "admin-content");
   assert.equal(new URL(page.url()).hash, "#admin");

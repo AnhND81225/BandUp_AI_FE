@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import React from "react";
 
 export const LoginIllustration: React.FC = () => {
@@ -7,7 +8,9 @@ export const LoginIllustration: React.FC = () => {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Study illustration showing an open notebook, bookmark ribbon, pencil, and speaking waveform"
+      aria-label={tr(
+        "Study illustration showing an open notebook, bookmark ribbon, pencil, and speaking waveform",
+      )}
       className="w-full max-w-[340px] h-auto select-none"
     >
       {/* Subtle geometric backdrop shapes */}

@@ -1,5 +1,8 @@
+import { useId } from "react";
+import { useAppStore } from "../../store/useAppStore";
+import { tr } from "../../i18n";
 import { AskCoach, Pronounce } from "../knowledge/LanguageTools";
-import { BookOpen, Layers3 } from "lucide-react";
+import { RotateCw, Layers3 } from "lucide-react";
 import type { Word } from "./Vocabulary";
 
 export function WordCard({
@@ -7,15 +10,31 @@ export function WordCard({
   shown,
   index,
   count,
+  onFlip,
+  disabled,
   scheduled = false,
 }: {
   card: Word;
   shown: boolean;
   index: number;
   count: number;
+  onFlip: () => void;
+  disabled?: boolean;
   scheduled?: boolean;
 }) {
+  const faceId = useId();
   const { lemma, context, sense } = card;
+  const { vietnamese: vi } = useAppStore();
+  const rating =
+    card.lastRating === "AGAIN"
+      ? tr("Again")
+      : card.lastRating === "HARD"
+        ? tr("Hard")
+        : card.lastRating === "GOOD"
+          ? tr("Good")
+          : card.lastRating === "EASY"
+            ? tr("Easy")
+            : null;
   const escaped = lemma.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match =
     escaped && new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").exec(context);
@@ -23,13 +42,67 @@ export function WordCard({
     <div className="study-cover word-cover">
       <div className="study-topic">
         <Layers3 size={17} aria-hidden />
-        {scheduled ? "Scheduled review" : "Free practice"}
-        <span>{scheduled ? count + " remaining" : index + 1 + " / " + count}</span>
+        {scheduled
+          ? vi
+            ? "Ôn theo lịch"
+            : "Scheduled review"
+          : vi
+            ? "Luyện tự do"
+            : "Free practice"}
+        <span>
+          {index + 1} / {count}
+        </span>
       </div>
-      {!scheduled && <progress aria-label="Card position" value={index + 1} max={count} />}
-      <h2>{lemma}</h2>
+      {!scheduled && <progress aria-label={tr("Card position")} value={index + 1} max={count} />}
+      <div className="word-stage">
+        <button
+          type="button"
+          className="word-flip"
+          aria-label={vi ? "Lật thẻ" : "Flip flashcard"}
+          aria-describedby={faceId}
+          aria-pressed={shown}
+          disabled={disabled}
+          onClick={onFlip}
+        />
+        <div id={faceId} aria-live="polite">
+          <div className="word-face" key={String(shown)}>
+            {card.topic && <span className="word-hint">{card.topic}</span>}
+            <h2>{lemma}</h2>
+            {card.ipa && <span>{card.ipa}</span>}
+            {shown && <strong>{sense}</strong>}
+            <p>
+              {match ? (
+                <>
+                  {context.slice(0, match.index)}
+                  <mark>{match[0]}</mark>
+                  {context.slice(match.index + match[0].length)}
+                </>
+              ) : (
+                context
+              )}
+            </p>
+            {shown && card.collocation && (
+              <span>
+                {tr("Common pairing")} · {card.collocation}
+              </span>
+            )}
+            <span className="word-hint">
+              <RotateCw size={15} aria-hidden />
+              {vi ? "Chạm để lật" : "Tap to flip"}
+            </span>
+          </div>
+        </div>
+      </div>
       <div className="study-actions">
-        {card.ipa && <span>{card.ipa}</span>}
+        {card.revision === 0 ? (
+          <span className="word-rating">{vi ? "Thẻ mới" : "New card"}</span>
+        ) : (
+          rating && (
+            <span className="word-rating">
+              {vi ? "Lần ôn trước" : "Last rating"} · {rating}
+            </span>
+          )
+        )}
         <Pronounce key={lemma} word={lemma} />
         {card.origin && (
           <span className="study-note">
@@ -38,31 +111,7 @@ export function WordCard({
               : "Personal · " + card.origin.charAt(0) + card.origin.slice(1).toLowerCase()}
           </span>
         )}
-        {card.topic && <strong>{card.topic}</strong>}
       </div>
-      <p>
-        {match ? (
-          <>
-            {context.slice(0, match.index)}
-            <mark>{match[0]}</mark>
-            {context.slice(match.index + match[0].length)}
-          </>
-        ) : (
-          context
-        )}
-      </p>
-      <div className="study-example">
-        <div className="study-topic">
-          <BookOpen size={16} aria-hidden />
-          Meaning
-        </div>
-        {shown ? <strong>{sense}</strong> : <span>What does this word mean here?</span>}
-      </div>
-      {shown && card.collocation && (
-        <p>
-          <strong>Common pairing</strong> · {card.collocation}
-        </p>
-      )}
       {shown && !scheduled && (
         <AskCoach
           question={`How can I use “${lemma}” naturally in my writing? Give one example and explain a common mistake.`}

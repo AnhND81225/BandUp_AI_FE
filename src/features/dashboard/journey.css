@@ -467,3 +467,47 @@ button.day-mark:focus-visible {
 .journey-stage[aria-current="step"] .stage-marker:not(.done) {
   box-shadow: 0 0 0 4px #7057cc24;
 }
+.today-title {
+  font-size: clamp(22px, 2.7cqw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.today-recommendations ul {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding-inline: clamp(14px, 2cqw, 24px);
+}
+.today-recommendations li {
+  display: grid;
+  grid-template-columns: 16% minmax(0,1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 12px 10px 0;
+}
+.today-recommendations li + li {border-top: 1px solid var(--line);}
+.today-recommendations img {width:100%;height:92px;object-fit:contain;}
+.today-recommendations h3 {font-size:clamp(17px,1.8cqw,21px);font-weight:600;letter-spacing:-.025em;line-height:1.3;}
+.today-recommendations small {color:#395fce;font-size:13px;font-weight:500;}
+.today-recommendations p {font-size:14px;color:var(--ink-muted);}
+.today-recommendations li a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  padding:11px 22px;
+  border-radius:999px;
+  background:#eef4fb;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:500;
+}
+.today-recommendations li:first-child a {background:var(--ink);color:white;}
+.today-recommendations a {min-height:44px;}
+.today-recommendations a:hover {box-shadow:inset 0 0 0 1px #5b7cf060;}
+@container (max-width:580px) {
+  .today-recommendations li {grid-template-columns:22% minmax(0,1fr);padding:16px 0;gap:10px;}
+  .today-recommendations img {height:auto;}
+  .today-recommendations li a {grid-column:2;justify-self:start;padding:9px 16px;}
+}

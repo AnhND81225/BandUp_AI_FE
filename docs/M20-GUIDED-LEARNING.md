@@ -4,7 +4,9 @@ Choose a goal, add an exam date if known and pick daily minutes. Prepare my less
 
 ## Choose an activity
 
-Today shows the next action, Journey, Skills and Review. Open **View details** in Journey for the goal, activity, stages, session duration and learning record. Close details to restore the shortcuts. Reminders and active exam handling remain independent of that toggle.
+Recommended for you uses GET `/api/v1/practice/attempts?limit=50` and the existing dashboard coverage suggestion. It shows up to three distinct skills. Only current-track Writing, Reading and Listening drafts with valid attempt links can be resumed. The current plan keeps control of its own attempts and content versions. Recommendations omit the skill of a studio mission. The summary supplies a start date. Word and answer counts are unavailable. If history fails, an available coverage suggestion can still appear. Active exams hide the recommendations. Opening a link does not record completion.
+
+Today shows the next action with the existing interactive Three.js mascot, goal milestones, recommendations and Review. Explore all practice opens the four skill cards. The greeting and date use the browser clock. Goal progress uses the existing milestone rules. Open **View details** in Journey for the goal, activity, stages, session duration and learning record. Close details to restore the shortcuts. Reminders and active exam handling remain independent of that toggle.
 
 The [shared header](../src/components/layout/FloatingBar.tsx) contains different actions for public visitors, learners and operators. Today, Practice, Review, Mock Tests and Progress keep the existing hashes `#today`, `#learning-hub`, `#knowledge-hub`, `#exam-center` and `#my-progress`. Review adds `?study=due` to the Knowledge Hub hash. A direct `#knowledge-hub` link still opens Library. The [screen comparison](M20-UI-PARITY.md) explains the studio controls and differences from the reference. The menu retains AI Studio and authorized Admin access. The [Admin workspace](UI-ADMIN-HANDOFF.md) reads its own permission snapshot independently of the learner provider.
 

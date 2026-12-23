@@ -90,6 +90,7 @@ The [floating header](src/components/layout/FloatingBar.tsx) accepts controls fr
 
 | Operator task | Integration |
 | --- | --- |
+| Find assigned revisions | Open Content → [Library](docs/screenshots/admin-content.png) on desktop or [mobile](docs/screenshots/admin-content-mobile.png). Search titles and combine type, exam track and status filters. Manage jumps to the matching saved revision. Counts and filters cover up to 200 assigned revisions from `GET /admin/content/items` |
 | Edit language material | Set a shared topic for a Reading word set, add IPA and collocations, or edit guided Grammar material and the separate check before review |
 | Prepare practice drafts | [Four-skill templates](src/features/admin/SkillBankTemplates.tsx) loads `GET /admin/content/bank/templates` for authors. Each save needs verified display rights and a reviewer. Listening also needs a matching WAV |
 | Investigate work | [AI operations](src/features/admin/AiOperationsView.tsx) lists AI and assessment jobs. Eligible retry and cancel commands require operational grants |
@@ -97,7 +98,7 @@ The [floating header](src/components/layout/FloatingBar.tsx) accepts controls fr
 | Manage limits | Budget managers enable or disable policies via `PATCH /admin/ai/quotas/{id}` with a version and reason |
 | Investigate incidents | [Operations client](src/services/operations.ts) reads incidents and sends authorized actions. Trace IDs support investigation |
 | Manage access and privacy | Review application grants and account requests with separate permissions |
-| Publish content | Inspect drafts, manage practice banks and upload knowledge for indexing. Owner Writing batches require explicit confirmation and use sequential single-item requests for up to 20 drafts |
+| Publish content | Select a bank or open Advanced content workflows for assigned reviews and source rights. Use AI documents for indexing and Writing imports for owner practice. Owner Writing batches require explicit confirmation and use sequential single-item requests for up to 20 drafts |
 
 Selection, previews and confirmation controls run in the browser. Publication, audit, quotas and review eligibility remain server decisions. Direct upload does not certify rights or independent grading review.
 
@@ -171,6 +172,10 @@ node tests/settings-ui.mjs --progress
 node tests/settings-ui.mjs --today
 node tests/settings-ui.mjs --diagnostic-bank
 npm run test:admin-ui
+node tests/settings-ui.mjs --content
+node tests/settings-ui.mjs --reading-admin
+node tests/settings-ui.mjs --listening-admin
+node tests/solo-practice-ui.mjs
 node tests/rag-upload-ui.mjs
 npm run test:public-ui
 npm run test:journey-ui

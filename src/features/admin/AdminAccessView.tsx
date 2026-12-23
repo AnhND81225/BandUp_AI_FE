@@ -66,7 +66,7 @@ export function AdminAccessView() {
     {
       name: "Content",
       icon: BookOpen,
-      description: "Give AI the knowledge it needs to support your learners.",
+      description: "Manage practice revisions, mock exams and AI documents.",
     },
   ];
   const selected = tabs.find((item) => item.name === tab)!;

@@ -17,7 +17,7 @@ Commands: npm run format:check; npm run lint; npm run build; npm run test:api; n
 
 ## Admin RAG follow-up · 2026-12-15
 
-Admin → Content → Documents for AI shows available, processing and failed counts over the latest 100 saved uploads. Removed records remain accessible through the status filter. The section progress bar uses persisted counts. Availability still requires the server’s completed state and a fully indexed document.
+Admin → Content → AI documents → Documents for AI shows available, processing and failed counts over the latest 100 saved uploads. Removed records remain accessible through the status filter. The section progress bar uses persisted counts. Availability still requires the server’s completed state and a fully indexed document.
 
 A failed or uncertain write stops status polling and requires a manual refresh before another mutation. Refresh, filtering or a changed source version invalidates the open removal confirmation. No automatic retry or model calls are triggered by expanding the advanced controls. Overview and index operations use the same 24-hour retrieval statistics. Missing latency displays as unavailable.
 

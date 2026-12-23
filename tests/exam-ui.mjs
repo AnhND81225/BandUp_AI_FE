@@ -146,6 +146,7 @@ export async function check(page, origin, artifacts) {
   );
   await page.goto(origin + "/#admin");
   await click("Content");
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Mock exams", exact: true }).click();
   await page.getByText("Review a timed exam").click();
   await page.getByLabel("Exam title").fill(plan.title);
   await page.getByRole("combobox", { name: "Listening revision" }).selectOption(id(1));

@@ -22,7 +22,7 @@ The [loading view](screenshots/loading.png) uses the local mascot and an indeter
 
 The shared Coach opens over the right edge on desktop. Full screen and the drawer share a draft. Escape returns to the prior view. Saved conversations still require an eligible attempt. Diagnostics and independent checks retain their coaching restrictions.
 
-The reference has no Admin view. Admin, diagnostic management, assigned sessions, assessment evidence and Mistake DNA retain their production workflows and permissions. The [Admin handoff](UI-ADMIN-HANDOFF.md) describes those controls.
+The reference has no Admin view. Admin, diagnostic management, assigned sessions, assessment evidence and Mistake DNA retain their production workflows and permissions. The [revision library](screenshots/admin-content-mobile.png) opens the relevant content tool on demand. The [Admin handoff](UI-ADMIN-HANDOFF.md) describes those controls.
 
 ## Verify locally
 

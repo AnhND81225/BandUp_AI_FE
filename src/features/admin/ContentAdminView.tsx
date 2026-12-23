@@ -1,3 +1,4 @@
+import { ContentLibrary } from "./ContentLibrary";
 import { tr } from "../../i18n";
 import { DiagnosticBank } from "./DiagnosticBank";
 import { SkillBankTemplates } from "./SkillBankTemplates";
@@ -9,7 +10,7 @@ import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
 import { ReadingBank } from "./ReadingBank";
 import { OwnerPracticePanel } from "./OwnerPracticePanel";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api } from "../../services/api";
 
 import { BankReadiness, type BankStatus } from "./BankReadiness";
@@ -55,7 +56,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
     { id: string; state: string; version: number; error_code: string | null }[]
   >([]);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [preview, setPreview] = useState("");
   const [evidence, setEvidence] = useState("");
@@ -104,7 +105,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, canPublish]);
   async function command(path: string, body: unknown) {
     if (busy) return;
     setBusy(true);
@@ -153,7 +154,13 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
       return (
         <article
           key={row.id}
-          className="ui-panel p-lg rounded border border-border flex flex-col gap-sm"
+          id={
+            kind === "content" && !(owner && row.approval_policy === "OWNER_APPROVAL")
+              ? "revision-" + row.id
+              : undefined
+          }
+          tabIndex={-1}
+          className="content-target ui-panel p-lg rounded border border-border flex flex-col gap-sm"
         >
           <h4>
             {row.title} {tr("· Revision")} {row.revision}
@@ -255,46 +262,116 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
       );
     });
   }
+  const owner = permissions.includes("content:owner-publish");
+  const [tool, setTool] = useState("Library");
+  const advanced = useRef<HTMLDetailsElement>(null);
+  const tools = [
+    "Library",
+    "Reading",
+    "Listening",
+    "Diagnostics",
+    ...(canAuthor ? ["Templates", "Grammar"] : []),
+    ...(canReview || canPublish ? ["Mock exams"] : []),
+    ...(owner ? ["Writing imports"] : []),
+    ...(canPublish ? ["AI documents"] : []),
+  ];
+  function manage(row: Revision) {
+    if (row.type === "READING" || row.type === "LISTENING")
+      setTool(row.type === "READING" ? "Reading" : "Listening");
+    else if (owner && row.approval_policy === "OWNER_APPROVAL") setTool("Writing imports");
+    else if (advanced.current) advanced.current.open = true;
+    requestAnimationFrame(() => {
+      const target = document.getElementById("revision-" + row.id);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center" });
+    });
+  }
   const inputClass = "w-full p-sm border border-border rounded bg-surface";
   return (
     <section className="flex flex-col gap-lg">
-      <h2 className="font-title text-title-lg">{tr("Knowledge base")}</h2>
-      {!busy && !message && <BankReadiness items={items} />}
-      <DiagnosticBank
-        sources={sources}
-        canAuthor={canAuthor}
-        revision={attempt}
-        refresh={() => setAttempt((n) => n + 1)}
-      />
-      {canAuthor && (
-        <SkillBankTemplates sources={sources} refresh={() => setAttempt((n) => n + 1)} />
-      )}
-      <ReadingBank
-        sources={sources}
-        rows={items.filter((row) => row.type === "READING")}
-        permissions={permissions}
-        loading={busy}
-        loadError={message}
-        refresh={() => setAttempt((n) => n + 1)}
-      />
-      <ReadingBank
-        listening
-        sources={sources}
-        rows={items.filter((row) => row.type === "LISTENING")}
-        permissions={permissions}
-        loading={busy}
-        loadError={message}
-        refresh={() => setAttempt((n) => n + 1)}
-      />
-      {(canReview || canPublish) && (
-        <ExamBank items={items} review={canReview} publish={canPublish} />
-      )}
-      {canAuthor && <GrammarDraft sources={sources} refresh={() => setAttempt((n) => n + 1)} />}
-      {canPublish ? <KnowledgeUploadPanel /> : null}
-      {permissions.includes("content:owner-publish") ? (
-        <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
-      ) : null}
-      <details>
+      <nav className="content-tools" aria-label={tr("Content tools")}>
+        {tools.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === tool}
+            onClick={() => setTool(name)}
+          >
+            {tr(name)}
+          </button>
+        ))}
+      </nav>
+      <div hidden={tool !== "Library"}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2>{tr("Revision library")}</h2>
+          <button
+            className="ui-button"
+            type="button"
+            disabled={busy}
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {tr("Refresh library")}
+          </button>
+        </div>
+        {busy ? (
+          <p role="status">{tr("Loading revisions…")}</p>
+        ) : message ? (
+          <p role="alert">{message}</p>
+        ) : null}
+        <div hidden={busy || !!message}>
+          <ContentLibrary items={items} manage={manage} owner={owner} />
+          <BankReadiness items={items} />
+        </div>
+      </div>
+      <div hidden={tool !== "Diagnostics"}>
+        <DiagnosticBank
+          sources={sources}
+          canAuthor={canAuthor}
+          revision={attempt}
+          refresh={() => setAttempt((n) => n + 1)}
+        />
+      </div>
+      <div hidden={tool !== "Templates"}>
+        {canAuthor && (
+          <SkillBankTemplates sources={sources} refresh={() => setAttempt((n) => n + 1)} />
+        )}
+      </div>
+      <div hidden={tool !== "Reading"}>
+        <ReadingBank
+          sources={sources}
+          rows={items.filter((row) => row.type === "READING")}
+          permissions={permissions}
+          loading={busy}
+          loadError={message}
+          refresh={() => setAttempt((n) => n + 1)}
+        />
+      </div>
+      <div hidden={tool !== "Listening"}>
+        <ReadingBank
+          listening
+          sources={sources}
+          rows={items.filter((row) => row.type === "LISTENING")}
+          permissions={permissions}
+          loading={busy}
+          loadError={message}
+          refresh={() => setAttempt((n) => n + 1)}
+        />
+      </div>
+      <div hidden={tool !== "Mock exams"}>
+        {(canReview || canPublish) && (
+          <ExamBank items={items} review={canReview} publish={canPublish} />
+        )}
+      </div>
+      <div hidden={tool !== "Grammar"}>
+        {canAuthor && <GrammarDraft sources={sources} refresh={() => setAttempt((n) => n + 1)} />}
+      </div>
+      <div hidden={tool !== "AI documents"}>{canPublish ? <KnowledgeUploadPanel /> : null}</div>
+      <div hidden={tool !== "Writing imports"}>
+        {owner ? (
+          <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
+        ) : null}
+      </div>
+      <details ref={advanced}>
         <summary className="ui-button cursor-pointer">{tr("Advanced content workflows")}</summary>
         <div className="flex flex-col gap-lg pt-lg">
           {canAuthor ? (

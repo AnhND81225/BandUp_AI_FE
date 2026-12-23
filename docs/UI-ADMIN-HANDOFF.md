@@ -6,6 +6,10 @@ The production Admin workspace shares the study theme with the public and learne
 
 [AdminAccessView](../src/features/admin/AdminAccessView.tsx) mounts directly under the authenticated Admin route. [FloatingBar](../src/components/layout/FloatingBar.tsx) renders the brand link, device language, return link and protected sign-out action without mounting the learner provider. [Admin CSS](../src/features/admin/admin.css) uses navy selection, a responsive section menu, white panels and blue accents. Narrow layouts retain accessible action names. The keyboard skip link appears on focus, including with reduced motion.
 
+Content opens the [revision library](screenshots/admin-content.png). [ContentAdminView](../src/features/admin/ContentAdminView.tsx) owns data, permissions and workflow selection. [ContentLibrary](../src/features/admin/ContentLibrary.tsx) searches the titles of up to 200 assigned versions returned by GET `/admin/content/items`. Type, track and state filters combine locally. Changing the [interface language](screenshots/admin-content-vi.png) keeps the search and filters intact. Summary counts refer to the returned set and Show more reveals another ten matches. Published counts do not imply active display rights. Content readiness still checks bank availability separately.
+
+Manage focuses the exact saved version in Reading, Listening, Writing imports or Advanced content workflows. Opening a revision does not submit a decision. Switching tools keeps editors mounted to preserve unsaved input within Content. Leaving Content or reloading can discard unsaved input. Review, publication, source rights, CSRF, version checks and owner acknowledgements stay in the original workflows. The library requires no new API or grant.
+
 The access strip and permission chips reflect only the server snapshot. The expandable permission
 list does not substitute for authorization. Account tools are unavailable until access is verified.
 
@@ -41,6 +45,8 @@ npm run test:legacy
 BANDUP_PLAYWRIGHT_MODULE=/absolute/path/BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs \
 BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:admin-ui
 BANDUP_PLAYWRIGHT_MODULE=/absolute/path/BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs \
+BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node tests/settings-ui.mjs --content
+BANDUP_PLAYWRIGHT_MODULE=/absolute/path/BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs \
 BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node tests/rag-upload-ui.mjs
 BANDUP_PLAYWRIGHT_MODULE=/absolute/path/BandUp_AI_BE/scripts/browser/node_modules/playwright/index.mjs \
 BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:rounded-ui
@@ -48,7 +54,7 @@ BANDUP_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 
 Run browser checks against a fixed build, without replacing dist files while a suite is running.
 These checks use synthetic HTTP fixtures. Screenshots
-contain only fixture data in ignored artifacts/admin-style and artifacts/rag-upload. No owner
+contain only fixture data. The library captures are in docs/screenshots and the other suites use ignored artifacts folders. No owner
 launcher or stack is operated. Review the PR before merge/deployment; the running local frontend
 keeps its existing image until the owner rebuilds through the existing startup workflow.
 
@@ -56,4 +62,4 @@ Backout: restore the previous FE source/image. There is no data, migration or en
 
 ## Local receipts
 
-TypeScript, Vite with environment file loading disabled and 64 unit tests passed. The synthetic Admin suite passed all seven sections at 320, 390, 768 and 1440 px, keyboard navigation, access recovery, account lookup failure and chart states. The upload suite covers CSRF, polling, recovery and permission denial. Run the route suite for learner and Admin integration at six widths. These checks do not change real roles, publish material or call paid providers.
+TypeScript, Vite with environment file loading disabled and 76 tests passed. The Content suite covers combined filters, pagination, keyboard focus, draft preservation and request failure recovery at 320, 390 and 1440 px. The synthetic Admin suite passed all seven sections at 320, 390, 768 and 1440 px, keyboard navigation, access recovery, account lookup failure and chart states. The upload suite covers CSRF, polling, recovery and permission denial. Run the route suite for learner and Admin integration at six widths. These checks do not change real roles, publish material or call paid providers.

@@ -2,7 +2,7 @@
 
 Use the paired backend m10d-exam changes and the M10d backend handoff for migration and integration gates. This branch includes the Listening player follow-up from 692d2c3.
 
-1. In Admin → Content, inspect published Listening and Reading versions. A reviewer other than both authors chooses the same track, records evidence and confirms the exact versions and shared time. A publisher confirms publication. Retire to prevent new starts.
+1. In Admin → Content → Library, inspect published Listening and Reading versions. Open Mock exams to assemble a blueprint. A reviewer other than both authors chooses the same track, records evidence and confirms the exact versions and shared time. A publisher confirms publication. Retire to prevent new starts.
 2. In Exam Center choose Timed practice. The server sets one deadline for both sections. Each choice saves immediately. Wait for confirmation before leaving. On failure reload saved answers. Returning or refreshing never resets time.
 3. Lock Listening, then finish Reading. The server finalizes saved answers on expiry. Open history to refresh pending results or review each completed skill. The total counts correctly answered questions across both sections. Writing, Speaking and calibrated readiness remain outside this simulation.
 

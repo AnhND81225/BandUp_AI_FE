@@ -2,7 +2,7 @@
 
 ## Admin Console
 
-Open Content and expand **Diagnostic bank & skill coverage**. Choose the track to compare active diagnostic and transfer checks by eligible skill. A missing diagnostic means that no eligible published version covers that skill for this track.
+Open Content → Diagnostics and expand **Diagnostic bank & skill coverage**. Choose the track to compare active diagnostic and transfer checks by eligible skill. A missing diagnostic means that no eligible published version covers that skill for this track.
 
 Authors can select a verified source, add a title and objective, choose a duration and difficulty, then enter questions, distinct choices, answer keys and explanations. Each form targets one skill. Provide the independent reviewer and coverage reference. Save the draft and submit it from the revision list.
 

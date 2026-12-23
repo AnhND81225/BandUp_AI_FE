@@ -35,7 +35,7 @@ function Progress() {
     const c = new AbortController();
     setError("");
     setLoading(true);
-    dashboard(c.signal)
+    dashboard(c.signal, 15, 60)
       .then((v) => {
         if (!c.signal.aborted) setData(v);
       })

@@ -1,3 +1,5 @@
+import { RecordingPlayback, SpeakingFeedback } from "./SpeakingReview";
+import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -9,6 +11,8 @@ import type { AiJob } from "../../services/ai";
 import {
   getVoiceMedia,
   validateVoiceMedia,
+  validateSpeechJob,
+  validateVoiceEvaluation,
   getVoiceSession,
   listVoiceSessions,
   saveVoiceMedia,
@@ -197,7 +201,9 @@ export function RecordedSpeaking() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       voiceEvaluation(snapshot, controller.signal)
-        .then(setEvaluation)
+        .then((value) => {
+          if (!controller.signal.aborted) setEvaluation(value);
+        })
         .catch((reason) => {
           if (!controller.signal.aborted) setError(reason.message);
         });
@@ -240,6 +246,8 @@ export function RecordedSpeaking() {
   }
   async function loadMedia(id: string) {
     const value = await getVoiceMedia(id);
+    if (value.session_id !== voice?.id)
+      throw new Error("Recording does not match the selected session.");
     const job = await speechJob(id);
     setMedia(value);
     setSpeech(job);
@@ -365,8 +373,8 @@ export function RecordedSpeaking() {
       method: "POST",
       body: JSON.stringify({ mediaId: media.id }),
     });
-    setSpeech(job);
-    if (job.result) setDraft(job.result.transcript);
+    setSpeech(validateSpeechJob(job, media.id));
+    if (job.state === "COMPLETED" && job.result) setDraft(job.result.transcript);
   }
   async function confirm() {
     if (!media || !voice) return;
@@ -406,7 +414,7 @@ export function RecordedSpeaking() {
       await api<AiJob>("/ai/speaking/evaluations", {
         method: "POST",
         body: JSON.stringify({ voiceSnapshotId: saved.id }),
-      }),
+      }).then(validateVoiceEvaluation),
     );
   }
   const capturing = recording || micStarting;
@@ -657,7 +665,7 @@ export function RecordedSpeaking() {
                     }}
                   >
                     {tr("Open recording")} {voice.recordings.indexOf(r) + 1} ·{" "}
-                    {r.state.toLowerCase()}
+                    <StatusBadge state={r.state} />
                   </button>
                 ))}
               </div>
@@ -666,17 +674,15 @@ export function RecordedSpeaking() {
           {media && (
             <div className="voice-review">
               <p role="status">
-                {tr("Recording")} {media.state.toLowerCase()}
+                {tr("Recording")} <StatusBadge state={media.state} />
                 {media.duration_seconds ? ` · ${Number(media.duration_seconds).toFixed(1)}s` : ""}
               </p>
-              {media.playbackUrl && (
-                <audio
-                  className="w-full min-w-0"
-                  controls
-                  src={media.playbackUrl}
-                  aria-label={tr("Saved private recording")}
-                />
-              )}
+              <RecordingPlayback
+                key={capturing ? "capturing" : (media.playbackUrl ?? media.id)}
+                url={capturing ? undefined : media.playbackUrl}
+                result={speech?.state === "COMPLETED" ? speech.result : null}
+                vi={vi}
+              />
               {["CREATED", "UPLOADED"].includes(media.state) && (
                 <button
                   className="ui-button"
@@ -739,9 +745,9 @@ export function RecordedSpeaking() {
               </button>
               {speech && (
                 <p role="status">
-                  {tr("Transcription")} {speech.state.toLowerCase()}
+                  {tr("Transcription")} <StatusBadge state={speech.state} />
                   {speech.errorCode
-                    ? ` · ${speech.errorCode}. Your saved recording is retained.`
+                    ? ` · ${displayLabel(speech.errorCode)}. Your saved recording is retained.`
                     : ""}
                 </p>
               )}
@@ -760,15 +766,26 @@ export function RecordedSpeaking() {
                     void action(async () => {
                       const body = JSON.stringify({ expectedVersion: speech.version });
                       setSpeech(
-                        await api<SpeechJob>(`/ai/speech/jobs/${media.id}/retry`, {
-                          method: "POST",
-                          headers: {
-                            "Idempotency-Key": commandKey(
-                              `voice.retry:${subject}:${media.id}`,
-                              body,
-                            ),
+                        await api<Pick<SpeechJob, "id" | "state" | "version">>(
+                          `/ai/speech/jobs/${media.id}/retry`,
+                          {
+                            method: "POST",
+                            headers: {
+                              "Idempotency-Key": commandKey(
+                                `voice.retry:${subject}:${media.id}`,
+                                body,
+                              ),
+                            },
+                            body,
                           },
-                          body,
+                        ).then((job) => {
+                          // Retry acknowledges the queue before the next provider attempt starts.
+                          if (job.state !== "QUEUED")
+                            throw Error("Refresh the saved transcription.");
+                          return validateSpeechJob(
+                            { ...job, attempts: speech.attempts, result: null, errorCode: null },
+                            media.id,
+                          );
                         }),
                       );
                     })
@@ -777,35 +794,8 @@ export function RecordedSpeaking() {
                   {tr("Retry transcription with a fresh budget")}
                 </button>
               )}
-              {speech?.result && (
+              {speech?.state === "COMPLETED" && speech.result && (
                 <>
-                  {speech.result.providerMode === "SIMULATED" && (
-                    <strong>{tr("Synthetic test transcript — no real speech recognition.")}</strong>
-                  )}
-                  <p>{speech.result.notice}</p>
-                  {speech.result.uncertain && (
-                    <p role="status">
-                      {tr(
-                        "Some words are uncertain. Listen again and correct the transcript before confirming.",
-                      )}
-                    </p>
-                  )}
-                  <details>
-                    <summary>{tr("Original transcript and word timestamps")}</summary>
-                    <p>{speech.result.transcript}</p>
-                    <ol>
-                      {speech.result.words.map((word, i) => (
-                        <li key={i}>
-                          {word.start.toFixed(2)}–{word.end.toFixed(2)}s · {word.text}{" "}
-                          {tr("· recognition confidence")} {Math.round(word.confidence * 100)}%
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                  <p>
-                    {tr("Raw recognized word rate:")} {speech.result.wordsPerMinute.toFixed(1)}{" "}
-                    {tr("words/min.")} {speech.result.timingNotice}
-                  </p>
                   {!voice.turns.some((t) => t.mediaId === media.id) && voice.state === "OPEN" && (
                     <>
                       <label htmlFor="voice-transcript">
@@ -888,7 +878,7 @@ export function RecordedSpeaking() {
                         await api<AiJob>("/ai/speaking/evaluations", {
                           method: "POST",
                           body: JSON.stringify({ voiceSnapshotId: saved.id }),
-                        }),
+                        }).then(validateVoiceEvaluation),
                       );
                     else throw reason;
                   }
@@ -901,9 +891,9 @@ export function RecordedSpeaking() {
           ))}
           {evaluation && (
             <p role="status">
-              {tr("Language response")} {evaluation.state.toLowerCase()}
+              {tr("Language response")} <StatusBadge state={evaluation.state} />
               {evaluation.errorCode
-                ? ` · ${evaluation.errorCode}. Reviewed knowledge or provider access may be unavailable; your frozen turns are saved.`
+                ? ` · ${displayLabel(evaluation.errorCode)}. Reviewed knowledge or provider access may be unavailable; your frozen turns are saved.`
                 : ""}
             </p>
           )}
@@ -924,7 +914,7 @@ export function RecordedSpeaking() {
                         ),
                       },
                       body,
-                    }),
+                    }).then(validateVoiceEvaluation),
                   );
                 })
               }
@@ -932,25 +922,12 @@ export function RecordedSpeaking() {
               {tr("Retry saved language review with a fresh budget")}
             </button>
           )}
-          {evaluation?.result && (
-            <div className="voice-review" aria-label={tr("Saved speaking language feedback")}>
-              <p>
-                {evaluation.result.providerMode === "SIMULATED"
-                  ? "Synthetic fixture feedback"
-                  : "Provisional transcript-based feedback"}
-              </p>
-              <p>{evaluation.result.reply}</p>
-              <p>{evaluation.result.summary}</p>
-              <p>{evaluation.result.uncertainty}</p>
-              <p>{evaluation.result.nextAction}</p>
-              <ul>
-                {evaluation.result.citations.map((c) => (
-                  <li key={c.chunkId}>
-                    {c.label}: “{c.quote}” · {c.attribution}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {evaluation?.state === "COMPLETED" && evaluation.result && (
+            <SpeakingFeedback
+              result={evaluation.result}
+              vi={vi}
+              followUp={voice.snapshots.find((s) => s.id === snapshot)?.phase === "FOLLOW_UP"}
+            />
           )}
         </>
       )}

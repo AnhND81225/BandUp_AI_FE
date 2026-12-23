@@ -1,0 +1,131 @@
+.speech-analysis,
+.speech-feedback,
+.speech-summary,
+.speech-next {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  align-content: start;
+  line-height: 1.6;
+  font-size: 15px;
+  color: var(--ink);
+}
+.speech-analysis :is(h2, summary),
+.speech-next :is(h3, summary) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+.speech-analysis summary,
+.speech-next summary {
+  cursor: pointer;
+  color: #3759b5;
+  min-height: 40px;
+}
+.speech-analysis summary::after,
+.speech-next summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.speech-analysis details[open] summary::after,
+.speech-next details[open] summary::after {
+  content: "−";
+}
+.speech-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+}
+.speech-metrics div,
+.speech-words,
+.speech-summary,
+.speech-next {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 20px;
+  padding: clamp(14px, 2.4cqi, 26px);
+  min-width: 0;
+}
+.speech-metrics dt,
+.speech-analysis small,
+.speech-feedback small {
+  color: #52627c;
+  font-size: 13px;
+}
+.speech-metrics dd {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.speech-words {
+  position: relative;
+  max-height: 280px;
+  overflow: auto;
+}
+.voice-workspace .speech-words button {
+  width: auto;
+  cursor: pointer;
+  min-height: 36px;
+  padding: 3px 5px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.speech-words button:hover {
+  background: #edf3ff;
+}
+.speech-words button[aria-current] {
+  background: #0b1d3a;
+  color: white;
+}
+.speech-caption {
+  color: #3858b7;
+  font-size: 13px;
+  font-weight: 500;
+}
+.speech-next {
+  background: linear-gradient(145deg, #f9fcff, #eef4ff);
+}
+.speech-next h3 {
+  font-size: 17px;
+}
+.speech-next blockquote {
+  border-left: 2px solid #5877ee;
+  padding-left: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+@container (min-width:720px) {
+  .speech-feedback {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
+  }
+}
+
+@container (max-width: 570px) {
+  .speech-metrics {
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: white;
+    border-radius: 16px;
+    padding-inline: 14px;
+  }
+  .speech-metrics div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .speech-metrics div + div {
+    border-top: 1px solid var(--line);
+  }
+  .speech-metrics dd {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+}

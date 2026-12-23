@@ -154,31 +154,38 @@ export async function listVoiceSessions(signal?: AbortSignal) {
 }
 export const getVoiceMedia = async (id: string) =>
   validateVoiceMedia(await api<VoiceMedia>(`/practice/media/${encodeURIComponent(id)}`), id);
+export function validateSpeechJob(value: SpeechJob, id: string) {
+  if (
+    !value ||
+    value.id !== id ||
+    !Number.isSafeInteger(value.version) ||
+    !Number.isSafeInteger(value.attempts) ||
+    !["QUEUED", "RUNNING", "COMPLETED", "FAILED", "UNKNOWN"].includes(value.state)
+  )
+    throw new Error("The saved transcription could not be read.");
+  if (
+    value.state === "COMPLETED" &&
+    (!value.result ||
+      typeof value.result.transcript !== "string" ||
+      !["SIMULATED", "DEEPGRAM"].includes(value.result.providerMode) ||
+      (value.result.notice != null && typeof value.result.notice !== "string") ||
+      (value.result.timingNotice != null && typeof value.result.timingNotice !== "string") ||
+      !validWords(value.result.words, value.result.durationSeconds) ||
+      !Number.isFinite(value.result.wordsPerMinute) ||
+      value.result.wordsPerMinute < 0 ||
+      !Number.isFinite(value.result.confidence) ||
+      value.result.confidence < 0 ||
+      value.result.confidence > 1 ||
+      !Number.isFinite(value.result.durationSeconds) ||
+      value.result.durationSeconds <= 0)
+  )
+    throw new Error("The transcript is incomplete. No speech score was produced.");
+  return value;
+}
 export async function speechJob(id: string, signal?: AbortSignal): Promise<SpeechJob | null> {
   try {
     const value = await api<SpeechJob>(`/ai/speech/jobs/${encodeURIComponent(id)}`, { signal });
-    if (
-      !value ||
-      value.id !== id ||
-      !Number.isSafeInteger(value.version) ||
-      !Number.isSafeInteger(value.attempts) ||
-      !["QUEUED", "RUNNING", "COMPLETED", "FAILED", "UNKNOWN"].includes(value.state)
-    )
-      throw new Error("The saved transcription could not be read.");
-    if (
-      value.state === "COMPLETED" &&
-      (!value.result ||
-        typeof value.result.transcript !== "string" ||
-        !validWords(value.result.words, value.result.durationSeconds) ||
-        !Number.isFinite(value.result.wordsPerMinute) ||
-        !Number.isFinite(value.result.confidence) ||
-        value.result.confidence < 0 ||
-        value.result.confidence > 1 ||
-        !Number.isFinite(value.result.durationSeconds) ||
-        value.result.durationSeconds <= 0)
-    )
-      throw new Error("The transcript is incomplete. No speech score was produced.");
-    return value;
+    return validateSpeechJob(value, id);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -186,6 +193,9 @@ export async function speechJob(id: string, signal?: AbortSignal): Promise<Speec
 }
 export async function voiceEvaluation(id: string, signal?: AbortSignal) {
   const value = await api<AiJob>(`/ai/speaking/evaluations/${encodeURIComponent(id)}`, { signal });
+  return validateVoiceEvaluation(value);
+}
+export function validateVoiceEvaluation(value: AiJob) {
   if (
     !value ||
     typeof value.id !== "string" ||
@@ -202,10 +212,17 @@ export async function voiceEvaluation(id: string, signal?: AbortSignal) {
       (!value.result ||
         typeof value.result.reply !== "string" ||
         typeof value.result.summary !== "string" ||
+        (value.result.nextAction != null && typeof value.result.nextAction !== "string") ||
+        (value.result.uncertainty != null && typeof value.result.uncertainty !== "string") ||
         !Array.isArray(value.result.citations) ||
         !value.result.citations.length ||
         value.result.citations.some(
-          (c) => !c || typeof c.quote !== "string" || typeof c.chunkId !== "string",
+          (c) =>
+            !c ||
+            typeof c.quote !== "string" ||
+            typeof c.chunkId !== "string" ||
+            (c.label != null && typeof c.label !== "string") ||
+            (c.attribution != null && typeof c.attribution !== "string"),
         )))
   )
     throw new Error(

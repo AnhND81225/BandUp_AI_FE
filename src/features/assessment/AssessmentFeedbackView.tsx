@@ -1,5 +1,6 @@
 import { AppShell } from "../../components/layout/AppShell";
 import { StudyLoading } from "../../components/common/StudyLoading";
+import { RevisionTools } from "./RevisionTools";
 import { WritingModes } from "../writing/WritingModes";
 import { tr } from "../../i18n";
 import "./assessment.css";
@@ -334,6 +335,7 @@ function WritingReview({
   const findings = [...feedback.findings].sort((a, b) => a.start - b.start);
   const active = findings[selected];
   const [applied, setApplied] = useState<string[]>([]);
+  const [original, setOriginal] = useState(false);
   const eligible = previewableFindings(attempt.text, findings);
   const canPreview = eligible.includes(active);
   const fixed = active && applied.includes(active.id);
@@ -373,6 +375,21 @@ function WritingReview({
     attempt.text,
     findings.filter((f) => f === active || f.end <= active.start || f.start >= active.end),
   );
+  const replacements = new Map(
+    eligible.filter((f) => applied.includes(f.id)).map((f) => [f.id, f.suggestion!]),
+  );
+  const revised = segments.map(
+    (part) => (part.findingId && replacements.get(part.findingId)) || part.text,
+  );
+  function toggleFix() {
+    setOriginal(false);
+    setApplied((ids) => (fixed ? ids.filter((id) => id !== active.id) : [...ids, active.id]));
+    if (!fixed) {
+      const pending = eligible.filter((f) => f !== active && !applied.includes(f.id));
+      const next = pending.find((f) => f.start > active.start) ?? pending[0];
+      if (next) openComment(findings.indexOf(next));
+    }
+  }
   const hasMark = active && segments.some((part) => part.findingId === active.id);
   function reveal(target: HTMLElement | null) {
     target?.focus({ preventScroll: true });
@@ -397,6 +414,14 @@ function WritingReview({
               )}
             </span>
           </header>
+          {applied.length > 0 && (
+            <RevisionTools
+              vi={vi}
+              original={original}
+              onSelect={setOriginal}
+              text={revised.join("")}
+            />
+          )}
           <p>
             {segments.map((part, i) => {
               const index = findings.findIndex((f) => f.id === part.findingId);
@@ -406,13 +431,13 @@ function WritingReview({
                 <button
                   key={i}
                   className="essay-highlight"
-                  data-fixed={applied.includes(findings[index].id)}
+                  data-fixed={!original && replacements.has(findings[index].id)}
                   ref={index === selected ? highlighted : null}
                   aria-pressed={index === selected}
                   aria-controls="writing-comment"
                   onClick={() => openComment(index)}
                 >
-                  {applied.includes(findings[index].id) ? findings[index].suggestion : part.text}
+                  {original ? part.text : revised[i]}
                 </button>
               );
             })}
@@ -444,13 +469,7 @@ function WritingReview({
                     <small>{vi ? "Đề xuất" : "Suggested"}</small>
                     <div>{active.suggestion}</div>
                   </div>
-                  <ActionPillButton
-                    onClick={() =>
-                      setApplied((ids) =>
-                        fixed ? ids.filter((id) => id !== active.id) : [...ids, active.id],
-                      )
-                    }
-                  >
+                  <ActionPillButton onClick={toggleFix}>
                     {fixed ? (vi ? "Hoàn tác" : "Undo") : vi ? "Áp dụng" : "Apply fix"}
                   </ActionPillButton>
                   <small>
@@ -522,6 +541,7 @@ function WritingReview({
                     key={finding.id}
                     type="button"
                     aria-pressed={index === selected}
+                    data-fixed={replacements.has(finding.id)}
                     onClick={() => openComment(index)}
                   >
                     <span>

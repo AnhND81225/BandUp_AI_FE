@@ -457,6 +457,8 @@ function PracticeEditor({
         </section>
       </AppShell>
     );
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const minimum = attempt.content.minWords;
   return (
     <AppShell coachContext="Writing Studio" coachEnabled={attempt.mode === "GUIDED"}>
       <header className="writing-bar">
@@ -548,8 +550,26 @@ function PracticeEditor({
             </section>
           ) : null}
           <div className="writing-footer">
-            <span>
-              {text.trim() ? text.trim().split(/\s+/).length : 0} {vi ? "từ" : "words"}
+            <span className="writing-count">
+              {words} {vi ? "từ" : words === 1 ? "word" : "words"}
+              {minimum > 0 && attempt.state === "DRAFT" && (
+                <>
+                  <progress
+                    aria-label={vi ? "Tiến độ số từ" : "Word count progress"}
+                    max={minimum}
+                    value={Math.min(words, minimum)}
+                  />
+                  <small>
+                    {words < minimum
+                      ? vi
+                        ? `Còn ${minimum - words} từ`
+                        : `${minimum - words} more to reach ${minimum}`
+                      : vi
+                        ? "Đã đủ số từ"
+                        : "Minimum reached"}
+                  </small>
+                </>
+              )}
             </span>
             {attempt.state === "DRAFT" ? (
               <>

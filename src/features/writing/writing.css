@@ -132,3 +132,43 @@
   box-shadow: none;
   font-size: 13px;
 }
+.writing-count {
+  display: grid;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.writing-count progress {
+  width: 128px;
+  height: 6px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  accent-color: var(--accent);
+}
+.writing-count small {
+  font-size: 12px;
+}
+.writing-count progress::-webkit-progress-bar {
+  background: #e6ecfa;
+}
+.writing-count progress::-webkit-progress-value {
+  background: #5877ee;
+}
+.writing-count progress::-moz-progress-bar {
+  background: #5877ee;
+}
+@media (max-width: 540px) {
+  .writing-footer .writing-count {
+    width: 100%;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .writing-count progress {
+    width: 100%;
+    min-width: 0;
+  }
+  .writing-footer > button {
+    flex: 1 1 auto;
+  }
+}

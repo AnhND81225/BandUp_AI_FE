@@ -776,6 +776,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
         assert.equal(await page.getByLabel("Diagnostic history").count(), 0);
       }
       if (route === "exam-center") {
+        await page.locator("summary").filter({hasText:"Assessment history"}).click();
         const history = page.getByRole("region", { name: "Recent assessments" });
         await history.getByText("Community gardens in urban areas").waitFor();
         assert.equal(await history.locator("article").count(), 4);
@@ -840,6 +841,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
 
   examMode = "error";
   await page.goto(origin + "/#exam-center");
+  await page.locator("summary").filter({hasText:"Assessment history"}).click();
   await page.getByRole("alert").filter({ hasText: "Synthetic history unavailable" }).waitFor();
   examMode = "empty";
   await page.getByRole("button", { name: "Refresh history" }).click();
@@ -855,6 +857,7 @@ export async function checkRoundedUi({ page, origin, artifacts, setIdentity }) {
   await page.waitForURL("**/#assessment?attempt=" + review.attemptId + "&evaluation=" + review.id);
   await page.getByRole("heading", { name: "Assessment & Feedback" }).waitFor();
   await page.goto(origin + "/#exam-center");
+  await page.locator("summary").filter({hasText:"Assessment history"}).click();
   await page.getByRole("button", { name: "View results" }).click();
   await page.getByRole("heading", { name: "Subject–verb agreement" }).waitFor();
   examMode = "off";

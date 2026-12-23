@@ -169,7 +169,12 @@ const settings = async () => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 try {
   await mkdir(artifacts, { recursive: true });
-  if (process.argv.includes("--library")) {
+  if (process.argv.includes("--writing-feedback")) {
+    const suite = await import("./writing-feedback-ui.mjs");
+    extraFixture = suite.fixture;
+    await suite.check(page, origin, artifacts);
+    assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--library")) {
     const suite = await import("./library-ui.mjs");
     extraFixture = suite.fixture;
     await suite.check(page, origin, artifacts);

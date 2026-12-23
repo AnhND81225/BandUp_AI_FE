@@ -372,3 +372,12 @@
 .review-list button:first-child {border:0}
 .review-list button::after {content:"";position:absolute;right:0;top:45%;width:8px;height:8px;background:#7da1ff;border-radius:50%;}
 .review-list button[aria-pressed=true]::after {background:#d97706;}
+.revision-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.review-list button[data-fixed="true"]::after { background: #0d9488; }

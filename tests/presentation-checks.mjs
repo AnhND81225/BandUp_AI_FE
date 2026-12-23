@@ -33,7 +33,8 @@ export async function checkPresentation(page) {
   for (const link of view.links) {
     assert.equal(link.decoration, "none", `Link is still underlined: ${link.text}`);
     assert.ok(
-      link.height >= 40,
+      // DOMRect may report a 40px control as 39.999996px during a transform.
+      Number(link.height.toFixed(4)) >= 40,
       `Link lacks a button-sized target: ${link.text} (${link.height}px)`,
     );
   }

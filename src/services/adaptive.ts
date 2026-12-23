@@ -182,8 +182,12 @@ export function studyWeek(activity: Dashboard["activity"], trend: Dashboard["tre
   return { days, summaries, total: complete && Number.isSafeInteger(sum) ? sum : null };
 }
 
-export const dashboard = (signal?: AbortSignal, minutes = 15) =>
-  api<Dashboard>("/profile/dashboard" + (minutes === 15 ? "" : "?minutes=" + minutes), { signal });
+export const dashboard = (signal?: AbortSignal, minutes = 15, studyDays: 7 | 30 | 60 = 7) => {
+  const params = new URLSearchParams();
+  if (minutes !== 15) params.set("minutes", String(minutes));
+  if (studyDays !== 7) params.set("studyDays", String(studyDays));
+  return api<Dashboard>("/profile/dashboard" + (params.size ? "?" + params : ""), { signal });
+};
 export const skills = (signal?: AbortSignal) =>
   api<{ items: Skill[]; projection: Projection }>("/profile/skills", { signal });
 export const mistakes = (signal?: AbortSignal) =>

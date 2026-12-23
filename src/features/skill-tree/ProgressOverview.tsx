@@ -61,7 +61,12 @@ export function ProgressOverview({ data, refresh }: { data: Dashboard; refresh: 
         </ol>
       </section>
       <div className="grid gap-6 lg:grid-cols-12">
-        <StudyTimeChart activity={data.activity} studyTime={data.studyTime} vi={vi} />
+        <StudyTimeChart
+          dailyMinutes={data.roadmap?.dailyMinutes}
+          activity={data.activity}
+          studyTime={data.studyTime}
+          vi={vi}
+        />
         <div className="min-w-0 lg:col-span-5">
           <Coverage data={data} />
         </div>

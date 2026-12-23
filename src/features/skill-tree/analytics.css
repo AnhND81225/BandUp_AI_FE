@@ -1,0 +1,130 @@
+.analytics-range,
+.analytics-total,
+.analytics-stats,
+.study-calendar {
+  font-variant-numeric: tabular-nums;
+}
+.analytics-range {
+  display: flex;
+  border-radius: 999px;
+  background: #eef3fa;
+  padding: 4px;
+}
+.analytics-range button {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-weight: 500;
+  color: #435578;
+}
+.analytics-range button[aria-pressed="true"] {
+  background: #0b1d3a;
+  color: white;
+}
+.analytics-total {
+  margin-top: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.analytics-total strong {
+  font-size: clamp(23px, 2.3vw, 32px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+.analytics-total span,
+.analytics-comparison,
+.analytics-stats dt,
+.study-calendar > span,
+.study-calendar small {
+  font-size: 13px;
+  color: #52627c;
+}
+.analytics-comparison {
+  margin-top: 5px;
+}
+.analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr));
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 18px;
+  gap: 14px;
+}
+.analytics-stats dd {
+  font-size: 17px;
+  font-weight: 500;
+  margin-top: 4px;
+  letter-spacing: -0.015em;
+}
+.study-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  align-items: center;
+  gap: 6px;
+  margin: 20px auto 10px;
+}
+.study-calendar button {
+  height: 38px;
+  cursor: pointer;
+  border-radius: 10px;
+  background: #f4f6fa;
+  font-size: 13px;
+  font-weight: 500;
+  color: #46577a;
+}
+.study-calendar button[data-level="1"] {
+  background: #e3ebff;
+  color: #253f84;
+}
+.study-calendar button[data-level="2"] {
+  background: #b7cdff;
+  color: #0b1d3a;
+}
+.study-calendar button[data-level="3"] {
+  background: #7ea3ff;
+  color: #0b1d3a;
+}
+.study-calendar button[data-level="4"] {
+  background: #385ace;
+  color: white;
+}
+.study-calendar button:hover,
+.study-calendar button[aria-pressed="true"] {
+  outline: 2px solid #0b1d3a;
+  outline-offset: 1px;
+}
+.study-calendar small {
+  grid-column: 3/-1;
+  text-align: right;
+}
+@media (max-width: 540px) {
+  .study-calendar {
+    column-gap: 4px;
+  }
+  .study-calendar button {
+    height: 34px;
+    border-radius: 8px;
+  }
+  .study-calendar small,
+  .study-calendar > span {
+    font-size: 11px;
+  }
+  .analytics-stats {
+    grid-template-columns: 1fr;
+  }
+  .analytics-stats div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .analytics-stats dd {
+    margin: 0;
+    font-size: 15px;
+  }
+}

@@ -102,3 +102,29 @@ test("malformed saved-session and language-review collections fail before render
   );
   await assert.rejects(voiceEvaluation(id));
 });
+
+test("Speech review rejects negative rates, unknown providers and invalid source labels", async (t) => {
+  const result = {
+    transcript: "hello",
+    durationSeconds: 2,
+    confidence: 0.9,
+    wordsPerMinute: 30,
+    providerMode: "DEEPGRAM",
+    words: [{ text: "hello", start: 0, end: 0.4, confidence: 0.9 }],
+  };
+  let response: unknown = result;
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ id, state: "COMPLETED", version: 1, attempts: 1, result: response }),
+  );
+  assert.equal((await speechJob(id))?.result?.words[0].text, "hello");
+  for (const invalid of [{ providerMode: "OTHER" }, { wordsPerMinute: -1 }, { timingNotice: [] }]) {
+    response = { ...result, ...invalid };
+    await assert.rejects(speechJob(id));
+  }
+  response = {
+    reply: "Good",
+    summary: "Try again",
+    citations: [{ chunkId: id, quote: "Example", label: {} }],
+  };
+  await assert.rejects(voiceEvaluation(id));
+});

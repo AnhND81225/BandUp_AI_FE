@@ -24,6 +24,7 @@ const content = {
       prompt: "What changed last winter?",
       choices: ["A new Saturday stop", "A new vehicle"],
     },
+    { id: "q3", prompt: "Which day was added to the schedule?", choices: ["Monday", "Saturday"] },
   ],
 };
 if (listening)
@@ -93,6 +94,14 @@ export function fixture(request, url) {
             ],
             listeningReview: [
               {
+                questionId: "q3",
+                answer: 1,
+                cue: 1,
+                answered: true,
+                correct: false,
+                explanation: "The recording mentions Saturday.",
+              },
+              {
                 questionId: "q1",
                 answer: 1,
                 cue: 0,
@@ -113,6 +122,15 @@ export function fixture(request, url) {
         : {
             vocabulary: [word],
             readingReview: [
+              {
+                questionId: "q3",
+                answer: 1,
+                quote: "a Saturday stop",
+                answered: true,
+                correct: false,
+                kind: "DISTRACTOR",
+                explanation: "The new stop runs on Saturday.",
+              },
               {
                 questionId: "q1",
                 answer: 1,
@@ -182,18 +200,70 @@ export async function checkReading(page, origin, artifacts) {
   }
   await page.getByLabel("Once a week").check();
   assert.equal(await progress.getAttribute("value"), "1");
+  await page.getByLabel("Monday").check();
+  assert.equal(await progress.getAttribute("value"), "2");
+  const focusedQuestion = (index) =>
+    page
+      .locator(".studio-questions > article")
+      .nth(index)
+      .evaluate((el) => el === document.activeElement);
+  await click("Question 1 · Answered");
+  assert.ok(await focusedQuestion(0));
+  await click("Unanswered · 1");
+  assert.ok(await focusedQuestion(1));
+  assert.equal(
+    await page.locator(".reading-choice[data-result], .reading-evidence, .listen-lines").count(),
+    0,
+  );
   await click("Save draft");
   await page.getByText("Answers saved").waitFor();
   await page.reload();
   assert.ok(await page.getByLabel("Once a week").isChecked());
+  await page.getByRole("button", { name: "Question 2 · Unanswered" }).waitFor();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.mouse.move(0, 0);
+    await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await document.fonts.ready;
+    });
+    await page.screenshot({
+      path: artifacts + (listening ? "/listening-draft-" : "/reading-draft-") + width + ".png",
+      animations: "disabled",
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 950 });
   page.once("dialog", (dialog) => dialog.accept());
   await click("Submit answers");
-  await page.getByText("1 / 2 correct").waitFor();
+  await page.getByText("1 / 3 correct").waitFor();
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
+  await click("Question 1 · Correct");
+  assert.ok(await focusedQuestion(0));
+  await click("Question 3 · Incorrect");
+  assert.ok(await focusedQuestion(2));
+  assert.equal(
+    (await page.locator('.reading-choice[data-result="incorrect"]').innerText()).trim(),
+    "Monday",
+  );
+  await click("Review mistakes · 2");
+  assert.ok(await focusedQuestion(1));
+  assert.equal(await page.locator('.reading-choice[data-result="correct"]').count(), 3);
+  if (listening)
+    await page
+      .locator(".reading-evidence blockquote")
+      .filter({ hasText: "Once every week." })
+      .waitFor();
   if (listening) {
     await page.getByText("Transcript", { exact: true }).waitFor();
-    await page.getByRole("button", {name:"0.75×",exact:true}).click();
-    if (await page.locator("audio").first().evaluate(el => el.playbackRate) !== 0.75) throw Error("Playback rate");
+    await page.getByRole("button", { name: "0.75×", exact: true }).click();
+    if (
+      (await page
+        .locator("audio")
+        .first()
+        .evaluate((el) => el.playbackRate)) !== 0.75
+    )
+      throw Error("Playback rate");
     await click("Mute Listening recording");
     await click("Play Listening recording");
     await page.locator(".listen-lines [aria-current]").first().waitFor();
@@ -230,6 +300,8 @@ export async function checkReading(page, origin, artifacts) {
   } else {
     await page.getByRole("button", { name: "Show evidence" }).first().click();
     assert.equal(await page.locator("mark").innerText(), "every week");
+    await click("Back to question 1");
+    assert.ok(await focusedQuestion(0));
   }
   for (const width of [1680, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 950 });

@@ -9,7 +9,8 @@ import {
   type Replay,
   type Cue,
 } from "../listening/ListeningPlayer";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { QuestionNavigator } from "./QuestionNavigator";
+import { Check, X, ArrowLeft, MessageSquare } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
@@ -204,6 +205,13 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
   const { navigate, profile, vietnamese: vi } = useAppStore();
   const submitKey = useRef({ revision: -1, key: "" });
   const words = useRef<(HTMLDivElement | null)[]>([]);
+  const cards = useRef<(HTMLElement | null)[]>([]);
+  const [evidenceIndex, setEvidenceIndex] = useState<number>();
+  function jump(index: number) {
+    const card = cards.current[index];
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "center" });
+  }
   const mark = useRef<HTMLElement>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -212,6 +220,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
     setError("");
     setOutcome(null);
     setHighlight("");
+    setEvidenceIndex(undefined);
     setAttempt(null);
     async function poll(p: Passage) {
       try {
@@ -234,6 +243,9 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
               const row = rows.find((r) => r.questionId === q.id);
               return (
                 !row ||
+                typeof row.correct !== "boolean" ||
+                typeof row.answered !== "boolean" ||
+                (!row.answered && row.correct) ||
                 (listening
                   ? !Number.isInteger(row.cue) || !cues?.[row.cue]
                   : !row.quote || !p.prompt.includes(row.quote)) ||
@@ -344,10 +356,18 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
             className="flex flex-wrap items-center gap-3 text-sm font-medium text-[#52627c]"
           >
             {rows
-              ? rows.filter((r) => r.correct).length + " / " + rows.length + " correct"
+              ? rows.filter((r) => r.correct).length +
+                " / " +
+                rows.length +
+                (vi ? " câu đúng" : " correct")
               : submitted
-                ? "Submitted"
-                : Object.keys(answers).length + " / " + p.questions.length + " answered"}
+                ? vi
+                  ? "Đã nộp"
+                  : "Submitted"
+                : Object.keys(answers).length +
+                  " / " +
+                  p.questions.length +
+                  (vi ? " đã trả lời" : " answered")}
             {!submitted && (
               <progress
                 aria-label={vi ? "Đã chọn" : "Questions answered"}
@@ -377,6 +397,15 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
           </strong>
         )}
       </div>
+      {p && (!submitted || rows) && (
+        <QuestionNavigator
+          questions={p.questions}
+          answers={answers}
+          reviews={rows}
+          jump={jump}
+          vi={vi}
+        />
+      )}
       {hint === "open" && !submitted && (
         <p role="status">
           {vi
@@ -419,9 +448,10 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                   : "Check whether a later detail changes the first impression."}{" "}
                 {group.some((r) => !r.correct) &&
                   "Revisit questions " +
-                    rows
-                      .map((r, i) => (r.kind === kind && !r.correct ? i + 1 : null))
-                      .filter(Boolean)
+                    p?.questions
+                      .flatMap((q, i) =>
+                        group.some((r) => r.questionId === q.id && !r.correct) ? [i + 1] : [],
+                      )
                       .join(", ") +
                     "."}
               </p>
@@ -471,18 +501,21 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                 </div>
               ) : (
                 <p>
-                  {start < 0 ? (
-                    p.prompt
-                  ) : (
-                    <>
-                      {p.prompt.slice(0, start)}
-                      <mark ref={mark} tabIndex={-1}>
-                        {highlight}
-                      </mark>
-                      {p.prompt.slice(start + highlight.length)}
-                    </>
-                  )}
+                  {p.prompt.slice(0, start)}
+                  <mark ref={mark} tabIndex={-1}>
+                    {highlight}
+                  </mark>
+                  {p.prompt.slice(start + highlight.length)}
                 </p>
+              )}
+              {evidenceIndex !== undefined && (
+                <button
+                  className="question-return"
+                  type="button"
+                  onClick={() => jump(evidenceIndex)}
+                >
+                  {vi ? "Quay lại câu" : "Back to question"} {evidenceIndex + 1}
+                </button>
               )}
               {outcome && <AddWord vietnamese={vi} skill="Reading" />}
               <small>
@@ -510,14 +543,34 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
             {p.questions.map((q, i) => {
               const review = rows?.find((r) => r.questionId === q.id);
               return (
-                <article className="ui-surface reading-stack" key={q.id}>
+                <article
+                  className="ui-surface reading-stack"
+                  key={q.id}
+                  ref={(el) => {
+                    cards.current[i] = el;
+                  }}
+                  tabIndex={-1}
+                  aria-labelledby={"practice-question-" + i}
+                >
                   <fieldset disabled={busy || submitted}>
-                    <legend>
+                    <legend id={"practice-question-" + i}>
                       <span>{i + 1}.</span> {q.prompt}
                     </legend>
                     <div className="studio-choices">
                       {q.choices.map((choice, j) => (
-                        <label className="reading-choice" key={j}>
+                        <label
+                          className="reading-choice"
+                          key={j}
+                          data-result={
+                            !review
+                              ? undefined
+                              : review.answer === j
+                                ? "correct"
+                                : answers[q.id] === j
+                                  ? "incorrect"
+                                  : undefined
+                          }
+                        >
                           <input
                             type="radio"
                             name={q.id}
@@ -528,6 +581,12 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                             }}
                           />
                           {choice}
+                          {review &&
+                            (review.answer === j ? (
+                              <Check aria-hidden size={16} />
+                            ) : answers[q.id] === j ? (
+                              <X aria-hidden size={16} />
+                            ) : null)}
                         </label>
                       ))}
                     </div>
@@ -538,11 +597,18 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                         {!review.answered
                           ? tr("Skipped")
                           : review.correct
-                            ? "Correct"
-                            : "Incorrect"}{" "}
+                            ? vi
+                              ? "Đúng"
+                              : "Correct"
+                            : vi
+                              ? "Sai"
+                              : "Incorrect"}{" "}
                         · {q.choices[review.answer]}
                       </strong>
                       <p>{review.explanation}</p>
+                      {listening && (
+                        <blockquote>{outcome?.feedback?.transcript?.[review.cue].text}</blockquote>
+                      )}
                       {listening ? (
                         <button
                           className="ui-button"
@@ -555,6 +621,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                           <button
                             className="ui-button"
                             onClick={() => {
+                              setEvidenceIndex(i);
                               setHighlight(review.quote);
                               requestAnimationFrame(() => {
                                 mark.current?.focus();

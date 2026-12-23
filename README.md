@@ -48,7 +48,7 @@ These are captures of the running frontend with synthetic accounts and API respo
 | --- | --- |
 | [Speaking](docs/M10A-HANDOFF.md) | Three timed practice topics with sample openers. The timer uses no microphone. Open Record and review for seven roleplay scenarios or a personal topic, consent, private recording, [transcript review](docs/screenshots/speaking-transcript.png) and [language feedback](docs/screenshots/speaking-feedback.png). With saved audio and timestamps, select a word to replay from that point. Duration, recognized words per minute and recognition confidence describe the transcription. The review includes the next step and sources. No pronunciation score |
 | [Reading](docs/M10B-HANDOFF.md) and [Listening](docs/M10C-HANDOFF.md) | Published tasks, saved answers and review. Listening shadowing playback stays on the device |
-| [Exam Center](docs/M10D-HANDOFF.md) | Server-timed Listening and Reading, with optional paired Writing and recorded Speaking |
+| [Exam Center](docs/M10D-HANDOFF.md) | Filter [Mock Tests](docs/screenshots/mock-tests.png) by Listening and Reading or all four skills. Confirm section order and duration before starting. Resume a timed attempt or reopen saved results. Expand Practice options and Assessment history for other work. |
 | [Vocabulary and Grammar](docs/M10E-HANDOFF.md) | Save personal words from four skills, review by topic and track self-rated recall. Guided drills use approved lessons. Independent grammar checks feed progress |
 
 ## 4. Frontend architecture

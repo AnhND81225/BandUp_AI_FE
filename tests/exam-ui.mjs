@@ -76,7 +76,25 @@ export function fixture(request, url) {
     plan.state = "PUBLISHED";
     return reply(plan);
   }
-  if (path === "/content/exams") return reply(plan.state === "PUBLISHED" ? [plan] : []);
+  if (path === "/content/exams")
+    return reply(
+      plan.state === "PUBLISHED"
+        ? [
+            plan,
+            {
+              ...plan,
+              id: id(17),
+              title: "Education and technology",
+              minutes: 75,
+              sections: [
+                ...sections,
+                { id: id(18), type: "WRITING" },
+                { id: id(19), type: "SPEAKING" },
+              ],
+            },
+          ]
+        : [],
+    );
   if (path === "/practice/exams" && method === "GET") return reply(exam ? [exam] : []);
   if (path === "/practice/exams" && method === "POST") {
     assert.equal(request.postDataJSON().blueprintId, plan.id);
@@ -159,8 +177,26 @@ export async function check(page, origin, artifacts) {
   await click("Publish exam");
   await page.getByRole("button", { name: "Retire exam" }).waitFor();
   await page.goto(origin + "/#exam-center");
+  await page.getByText("Education and technology").waitFor();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: artifacts + "/mock-tests-" + width + ".png",
+      animations: "disabled",
+    });
+  }
+  await click("Full test");
   await click("Start exam");
-  await page.getByRole("dialog").getByText(/timer continues/).waitFor();
+  await page.getByText("Speaking requires a microphone.").waitFor();
+  await click("Cancel");
+  await click("Listening + Reading");
+  await click("Start exam");
+  await page
+    .getByRole("dialog")
+    .getByText(/timer continues/)
+    .waitFor();
+  await page.getByRole("dialog").screenshot({ path: artifacts + "/mock-confirm.png" });
   await page.keyboard.press("Escape");
   await click("Start exam");
   await click("Cancel");

@@ -1,7 +1,8 @@
 import { tr } from "../../i18n";
 import { CoverageCheck } from "../dashboard/StudyFocus";
 import { appLocation } from "../../services/routes";
-import { TimedExam, Simulations } from "./TimedExam";
+import { ExamCatalog } from "./ExamCatalog";
+import { TimedExam } from "./TimedExam";
 import { ClipboardList, FileCheck2, LockKeyhole, PenLine, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
@@ -108,154 +109,162 @@ function ExamCenter({ subject }: { subject: string }) {
       )}
     >
       <div className="@container grid gap-lg min-w-0">
-        <Simulations />
-        <CoverageCheck />
-        <section className="grid @xl:grid-cols-2 gap-md" aria-label={tr("Practice options")}>
-          <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
-            <PenLine aria-hidden className="text-primary" />
-            <h2 className="font-title text-title-lg">{tr("Writing practice")}</h2>
-            <ActionPillButton className="mt-auto" onClick={() => navigate("learning-hub")}>
-              {tr("Choose a task")}
-            </ActionPillButton>
-          </article>
-          <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
-            <ClipboardList aria-hidden className="text-primary" />
-            <h2 className="font-title text-title-lg">{tr("Diagnostic & Transfer")}</h2>
-            <ActionPillButton
-              className="mt-auto"
-              tone="secondary"
-              onClick={() => navigate("diagnostic")}
-            >
-              {tr("Open diagnostic")}
-            </ActionPillButton>
-          </article>
-        </section>
-        <section className="ui-surface p-md @xl:p-xl" aria-label={tr("Recent assessments")}>
-          <div className="ui-section-head">
-            <h2>{tr("Recent assessments")}</h2>
-            <button
-              className="ui-button ui-ghost"
-              disabled={loading}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              <RefreshCw size={16} aria-hidden /> {tr("Refresh history")}
-            </button>
+        <ExamCatalog />
+        <details className="rounded-[24px] bg-white p-5 ring-1 ring-[#0b1d3a]/6">
+          <summary className="cursor-pointer font-medium">{tr("Practice options")}</summary>
+          <div className="mt-4 grid gap-4">
+            <CoverageCheck />
+            <section className="grid @xl:grid-cols-2 gap-md" aria-label={tr("Practice options")}>
+              <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
+                <PenLine aria-hidden className="text-primary" />
+                <h2 className="font-title text-title-lg">{tr("Writing practice")}</h2>
+                <ActionPillButton className="mt-auto" onClick={() => navigate("learning-hub")}>
+                  {tr("Choose a task")}
+                </ActionPillButton>
+              </article>
+              <article className="ui-surface p-lg @xl:p-xl flex flex-col gap-md items-start">
+                <ClipboardList aria-hidden className="text-primary" />
+                <h2 className="font-title text-title-lg">{tr("Diagnostic & Transfer")}</h2>
+                <ActionPillButton
+                  className="mt-auto"
+                  tone="secondary"
+                  onClick={() => navigate("diagnostic")}
+                >
+                  {tr("Open diagnostic")}
+                </ActionPillButton>
+              </article>
+            </section>
           </div>
-          {loading && (
-            <p role="status" className="brand-loading">
-              {tr("Loading history…")}
-            </p>
-          )}
-          {error && (
-            <p role="alert">
-              {error} {rows.length > 0 && "Showing the last loaded history."}
-            </p>
-          )}
-          {!loading && !error && !rows.length && (
-            <div className="ui-empty">
-              <span className="ui-emblem">
-                <FileCheck2 size={20} aria-hidden />
-              </span>
-              <h3 className="text-title-md">{tr("No assessments yet")}</h3>
-              <p>{tr("Submit a writing task or diagnostic to see your results here.")}</p>
+        </details>
+        <details className="rounded-[24px] bg-white p-5 ring-1 ring-[#0b1d3a]/6">
+          <summary className="cursor-pointer font-medium">{tr("Assessment history")}</summary>
+          <section className="ui-surface p-md @xl:p-xl" aria-label={tr("Recent assessments")}>
+            <div className="ui-section-head">
+              <h2>{tr("Recent assessments")}</h2>
+              <button
+                className="ui-button ui-ghost"
+                disabled={loading}
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                <RefreshCw size={16} aria-hidden /> {tr("Refresh history")}
+              </button>
             </div>
-          )}
-          {rows.length > 0 && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-sm py-md border-b border-border">
-                <div
-                  role="group"
-                  aria-label={tr("Assessment type")}
-                  className="flex flex-wrap gap-xs"
-                >
-                  {["All", "Writing", "Reading", "Listening", "Diagnostic & Transfer"].map(
-                    (label) => (
-                      <button
-                        key={label}
-                        className="ui-button aria-pressed:!bg-[#19191D] aria-pressed:!text-white"
-                        aria-pressed={kind === label}
-                        onClick={() => setKind(label)}
-                      >
-                        {label}
-                      </button>
-                    ),
-                  )}
-                </div>
-                <select
-                  className="ui-control bg-background rounded-xl pl-md max-w-full"
-                  aria-label={tr("Assessment status")}
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  <option value="">All statuses</option>
-                  {[...new Set([...statuses, status])].filter(Boolean).map((state) => (
-                    <option key={state} value={state}>
-                      {displayLabel(state)}
-                    </option>
-                  ))}
-                </select>
+            {loading && (
+              <p role="status" className="brand-loading">
+                {tr("Loading history…")}
+              </p>
+            )}
+            {error && (
+              <p role="alert">
+                {error} {rows.length > 0 && "Showing the last loaded history."}
+              </p>
+            )}
+            {!loading && !error && !rows.length && (
+              <div className="ui-empty">
+                <span className="ui-emblem">
+                  <FileCheck2 size={20} aria-hidden />
+                </span>
+                <h3 className="text-title-md">{tr("No assessments yet")}</h3>
+                <p>{tr("Submit a writing task or diagnostic to see your results here.")}</p>
               </div>
-              {!filtered.length && (
-                <div className="ui-empty">
-                  <p>{tr("No assessments match these filters.")}</p>
-                  <button
-                    className="ui-button"
-                    onClick={() => {
-                      setKind("All");
-                      setStatus("");
-                    }}
+            )}
+            {rows.length > 0 && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-sm py-md border-b border-border">
+                  <div
+                    role="group"
+                    aria-label={tr("Assessment type")}
+                    className="flex flex-wrap gap-xs"
                   >
-                    {tr("Clear filters")}
-                  </button>
+                    {["All", "Writing", "Reading", "Listening", "Diagnostic & Transfer"].map(
+                      (label) => (
+                        <button
+                          key={label}
+                          className="ui-button aria-pressed:!bg-[#19191D] aria-pressed:!text-white"
+                          aria-pressed={kind === label}
+                          onClick={() => setKind(label)}
+                        >
+                          {label}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <select
+                    className="ui-control bg-background rounded-xl pl-md max-w-full"
+                    aria-label={tr("Assessment status")}
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="">All statuses</option>
+                    {[...new Set([...statuses, status])].filter(Boolean).map((state) => (
+                      <option key={state} value={state}>
+                        {displayLabel(state)}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-              {filtered.map((row) => {
-                const attempt = attempts.get(row.attemptId);
-                const isBank = objective(row);
-                const label = listening(row)
-                  ? "Listening"
-                  : reading(row)
-                    ? "Reading"
-                    : attempt
-                      ? displayLabel(attempt.contentType)
-                      : isBank
-                        ? "Diagnostic & Transfer"
-                        : "Writing assessment";
-                return (
-                  <article key={row.id} className="ui-list-row [overflow-wrap:anywhere]">
-                    <div className="min-w-0 flex-1 basis-64">
-                      <div className="flex flex-wrap items-center gap-sm mb-xs">
-                        <span className="text-sm font-semibold text-primary">{label}</span>
-                        <StatusBadge state={row.status} />
-                      </div>
-                      {attempt?.title && <h3>{attempt.title}</h3>}
-                      <p className="ui-meta">
-                        <time dateTime={row.createdAt}>
-                          {new Date(row.createdAt).toLocaleString(undefined, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </time>
-                        {!isBank && (
-                          <span>
-                            {tr("Revision")} {row.revision}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    <button className="ui-button" onClick={() => open(row)}>
-                      {row.status === "COMPLETED"
-                        ? isBank
-                          ? "View results"
-                          : "View feedback"
-                        : "View status"}
+                {!filtered.length && (
+                  <div className="ui-empty">
+                    <p>{tr("No assessments match these filters.")}</p>
+                    <button
+                      className="ui-button"
+                      onClick={() => {
+                        setKind("All");
+                        setStatus("");
+                      }}
+                    >
+                      {tr("Clear filters")}
                     </button>
-                  </article>
-                );
-              })}
-            </>
-          )}
-        </section>
+                  </div>
+                )}
+                {filtered.map((row) => {
+                  const attempt = attempts.get(row.attemptId);
+                  const isBank = objective(row);
+                  const label = listening(row)
+                    ? "Listening"
+                    : reading(row)
+                      ? "Reading"
+                      : attempt
+                        ? displayLabel(attempt.contentType)
+                        : isBank
+                          ? "Diagnostic & Transfer"
+                          : "Writing assessment";
+                  return (
+                    <article key={row.id} className="ui-list-row [overflow-wrap:anywhere]">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <div className="flex flex-wrap items-center gap-sm mb-xs">
+                          <span className="text-sm font-semibold text-primary">{label}</span>
+                          <StatusBadge state={row.status} />
+                        </div>
+                        {attempt?.title && <h3>{attempt.title}</h3>}
+                        <p className="ui-meta">
+                          <time dateTime={row.createdAt}>
+                            {new Date(row.createdAt).toLocaleString(undefined, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </time>
+                          {!isBank && (
+                            <span>
+                              {tr("Revision")} {row.revision}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <button className="ui-button" onClick={() => open(row)}>
+                        {row.status === "COMPLETED"
+                          ? isBank
+                            ? "View results"
+                            : "View feedback"
+                          : "View status"}
+                      </button>
+                    </article>
+                  );
+                })}
+              </>
+            )}
+          </section>
+        </details>
         <aside className="flex items-center gap-sm text-sm text-on-surface-variant">
           <LockKeyhole size={16} className="shrink-0" aria-hidden />
           {tr(

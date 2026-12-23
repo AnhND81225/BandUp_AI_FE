@@ -10,7 +10,7 @@ import { KnowledgePipelineForm } from "./KnowledgePipelineForm";
 import { RagAdminView } from "./RagAdminView";
 import { ReadingBank } from "./ReadingBank";
 import { OwnerPracticePanel } from "./OwnerPracticePanel";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { api } from "../../services/api";
 
 import { BankReadiness, type BankStatus } from "./BankReadiness";
@@ -49,6 +49,8 @@ export interface Source {
   allowed_uses: string[];
 }
 export function ContentAdminView({ permissions }: { permissions: string[] }) {
+  const [corpusRevision, setCorpusRevision] = useState(0);
+  const invalidateRetrieval = useCallback(() => setCorpusRevision((n) => n + 1), []);
   const [sources, setSources] = useState<Source[]>([]);
   const [items, setItems] = useState<Revision[]>([]);
   const [knowledge, setKnowledge] = useState<Revision[]>([]);
@@ -125,6 +127,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           : "Unable to confirm this command. Refresh current state before retrying.",
       );
     } finally {
+      if (path.startsWith("/admin/content/knowledge/")) invalidateRetrieval();
       setBusy(false);
     }
   }
@@ -365,7 +368,9 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
       <div hidden={tool !== "Grammar"}>
         {canAuthor && <GrammarDraft sources={sources} refresh={() => setAttempt((n) => n + 1)} />}
       </div>
-      <div hidden={tool !== "AI documents"}>{canPublish ? <KnowledgeUploadPanel /> : null}</div>
+      <div hidden={tool !== "AI documents"}>
+        {canPublish ? <KnowledgeUploadPanel invalidateRetrieval={invalidateRetrieval} /> : null}
+      </div>
       <div hidden={tool !== "Writing imports"}>
         {owner ? (
           <OwnerPracticePanel rows={items} onSaved={() => setAttempt((n) => n + 1)} />
@@ -377,7 +382,7 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
           {canAuthor ? (
             <KnowledgePipelineForm sources={sources} onSaved={() => setAttempt((n) => n + 1)} />
           ) : null}
-          <RagAdminView permissions={permissions} />
+          <RagAdminView permissions={permissions} corpusRevision={corpusRevision} />
           <p>
             Review source permissions and the full revision before recording a decision. The server
             requires the assigned reviewer and rejects self-approval.

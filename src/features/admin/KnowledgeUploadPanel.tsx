@@ -9,7 +9,8 @@ import {
   type KnowledgeUpload,
 } from "../../services/knowledge";
 
-export function KnowledgeUploadPanel() {
+export function KnowledgeUploadPanel({ invalidateRetrieval }: { invalidateRetrieval: () => void }) {
+  const availableIndexes = useRef("");
   const [file, setFile] = useState<File | null>(null);
   const [items, setItems] = useState<KnowledgeUpload[]>([]);
   const [error, setError] = useState("");
@@ -31,6 +32,15 @@ export function KnowledgeUploadPanel() {
       try {
         const rows = await knowledgeUploads(controller.signal);
         if (controller.signal.aborted) return;
+        const available = rows
+          .filter((row) => row.state === "AVAILABLE")
+          .map((row) => row.indexId)
+          .sort()
+          .join(",");
+        if (available !== availableIndexes.current) {
+          availableIndexes.current = available;
+          invalidateRetrieval();
+        }
         setItems(rows);
         setRemove((previous) =>
           previous &&
@@ -62,7 +72,7 @@ export function KnowledgeUploadPanel() {
       controller.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [refresh, busy, writeError]);
+  }, [refresh, busy, writeError, invalidateRetrieval]);
 
   async function upload(event: FormEvent) {
     event.preventDefault();
@@ -91,6 +101,7 @@ export function KnowledgeUploadPanel() {
         `${reason instanceof Error ? reason.message : "Upload could not be confirmed."} Refresh documents before submitting again.`,
       );
     } finally {
+      invalidateRetrieval();
       setBusy(false);
     }
   }
@@ -125,6 +136,7 @@ export function KnowledgeUploadPanel() {
         `${reason instanceof Error ? reason.message : "Change could not be confirmed."} Refresh its saved state before retrying.`,
       );
     } finally {
+      invalidateRetrieval();
       setBusy(false);
     }
   }
@@ -140,6 +152,7 @@ export function KnowledgeUploadPanel() {
           className="ui-button"
           disabled={busy || loading}
           onClick={() => {
+            invalidateRetrieval();
             setLoading(true);
             setWriteError("");
             setError("");

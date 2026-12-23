@@ -190,6 +190,38 @@ export interface GenerationJob {
   version_id: string | null;
   provenance: Record<string, unknown> | null;
 }
+export async function previewRetrieval(input: {
+  synthetic: boolean;
+  queryText: string;
+  skillId: string;
+  track: string;
+  language: string;
+  policy: string;
+  targetIndex: string | null;
+}): Promise<RagPreview> {
+  const data = await knowledgeCommand<RagPreview>("/rag/preview", input);
+  const text = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+  if (
+    !data ||
+    !Array.isArray(data.hits) ||
+    data.status !== (data.hits.length ? "FOUND" : "NO_CONTEXT") ||
+    data.policy !== input.policy ||
+    !text(data.providerMode) ||
+    !text(data.callId) ||
+    !Number.isSafeInteger(data.retrievalMs) ||
+    data.retrievalMs < 0 ||
+    data.hits.some(
+      (hit) =>
+        !hit ||
+        ![hit.chunkId, hit.documentVersionId, hit.text, hit.label].every(text) ||
+        typeof hit.section !== "string" ||
+        typeof hit.attribution !== "string",
+    )
+  )
+    throw new Error("Retrieval result could not be verified.");
+  return data;
+}
+
 export interface RagPreview {
   status: string;
   policy: string;

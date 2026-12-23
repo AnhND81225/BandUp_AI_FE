@@ -100,6 +100,8 @@ The [floating header](src/components/layout/FloatingBar.tsx) accepts controls fr
 | Manage access and privacy | Review application grants and account requests with separate permissions |
 | Publish content | Select a bank or open Advanced content workflows for assigned reviews and source rights. Use AI documents for indexing and Writing imports for owner practice. Owner Writing batches require explicit confirmation and use sequential single-item requests for up to 20 drafts |
 
+For a source check, open Content → Advanced content workflows → Test retrieval with publisher access. Use synthetic text only. Each submitted query can spend embedding budget. Changing the query or retrieval settings clears the previous preview. The client rejects mismatched policies, inconsistent result counts and incomplete evidence. Refreshing documents, uploading, retrying or removing a source invalidates earlier results, including late responses. Submit again explicitly to inspect current evidence. See the [RAG verification steps](docs/M7-HANDOFF.md#admin-rag-follow-up--2026-12-15).
+
 Selection, previews and confirmation controls run in the browser. Publication, audit, quotas and review eligibility remain server decisions. Direct upload does not certify rights or independent grading review.
 
 ## 7. Design system and accessibility

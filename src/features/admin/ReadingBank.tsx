@@ -202,7 +202,12 @@ export function ReadingBank({
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {rows.map((row) => (
-        <div className="bank-row" key={row.id}>
+        <div
+          className="bank-row content-target"
+          key={row.id}
+          id={"revision-" + row.id}
+          tabIndex={-1}
+        >
           <strong>
             {row.title} · v{row.revision}
           </strong>

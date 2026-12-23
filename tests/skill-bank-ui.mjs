@@ -25,6 +25,7 @@ export function fixture(req, url) {
 export async function check(page, origin) {
   await page.goto(origin + "/#admin");
   await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Templates", exact: true }).click();
   const panel = page
     .locator("details")
     .filter({ has: page.getByText("Four-skill practice templates", { exact: true }) })

@@ -64,6 +64,7 @@ export async function check(page, origin) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(origin + "/?width=" + width + "#admin");
     await page.getByRole("button", { name: "Content", exact: true }).click();
+    await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Diagnostics", exact: true }).click();
     const panel = page
       .locator("details")
       .filter({ has: page.locator("summary").getByText("Diagnostic bank & skill coverage") })

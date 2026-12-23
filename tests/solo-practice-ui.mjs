@@ -73,6 +73,7 @@ const preview = page.getByRole("region", { name: "Owner practice preview", exact
 async function open() {
   await page.goto(origin + "/#admin");
   await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Writing imports", exact: true }).click();
 }
 async function confirmFields() {
   await preview.getByLabel("I have reviewed this prompt and its task requirements.", { exact: true }).check();
@@ -136,6 +137,7 @@ try {
     expectedTaskCount = value.prompts.length;
     await page.reload();
     await page.getByRole("button", { name: "Content", exact: true }).click();
+    await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Writing imports", exact: true }).click();
     await panel.getByText("No owner practice drafts saved yet.", { exact: true }).waitFor();
     await panel.getByLabel("Writing practice pack", { exact: true }).setInputFiles({ name: "bulk.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)) });
     await panel.getByRole("button", { name: "Import practice drafts", exact: true }).click();
@@ -213,6 +215,7 @@ try {
   }));
   await page.reload();
   await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Writing imports", exact: true }).click();
   await panel.getByLabel("Select first 20 drafts", { exact: true }).check();
   assert.ok(await panel.getByRole("button", { name: "Review selected (20)", exact: true }).isEnabled());
   assert.ok(await panel.getByLabel("Select Selection limit 21", { exact: true }).isDisabled());
@@ -235,6 +238,7 @@ try {
   );
   await page.reload();
   await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Writing imports", exact: true }).click();
   await panel.locator('.ui-status[data-state="RETIRED"]').waitFor();
   assert.equal(await panel.locator('.ui-status[data-state="RETIRED"]').textContent(), "Retired");
   const unknownBadge = panel.locator('.ui-status[data-state="FUTURE_STATUS"]');
@@ -246,6 +250,7 @@ try {
   await page.reload();
   await page.getByText("Limited administrative access", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Content", exact: true }).click();
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "AI documents", exact: true }).click();
   await page.getByRole("region", { name: "Documents for AI" }).waitFor();
   assert.equal(await panel.count(), 0, "A legacy publisher cannot use owner-only publication");
   assert.equal(await page.getByRole("region", { name: "Documents for AI" }).count(), 1);

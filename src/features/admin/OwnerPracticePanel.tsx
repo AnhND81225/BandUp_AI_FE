@@ -263,7 +263,9 @@ export function OwnerPracticePanel({ rows, onSaved }: { rows: Row[]; onSaved: ()
         {owned.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap justify-between items-center gap-md border-t border-border pt-md"
+            id={"revision-" + row.id}
+            tabIndex={-1}
+            className="content-target flex flex-wrap justify-between items-center gap-md border-t border-border pt-md"
           >
             <label className="owner-practice-confirmation">
               <input

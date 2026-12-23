@@ -231,6 +231,7 @@ export async function check(page, origin, artifacts) {
   const open = (name) => page.getByText(name, { exact: true }).click();
   await page.goto(origin + "/#admin");
   await click("Content");
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Grammar", exact: true }).click();
   await open("Create grammar lesson");
   const form = page.locator("form").filter({ hasText: "Grammar template" });
   await form.getByLabel("Verified source").selectOption(id(8));
@@ -244,6 +245,7 @@ export async function check(page, origin, artifacts) {
   unchecked = true;
   await page.reload();
   await click("Content");
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "Grammar", exact: true }).click();
   await open("Create grammar lesson");
   await page.getByText(/No verified source has current display rights/).waitFor();
   assert.ok(await form.getByRole("button", { name: "Save grammar draft" }).isDisabled());

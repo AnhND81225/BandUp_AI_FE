@@ -64,6 +64,7 @@ const select=async(name="support.md")=>panel.getByLabel("Document",{exact:true})
 async function open(query="") {
   await page.goto(origin+"/?"+query+"#admin");
   await page.getByRole("button",{name:"Content",exact:true}).click();
+  if (publisher) await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: "AI documents", exact: true }).click();
 }
 try {
   await mkdir(artifacts,{recursive:true});

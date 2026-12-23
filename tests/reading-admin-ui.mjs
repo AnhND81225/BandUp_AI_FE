@@ -79,6 +79,7 @@ export async function checkBank(page, origin, artifacts) {
   const click = async (name) => button(name).click();
   await page.goto(origin + "/#admin");
   await click("Content");
+  await page.getByRole("navigation", { name: "Content tools" }).getByRole("button", { name: skill, exact: true }).click();
   await click(listening ? "New recording" : "New passage");
   const form = page.getByRole("region", { name: skill + " bank" });
   const input = (name) => form.locator('[name="' + name + '"]');

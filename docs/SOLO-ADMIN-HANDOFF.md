@@ -33,7 +33,7 @@ The paired backend composite expands into existing human roles without worker pe
 access to another learner's private data. Initial provisioning stays owner-operated via the
 existing hidden-credential BE setup script. Sign out/in after provisioning.
 
-Admin → Content now separates Documents for AI (RAG upload/index) from Writing practice.
+Admin → Content separates AI documents (RAG upload/index) from Writing imports (owner practice).
 Download the ten-prompt starter JSON (8 Task 2, 2 text-only Task 1), select and preview it,
 explicitly import drafts, then open each saved prompt and personally confirm content and
 permitted display. No second account is needed. The server records OWNER_APPROVAL,

@@ -1,3 +1,4 @@
+import { PracticeLibrary } from "../learning/PracticeLibrary";
 import { StudioHeading } from "../../components/layout/StudioHeading";
 import { tr } from "../../i18n";
 import { AddWord } from "../knowledge/LanguageTools";
@@ -8,19 +9,13 @@ import {
   type Replay,
   type Cue,
 } from "../listening/ListeningPlayer";
-import { ArrowLeft, MessageSquare, Clock3 } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
 import { AppShell } from "../../components/layout/AppShell";
 import { useAppStore } from "../../store/useAppStore";
 import { api, ApiError } from "../../services/api";
 import { decodeAnswers, independentAttempt, saveAnswers } from "../../services/adaptive";
-import {
-  getAttempt,
-  recentAttempts,
-  submitAttempt,
-  type Attempt,
-  type AttemptSummary,
-} from "../../services/practice";
+import { getAttempt, submitAttempt, type Attempt } from "../../services/practice";
 import { appLocation } from "../../services/routes";
 import { useSessionSubject } from "../auth/AuthGate";
 import { SaveWord, type Word } from "./Vocabulary";
@@ -137,40 +132,9 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
   const noun = listening ? "recordings" : "passages";
 
   const { navigate } = useAppStore();
-  const [items, setItems] = useState<Passage[]>([]),
-    [history, setHistory] = useState<AttemptSummary[]>([]);
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(true),
-    [retry, setRetry] = useState(0);
-  const [cursor, setCursor] = useState(""),
-    [next, setNext] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const intent = useRef<{ version: string; session: string; attempt: string } | null>(null);
-  useEffect(() => {
-    const c = new AbortController();
-    setBusy(true);
-    setError("");
-    setItems([]);
-    setNext(null);
-    Promise.allSettled([
-      api<{ items: Passage[]; nextCursor: string | null }>(
-        "/content/items?" + new URLSearchParams({ type, track, ...(cursor ? { cursor } : {}) }),
-        { signal: c.signal },
-      ).then((p) => {
-        if (!c.signal.aborted) {
-          setItems(p.items.map((item) => passage(item, listening)));
-          setNext(p.nextCursor);
-        }
-      }),
-      recentAttempts(c.signal).then((rows) => {
-        if (!c.signal.aborted) setHistory(rows.filter((r) => r.contentType === type));
-      }),
-    ]).then((results) => {
-      if (c.signal.aborted) return;
-      setBusy(false);
-      for (const r of results) if (r.status === "rejected") setError(r.reason.message);
-    });
-    return () => c.abort();
-  }, [track, cursor, retry, type, listening]);
   async function start(p: Passage) {
     setBusy(true);
     setError("");
@@ -195,78 +159,35 @@ function Library({ track, listening }: { track: string; listening: boolean }) {
           ? tr("Replay each answer with the transcript after submission.")
           : tr("Review evidence and vocabulary after submission.")}
       </p>
-      {error && (
-        <p role="alert">
-          {error}{" "}
-          <button className="ui-button" onClick={() => setRetry((n) => n + 1)}>
-            {tr("Refresh library")}
-          </button>
-        </p>
-      )}
-      {busy && <p role="status">{tr("Loading practice…")}</p>}
-      {!busy && !error && !items.length && (
-        <div className="ui-surface reading-stack studio-empty">
-          <img
-            src={`/study/skill_${listening ? "listening" : "reading"}_cutout.png`}
-            alt=""
-            className="mx-auto h-36 object-contain"
-          />
-          <h2>
-            {tr("No reviewed")} {tr(noun)} {tr("yet")}
-          </h2>
-          <p>
-            {tr("Published")} {tr(noun)} {tr("for your track will appear here.")}
-          </p>
-          <ActionPillButton href="#learning-hub">{tr("Back to Learning Hub")}</ActionPillButton>
-        </div>
-      )}
-      {items.map((p) => (
-        <article key={p.versionId} className="ui-surface reading-row">
-          <div>
-            <h2>{p.title}</h2>
+      {error && <p role="alert">{error}</p>}
+      <PracticeLibrary
+        type={type}
+        track={track}
+        parse={listening ? listeningItem : readingItem}
+        start={start}
+        locked={busy}
+        empty={
+          <div className="ui-surface reading-stack studio-empty">
+            <img
+              src={`/study/skill_${listening ? "listening" : "reading"}_cutout.png`}
+              alt=""
+              className="mx-auto h-36 object-contain"
+            />
+            <h2>
+              {tr("No reviewed")} {tr(noun)} {tr("yet")}
+            </h2>
             <p>
-              <Clock3 size={15} aria-hidden="true" /> {p.minutes} {tr("min ·")} {p.questions.length}{" "}
-              {p.questions.length === 1 ? "question" : tr("questions")}
+              {tr("Published")} {tr(noun)} {tr("for your track will appear here.")}
             </p>
+            <ActionPillButton href="#learning-hub">{tr("Back to Learning Hub")}</ActionPillButton>
           </div>
-          <ActionPillButton disabled={busy} onClick={() => start(p)}>
-            {listening ? tr("Start listening") : tr("Start passage")}
-          </ActionPillButton>
-        </article>
-      ))}
-      <div className="flex flex-wrap gap-md">
-        {cursor && (
-          <button className="ui-button" onClick={() => setCursor("")}>
-            {tr("First page")}
-          </button>
-        )}
-        {next && (
-          <button className="ui-button" onClick={() => setCursor(next)}>
-            {tr("More")} {tr(noun)}
-          </button>
-        )}
-      </div>
-      {!!history.length && <h2>{tr("Recent attempts")}</h2>}
-      {history.map((a) => (
-        <article key={a.id} className="ui-surface reading-row">
-          <div>
-            <h3>{a.title}</h3>
-            <p>{new Date(a.startedAt).toLocaleString()}</p>
-          </div>
-          <button
-            className="ui-button"
-            disabled={busy}
-            onClick={() =>
-              navigate(listening ? "listening-studio" : "reading-studio", { attempt: a.id })
-            }
-          >
-            {a.state === "DRAFT" ? "Resume" : tr("Review")}
-          </button>
-        </article>
-      ))}
+        }
+      />
     </section>
   );
 }
+const readingItem = (value: unknown) => passage(value, false);
+const listeningItem = (value: unknown) => passage(value, true);
 function Reader({ id, listening }: { id: string; listening: boolean }) {
   const player = useRef<Replay>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null),

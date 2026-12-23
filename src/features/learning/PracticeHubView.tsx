@@ -17,13 +17,13 @@ export function PracticeHubView({ lang, writing }: { lang: "vi" | "en"; writing:
 
   return (
     <div>
-      <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-center">
+      <div className="mb-5 md:mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-center">
         <h1 className="text-[clamp(30px,3.2vw,44px)] font-normal leading-[1.06] tracking-[-0.03em] text-[#0b1d3a]">
           {lang === "vi" ? "Luyện tập" : "Practice"}
         </h1>
 
         <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#f1f5fb] p-1"
+          className="inline-flex flex-wrap items-center justify-center gap-0 sm:gap-1 rounded-full bg-[#f1f5fb] p-1"
           role="group"
           aria-label={lang === "vi" ? "Chọn kỹ năng" : "Filter by skill"}
         >
@@ -35,7 +35,7 @@ export function PracticeHubView({ lang, writing }: { lang: "vi" | "en"; writing:
                 type="button"
                 aria-pressed={active}
                 onClick={() => onNavigate(f.key)}
-                className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-[13.5px] font-medium transition-colors duration-200 ${
+                className={`cursor-pointer whitespace-nowrap rounded-full px-1.5 py-2 text-xs sm:px-4 sm:py-1.5 sm:text-[13.5px] font-medium transition-colors duration-200 ${
                   active ? "bg-[#0b1d3a] text-white" : "text-[#1d2f4f] hover:bg-white/70"
                 }`}
               >

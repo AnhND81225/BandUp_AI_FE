@@ -1,14 +1,11 @@
 import { PracticeHubView } from "./PracticeHubView";
 import { tr } from "../../i18n";
-import { ActionPillButton } from "../../components/common/ActionPillButton";
 import "./hubs.css";
-import { Clock3, FileText } from "lucide-react";
-import { displayLabel } from "../../components/common/StatusBadge";
-import { RecentWriting } from "./RecentWriting";
+import { PracticeLibrary } from "./PracticeLibrary";
 import { sessionRecovery } from "../../services/recoveryStorage";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "../../components/layout/AppShell";
-import { catalog, type CatalogItem } from "../../services/content";
+import { type CatalogItem } from "../../services/content";
 import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 
@@ -37,47 +34,8 @@ function WritingLibrary() {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const subject = useSessionSubject();
   const [type, setType] = useState("");
-  const [items, setItems] = useState<CatalogItem[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setItems([]);
-    setCursor(null);
-    catalog({ track: profile.examTrack, type }, controller.signal)
-      .then((page) => {
-        if (!controller.signal.aborted) {
-          setItems(page.items);
-          setCursor(page.nextCursor);
-        }
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted) setError(reason.message || "Unable to load the catalog.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [type, profile.examTrack, attempt]);
-  async function more() {
-    if (!cursor) return;
-    setLoading(true);
-    setError("");
-    try {
-      const page = await catalog({ track: profile.examTrack, type, cursor });
-      setItems((previous) => [...previous, ...page.items]);
-      setCursor(page.nextCursor);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to load more tasks.");
-    } finally {
-      setLoading(false);
-    }
-  }
   function start(item: CatalogItem) {
+    setSelectedAIStudio("Writing Coach");
     // Keep the selected reference per verified account. The server revalidates publication/rights.
     sessionRecovery.setItem(
       `bandup_content_selection:${encodeURIComponent(subject)}`,
@@ -90,7 +48,6 @@ function WritingLibrary() {
   }
   return (
     <>
-      {" "}
       <div className="ui-section-head">
         <h2 ref={heading} tabIndex={-1} id="writing-library">
           {vi ? "Đề viết" : "Writing tasks"}
@@ -105,7 +62,7 @@ function WritingLibrary() {
               key={value}
               type="button"
               aria-pressed={type === value}
-              disabled={loading}
+
               onClick={() => setType(value)}
               className="ui-button"
             >
@@ -114,66 +71,22 @@ function WritingLibrary() {
           ))}
         </div>
       </div>
-      {error ? (
-        <div role="alert">
-          <p>{error}</p>
-          <button className="ui-button" type="button" onClick={() => setAttempt((n) => n + 1)}>
-            {vi ? "Tải lại" : "Reload catalog"}
-          </button>
-        </div>
-      ) : null}
-      {loading ? (
-        <p role="status" className="brand-loading">
-          {vi ? "Đang tải…" : "Loading tasks…"}
-        </p>
-      ) : null}
-      {!loading && !error && !items.length ? (
-        <p role="status">{vi ? "Chưa có đề viết phù hợp." : "No writing tasks here yet."}</p>
-      ) : null}
-      <div className="hub-list">
-        {items.map((item) => (
-          <article key={item.versionId} data-task={item.type} className="hub-task practice-card">
-            <div>
-              <h3>{item.title}</h3>
-              <div className="ui-meta">
-                <span>{displayLabel(item.type)}</span>
-                <span>
-                  <Clock3 size={16} aria-hidden />
-                  {item.minutes} {vi ? "phút" : tr("min")}
-                </span>
-                <span>
-                  <FileText size={16} aria-hidden />
-                  {item.minWords}+ {vi ? "từ" : tr("words")}
-                </span>
-              </div>
-              <details>
-                <summary>{vi ? "Chi tiết" : "Details"}</summary>
-                <p>{item.objective}</p>
-                <small>
-                  {item.approvalPolicy === "OWNER_APPROVAL" && "Owner-confirmed practice · "}
-                  {item.source.label} {tr("· Revision")} {item.revision}
-                </small>
-              </details>
-            </div>
-            <ActionPillButton
-              type="button"
-              onClick={() => {
-                setSelectedAIStudio("Writing Coach");
-                start(item);
-              }}
-              aria-label={(vi ? "Làm bài " : "Start ") + item.title}
-            >
-              {vi ? "Làm bài" : tr("Start")}
-            </ActionPillButton>
-          </article>
-        ))}
-      </div>
-      {cursor ? (
-        <button className="ui-button" type="button" disabled={loading} onClick={more}>
-          {vi ? "Xem thêm" : "Load more tasks"}
-        </button>
-      ) : null}
-      <RecentWriting />
+      <PracticeLibrary
+        key={type + profile.examTrack}
+        type={type}
+        track={profile.examTrack}
+        parse={writingItem}
+        start={start}
+        empty={
+          <p role="status">{vi ? "Chưa có đề viết phù hợp." : "No writing tasks here yet."}</p>
+        }
+      />
     </>
   );
+}
+function writingItem(value: unknown) {
+  const item = value as CatalogItem;
+  if (!["WRITING_TASK_1", "WRITING_TASK_2"].includes(item?.type) || !item.versionId || !item.id)
+    throw Error("Invalid writing task");
+  return item;
 }

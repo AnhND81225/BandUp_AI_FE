@@ -2,7 +2,7 @@
 
 Open Admin Console → Content → Four-skill practice templates with content:author. Choose a topic and activity. Edit the populated fields or discard the changes before selecting another activity. Saving requires a source covering this material with verified DISPLAY rights and an independent reviewer. Supply a coverage reference for Reading and Listening. Replace the suggested Listening timings with those of your WAV recording.
 
-Each save adds one draft to the existing review queue. Discussion creates a second Task 2 prompt for use in a four-skill exam alongside a different Writing prompt. The blueprint needs its own review. Speaking Studio also offers four personal roleplays without access to the author catalogue.
+Each save adds one draft to the existing review queue. Discussion creates a second Task 2 prompt for use in a four-skill exam alongside a different Writing prompt. The blueprint needs its own review. Speaking Studio also offers four personal roleplays without access to the author catalogue. Learners can search local timed scenarios by title or cue and select a Part. Recordings retain the separate consent flow. Reading, Listening and Writing search the published bank through `GET /content/items` with `q`, `difficulty` and `includeLevels=true`. Progress uses the latest owner attempt per content version.
 
 Run the Chrome fixture from the frontend checkout with the backend checkout alongside it and the usual Playwright and Chrome paths configured.
 

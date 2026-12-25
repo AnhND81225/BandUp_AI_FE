@@ -12,17 +12,56 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSessionSubject } from "../auth/AuthGate";
 import { api, ApiError } from "../../services/api";
 import {
+  adaptiveSelectionKey,
+  getPlan,
+  rememberAssignment,
   bankAttemptKey,
   independentAttempt,
   saveAnswers,
   decodeAnswers,
   bankOutcome,
+  type Plan,
+  type Task,
   type BankContent,
   type BankOutcome,
 } from "../../services/adaptive";
 import { getAttempt, submitAttempt, type Attempt } from "../../services/practice";
 import { catalogItem, type CatalogItem } from "../../services/content";
 import { commandKey } from "../../services/ai";
+function AssignedLessonLink({ attemptId }: { attemptId: string }) {
+  const subject = useSessionSubject();
+  const { navigate } = useAppStore();
+  const [assignment, setAssignment] = useState<{ plan: Plan; task: Task } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      const saved = JSON.parse(sessionRecovery.getItem(adaptiveSelectionKey(subject)) ?? "null");
+      if (saved?.attemptId !== attemptId || typeof saved.planId !== "string") return;
+      const plan = await getPlan(saved.planId, controller.signal);
+      const task = plan.tasks.find(
+        (t) => t.id === saved.taskId && t.attemptId === attemptId && t.state === "ACTIVE",
+      );
+      if (!controller.signal.aborted && task && plan.id === saved.planId) {
+        setAssignment({ plan, task });
+      }
+    }
+    // This shortcut is optional. A missing assignment must not hide a scored result.
+    check().catch(() => {});
+    return () => controller.abort();
+  }, [attemptId, subject]);
+  if (!assignment) return null;
+  return (
+    <ActionPillButton
+      onClick={() => {
+        rememberAssignment(subject, assignment.plan, assignment.task);
+        navigate("learning-session");
+      }}
+    >
+      {tr("Return to assigned lesson")}
+    </ActionPillButton>
+  );
+}
+
 export function DiagnosticView() {
   const subject = useSessionSubject();
   const { profile, navigate } = useAppStore();
@@ -574,6 +613,11 @@ export function DiagnosticView() {
                         </p>
                       </div>
                     ))}
+                    {outcome.status === "COMPLETED" &&
+                      outcome.projectionStatus === "APPLIED" &&
+                      outcome.feedback.status !== "PARTIAL" && (
+                        <AssignedLessonLink key={attempt.id} attemptId={attempt.id} />
+                      )}
                     <button className="ui-button self-start" onClick={() => navigate("today")}>
                       {tr("View my journey")}
                     </button>

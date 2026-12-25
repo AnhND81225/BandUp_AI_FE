@@ -1,7 +1,7 @@
 .guide-setup {
   min-height: 100dvh;
   background: radial-gradient(ellipse at 50% 0, #e4e4ff, transparent 65%), #f7f7fc;
-  color: #211d39;
+  color: var(--ink);
   padding: 24px;
 }
 .guide-setup header,
@@ -19,8 +19,13 @@
   margin: auto;
   flex-wrap: wrap;
 }
-.guide-setup header .guide-lang {
-  margin-left: auto;
+.guide-setup header .language-picker label {
+  display: flex;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.guide-setup .language-options span {
+  color: var(--brand-accent);
 }
 .guide-setup main {
   max-width: 640px;
@@ -34,7 +39,7 @@
 .guide-setup li {
   font-size: 14px;
   font-weight: 600;
-  color: #68647a;
+  color: var(--ink-muted);
 }
 .guide-setup li span {
   display: grid;
@@ -45,10 +50,10 @@
   background: #fff;
 }
 .guide-setup li.on {
-  color: #4a36a8;
+  color: var(--brand-accent);
 }
 .guide-setup li.on span {
-  background: #6049c3;
+  background: var(--brand-accent);
   color: #fff;
 }
 .guide-setup form {
@@ -73,7 +78,7 @@
 .guide-setup p,
 .guide-setup summary {
   font-size: 15px;
-  color: #605c74;
+  color: var(--ink-muted);
   line-height: 1.6;
 }
 .guide-setup summary {
@@ -94,7 +99,7 @@
 }
 .guide-setup button {
   justify-content: center;
-  border: 1px solid #dedce9;
+  border: 1px solid var(--line-strong);
   padding: 11px 16px;
   border-radius: 14px;
   min-height: 44px;
@@ -109,12 +114,12 @@
 }
 .guide-setup button:hover:not(:disabled),
 .guide-setup button[aria-pressed="true"] {
-  border-color: #6546c4;
-  color: #5130ac;
-  background: #f4f1ff;
+  border-color: var(--accent);
+  color: var(--brand-accent);
+  background: #eef4ff;
 }
 .guide-setup button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px #6546c4;
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .guide-setup footer {
   margin-top: 24px;
@@ -124,12 +129,12 @@
 .guide-setup footer button[type="submit"] {
   margin-left: auto;
   border-radius: 30px;
-  background: #27213e;
+  background: var(--ink);
   color: white;
   padding: 14px 24px;
 }
 .guide-setup footer button[type="submit"]:hover {
-  background: #543daf;
+  background: var(--ink-2);
   color: white;
 }
 .setup-fields,
@@ -150,13 +155,13 @@
 }
 .setup-review {
   padding: 18px;
-  background: #f6f5fc;
+  background: var(--surface);
   border-radius: 16px;
   gap: 10px;
 }
 .setup-review svg {
   width: 18px;
-  color: #614abf;
+  color: var(--brand-accent);
 }
 .guide-setup [role="alert"] {
   color: #982e18;
@@ -172,7 +177,8 @@
     gap: 5px;
     text-align: center;
   }
-  .guide-setup header {
+  #root .guide-setup header {
+    padding: 8px 12px;
     gap: 5px;
   }
   .guide-setup header button {
@@ -180,8 +186,12 @@
     font-size: 12px;
   }
   .guide-setup header .brand-wordmark {
-    width: 100%;
-    margin: 6px 0;
+    gap: 5px;
+    font-size: 15px;
+  }
+  .guide-setup main:not(.first-language) {
+    margin: 24px auto;
+    padding: 22px 18px;
   }
   .setup-fields {
     grid-template-columns: 1fr;

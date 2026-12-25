@@ -154,7 +154,7 @@ npm run test:legacy
 npm audit --audit-level=critical
 ```
 
-[Pull request CI](.github/workflows/ci.yml) runs these checks, scans for secrets and critical image vulnerabilities, and exercises the container. The lint script runs TypeScript with `--noEmit`. For a build without loading environment files, use `node --input-type=module -e 'import {build} from "vite"; await build({envDir:false})'`. Lazy route imports defer feature code until needed.
+[Pull request CI](.github/workflows/ci.yml) runs these checks, scans for secrets and critical image vulnerabilities, and exercises the container. The lint script runs TypeScript with `--noEmit`. The Vite configuration sets `envDir: false` so `npm run build` skips environment files. Lazy route imports defer feature code until needed.
 
 For optional browser checks, install Playwright and Chromium using the [backend instructions](https://github.com/AnhND81225/BandUp_AI_BE). After building this frontend, run the following in the frontend root. Set `BANDUP_TEST_CHROME` to a local Chrome executable if needed.
 
@@ -185,6 +185,8 @@ npm run test:rounded-ui
 ```
 
 `npm run test:study-ui` runs two Playwright suites against the built frontend with synthetic responses. They cover all four ratings, keyboard controls, lost focus, inactivity, connection failures and daily chart selection. Run `npm run test:rounded-ui` for all 18 routes at six widths, the Writing timer, draft protection, highlighted comments, Settings and the Admin tabs. The Today check requires WebGL 2 and verifies the live Three.js canvas, practice navigation, unavailable history and active exam priority. The Reading and Listening suites check paragraph focus, answer counts, playback layout and transcript gating. The Coach suite checks history, drafts, full screen and mobile recovery.
+
+For the first learner session, run `python3 scripts/local-check.py --auth-onboarding` from the paired backend checkout with the repositories side by side. It builds this frontend, drives registration and recovery through Keycloak with a local mail sink and verifies a saved diagnostic against the learner’s assigned lesson. See [guided learning](docs/M20-GUIDED-LEARNING.md) for the completion rules. Screenshots are in the backend’s `artifacts/auth-onboarding/`.
 
 For isolated service integration run `python3 scripts/local-check.py --frontend --operations --speaking` from the backend root with Docker and the backend prerequisites. This uses synthetic identities and simulated providers.
 

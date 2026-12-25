@@ -2,6 +2,10 @@
 
 Choose a goal, add an exam date if known and pick daily minutes. Prepare my lesson saves preferences and requests a plan with the returned revision. Retry reuses the plan key in the current screen. Opening Learning Journey reads saved progress. Skip setup leaves the profile incomplete. After an assigned task changes state, its server response updates the session selection. Returning from the studio still checks the exact plan version, task state and attempt.
 
+After an assigned diagnostic or transfer, Return to assigned lesson appears when the completed assessment has been applied, feedback is not partial and the learner’s current plan still has the same active task and attempt. The browser uses the saved selection only to locate the assignment. Learning Session checks the version again before the learner confirms completion. A standalone check or missing assignment retains View my journey.
+
+The paired Playwright check starts from the public page and uses the Keycloak mail sink for account verification and recovery. It checks that skipping setup survives reload, then resumes [goal selection](screenshots/onboarding-goal-mobile.png), completes the [assigned diagnostic](screenshots/onboarding-result.png) and confirms the [saved lesson](screenshots/onboarding-complete-mobile.png) after a password reset. The test uses a synthetic question and checks one skill, without estimating an IELTS band.
+
 ## Choose an activity
 
 Recommended for you uses GET `/api/v1/practice/attempts?limit=50` and the existing dashboard coverage suggestion. It shows up to three distinct skills. Only current-track Writing, Reading and Listening drafts with valid attempt links can be resumed. The current plan keeps control of its own attempts and content versions. Recommendations omit the skill of a studio mission. The summary supplies a start date. Word and answer counts are unavailable. If history fails, an available coverage suggestion can still appear. Active exams hide the recommendations. Opening a link does not record completion.

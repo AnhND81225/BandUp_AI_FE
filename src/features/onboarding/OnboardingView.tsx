@@ -94,7 +94,7 @@ export function OnboardingView() {
       <BowlGlowCanvas mode="static" />
       <header>
         <Brand />
-        <LanguagePicker />
+        <LanguagePicker compact />
         {!saved && (
           <button className="ui-button" disabled={busy} onClick={() => save(true)}>
             {vi ? "Bỏ qua" : "Skip setup"}

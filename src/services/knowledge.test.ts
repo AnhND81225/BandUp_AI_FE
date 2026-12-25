@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { knowledgePage, knowledgeDetail, knowledgeCommand, importKnowledge } from "./knowledge";
+import {
+  previewRetrieval,
+  knowledgePage,
+  knowledgeDetail,
+  knowledgeCommand,
+  importKnowledge,
+} from "./knowledge";
 import { ApiError } from "./api";
 
 test("Knowledge library encodes filters, cursors and exact document IDs", async (t) => {
@@ -105,4 +111,58 @@ test("Import sends immutable draft metadata and file bytes without server path a
   };
   await importKnowledge(metadata, new File(["# Rule\n\nStudents go."], "rule.md"));
   assert.deepEqual(body, { metadata, format: "md", base64: btoa("# Rule\n\nStudents go.") });
+});
+
+test("Retrieval rejects mismatched policy, invalid hits and inconsistent status without replay", async (t) => {
+  const input = {
+    synthetic: true,
+    queryText: "Support a position",
+    skillId: "writing.task2",
+    track: "Academic",
+    language: "en",
+    policy: "exact-v1",
+    targetIndex: null,
+  };
+  const hit = {
+    chunkId: crypto.randomUUID(),
+    documentVersionId: crypto.randomUUID(),
+    label: "Rule",
+    section: "Example",
+    text: "Give a reason.",
+    attribution: "Synthetic",
+  };
+  const response = {
+    providerMode: "SIMULATED",
+    status: "FOUND",
+    policy: input.policy,
+    callId: crypto.randomUUID(),
+    retrievalMs: 0,
+    accounting: {},
+    hits: [hit],
+  };
+  let body: unknown = response;
+  let previews = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("/auth/csrf"))
+      return Response.json({ token: "test-csrf", headerName: "X-CSRF-TOKEN" });
+    assert.equal(url, "/api/v1/admin/content/rag/preview");
+    previews++;
+    return Response.json(body);
+  });
+  assert.deepEqual(await previewRetrieval(input), response);
+  const invalid = [
+    null,
+    { policy: "hybrid-rrf-v1" },
+    { retrievalMs: -1 },
+    { status: "NO_CONTEXT" },
+    { hits: [] },
+    { hits: null },
+    { hits: [null] },
+    { hits: [{ ...hit, documentVersionId: "" }] },
+  ];
+  for (const patch of invalid) {
+    body = patch ? { ...response, ...patch } : null;
+    await assert.rejects(previewRetrieval(input), /could not be verified/);
+  }
+  assert.equal(previews, invalid.length + 1);
 });

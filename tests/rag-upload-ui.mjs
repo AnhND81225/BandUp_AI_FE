@@ -21,7 +21,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({headless:true, executablePath:process.env.BANDUP_TEST_CHROME || undefined});
 const context = await browser.newContext();
 let rows = [], publisher = true, failUpload = false, failRead = false, malformed = false;
-const mutations = [], errors = [], unexpected = [];
+let releasePreview;
+const delayedPreview = new Promise(resolve => { releasePreview = resolve; });
+const previews = [], mutations = [], errors = [], unexpected = [];
 const uuid = n => `00000000-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const document = {id:uuid(1),sourceId:uuid(2),versionId:uuid(3),jobId:uuid(4),indexId:uuid(5),fileName:"support.md",sourceVersion:0,jobVersion:0,state:"PROCESSING",jobState:"QUEUED",errorCode:null,chunkCount:2,indexedChunks:0,createdAt:"2026-12-10T00:00:00Z",publicationPolicy:"ADMIN_UPLOAD"};
 await context.route("**/*", async route => {
@@ -51,6 +53,27 @@ await context.route("**/*", async route => {
     if(path.endsWith("/retry")) rows=[{...document,jobVersion:3}];
     else rows=[{...rows[0],state:"REMOVED",sourceVersion:1}];
     return json({state:path.endsWith("/retry") ? "QUEUED" : "REVOKED"},path.endsWith("/retry") ? 202 : 200);
+  }
+  if (path === "/api/v1/admin/content/rag/preview") {
+    const request = route.request();
+    assert.equal(request.method(), "POST");
+    assert.equal(request.headers()["x-xsrf-token"], "synthetic-csrf");
+    const key = request.headers()["idempotency-key"];
+    assert.match(key, /^[a-f0-9-]{36}$/);
+    assert.ok(!previews.includes(key));
+    previews.push(key);
+    const body = request.postDataJSON();
+    assert.deepEqual(body, {synthetic:true, queryText:"Supporting rule", skillId:"grammar.agreement",
+      track:"Academic", language:"en", policy:previews.length===2?"exact-v1":"hybrid-rrf-v1", targetIndex:null});
+    const hits = rows[0]?.state === "AVAILABLE" ? [{
+      chunkId:uuid(6), documentVersionId:document.versionId, label:document.fileName,
+      section:"Supporting rule", text:"Synthetic learning context.", attribution:"Administrator upload"
+    }] : [];
+    if (previews.length === 2) await delayedPreview;
+    if (previews.length === 5) return json({status:"FOUND",policy:body.policy,hits:[]});
+    if (previews.length === 6) return json({detail:"Preview temporarily unavailable"},503);
+    return json({status:hits.length ? "FOUND" : "NO_CONTEXT", hits, policy:body.policy,
+      providerMode:"SIMULATED", callId:uuid(7), retrievalMs:12, accounting:{}});
   }
   if (path === "/api/v1/admin/content/rag") return json({control:{active_policy:"exact-v1",version:0},model:"fixture",dimension:1536,indexes:[],retrieval:{requests:0,noContext:0,p95Ms:null},reviewedCases:0,productionQualityGate:"Synthetic fixture only",recentTraces:[]});
   if(path.startsWith("/api/v1/admin/content/")) return json([]);
@@ -103,12 +126,54 @@ try {
   await checkPresentation(page);
   await page.setViewportSize({width:390,height:1000});
   await page.screenshot({path:resolve(artifacts,"available-mobile.png"),fullPage:true});
+  const advanced = page.getByText("Advanced content workflows",{exact:true});
+  const preview = page.getByRole("button",{name:"Preview eligible evidence"});
+  const evidence = page.getByRole("region",{name:"Retrieval result"});
+  await advanced.click();
+  await page.getByLabel("Synthetic query").fill("Supporting rule");
+  await preview.click();
+  assert.equal(previews.length,0);
+  await page.getByLabel(/This is synthetic/).check();
+  await preview.click();
+  await evidence.getByText("Synthetic learning context.").waitFor();
+  assert.match(await evidence.innerText(),new RegExp(document.versionId));
+  await evidence.screenshot({path:resolve(artifacts,"retrieved.png")});
+  const policy = page.getByLabel("Candidate policy");
+  await policy.selectOption("exact-v1");
+  assert.equal(await evidence.count(),0,"Changing policy invalidates the previous result");
+  const started = page.waitForRequest("**/admin/content/rag/preview");
+  await preview.click();
+  await started;
+  await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+  releasePreview();
+  await page.getByText("Documents changed. Run the preview again to check current evidence.").waitFor();
+  assert.equal(await evidence.count(),0,"A late response cannot restore a stale preview");
+  await policy.selectOption("hybrid-rrf-v1");
+  await preview.click();
+  await evidence.getByText("Synthetic learning context.").waitFor();
+  await advanced.click();
   await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
   await panel.getByRole("button",{name:"Cancel",exact:true}).click(); assert.equal(mutations.length,1);
   await panel.getByRole("button",{name:"Remove from RAG",exact:true}).click();
   await panel.getByRole("button",{name:"Confirm removal",exact:true}).click();
   await panel.getByText("Removed from RAG · 2/2 sections indexed",{exact:true}).waitFor();
   assert.equal(mutations.length,2);
+  await advanced.click();
+  assert.equal(await evidence.count(),0,"A removed source must not remain in the last preview");
+  assert.equal(previews.length,3,"Removal must not replay a metered query");
+  await preview.click();
+  await evidence.getByText("No context",{exact:true}).waitFor();
+  assert.equal(await evidence.locator("article").count(),0);
+  assert.equal(previews.length,4);
+  await evidence.screenshot({path:resolve(artifacts,"revoked.png")});
+  await preview.click();
+  await page.getByText("Retrieval result could not be verified.",{exact:true}).waitFor();
+  assert.equal(await evidence.count(),0);
+  await preview.click();
+  await page.getByText("Preview temporarily unavailable",{exact:true}).waitFor();
+  assert.equal(await evidence.count(),0);
+  assert.equal(previews.length,6,"Failed metered queries must not be replayed");
+  await advanced.click();
   await checkPresentation(page);
   failUpload=true; await select(); await panel.getByRole("button",{name:"Upload and index",exact:true}).click();
   await panel.getByRole("alert").getByText("Refresh documents before submitting again.",{exact:false}).waitFor();
@@ -136,6 +201,6 @@ try {
   await page.getByText("This account has no content management permission.",{exact:true}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Upload and index",exact:true}).count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  console.log("PASS direct RAG upload UI: file-only form, six responsive widths, CSRF, polling without premature availability, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
+  console.log("PASS direct RAG upload UI: file-only form, six responsive widths, CSRF, polling, retrieval eligibility and version, late response, invalidation and no context after removal, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
 } catch(error) {console.error("Synthetic UI:",await page.locator("body").innerText(),errors,unexpected);throw error;}
 finally {await context.unrouteAll({behavior:"ignoreErrors"});await context.close();await browser.close();server.close();}

@@ -14,7 +14,13 @@ import { RagIndexPanel } from "./RagIndexPanel";
 import { RagDebugger } from "./RagDebugger";
 import { RagEvaluationPanel } from "./RagEvaluationPanel";
 
-export function RagAdminView({ permissions }: { permissions: string[] }) {
+export function RagAdminView({
+  permissions,
+  corpusRevision,
+}: {
+  permissions: string[];
+  corpusRevision: number;
+}) {
   const canAuthor = permissions.includes("content:author"),
     canReview = permissions.includes("content:review"),
     canPublish = permissions.includes("content:publish");
@@ -85,7 +91,7 @@ export function RagAdminView({ permissions }: { permissions: string[] }) {
               <RagIndexPanel status={status} onSaved={refresh} />
               <details className="ui-panel p-md">
                 <summary className="cursor-pointer font-semibold">{tr("Test retrieval")}</summary>
-                <RagDebugger />
+                <RagDebugger corpusRevision={corpusRevision} />
               </details>
             </>
           ) : null}

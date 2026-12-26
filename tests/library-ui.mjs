@@ -100,7 +100,10 @@ export async function check(page, origin, artifacts) {
       name,
     );
   };
-  await page.goto(origin + "/#learning-hub?skill=writing");
+  await page.goto(origin + "/#assessment");
+  await page.getByRole("button", { name: "Choose a writing task", exact: true }).click();
+  await page.waitForURL("**/#learning-hub?skill=writing");
+  await page.getByRole("heading", { name: "Writing tasks", exact: true }).waitFor();
   const lib = page.locator(".practice-library"),
     rows = lib.locator("article");
   await rows.nth(7).waitFor();

@@ -428,7 +428,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
         </p>
       )}
       {!error && !attempt && <p role="status">{tr("Opening exercise…")}</p>}
-      {submitted && rows && (
+      {submitted && !listening && rows && (
         <details className="ui-surface p-md">
           <summary className="font-semibold cursor-pointer">
             {tr("Review by question type")}
@@ -439,15 +439,16 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
             return (
               <p key={kind} className="mt-sm">
                 <strong>
-                  {kind === "PARAPHRASE" ? "Paraphrases" : "Distractors"} ·{" "}
+                  {tr(kind === "PARAPHRASE" ? "Paraphrases" : "Distractors")} ·{" "}
                   {group.filter((r) => r.correct).length}/{group.length}
                 </strong>{" "}
                 ·{" "}
                 {kind === "PARAPHRASE"
-                  ? "Match the meaning even if the wording changes."
-                  : "Check whether a later detail changes the first impression."}{" "}
+                  ? tr("Match the meaning even if the wording changes.")
+                  : tr("Check whether a later detail changes the first impression.")}{" "}
                 {group.some((r) => !r.correct) &&
-                  "Revisit questions " +
+                  tr("Revisit questions") +
+                    " " +
                     p?.questions
                       .flatMap((q, i) =>
                         group.some((r) => r.questionId === q.id && !r.correct) ? [i + 1] : [],
@@ -654,7 +655,7 @@ function Reader({ id, listening }: { id: string; listening: boolean }) {
                       setDirty(true);
                     }}
                   />{" "}
-                  {tr("I used help on this")} {listening ? "recording" : "passage"}
+                  {tr(listening ? "I used help on this recording" : "I used help on this passage")}
                 </label>
                 <p role="status">
                   {dirty

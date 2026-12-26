@@ -238,6 +238,13 @@ export async function checkReading(page, origin, artifacts) {
   await click("Submit answers");
   await page.getByText("1 / 3 correct").waitFor();
   await page.getByText(/Skipped · A new Saturday stop/).waitFor();
+  const byType = page.getByText("Review by question type", { exact: true });
+  assert.equal(await byType.count(), listening ? 0 : 1);
+  if (!listening) {
+    await byType.click();
+    await page.getByText(/^Distractors · 0\/2/).waitFor();
+    await byType.click();
+  }
   await click("Question 1 · Correct");
   assert.ok(await focusedQuestion(0));
   await click("Question 3 · Incorrect");

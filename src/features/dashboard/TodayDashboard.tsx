@@ -585,7 +585,7 @@ function Journey({ subject }: { subject: string }) {
                               />
                               <span>
                                 {vi
-                                  ? `Đã học ${mission.completedMinutes}/${mission.plannedMinutes} phút`
+                                  ? `Đã hoàn thành ${mission.completedMinutes}/${mission.plannedMinutes} phút theo kế hoạch`
                                   : `${mission.completedMinutes} of ${mission.plannedMinutes} planned min complete`}
                               </span>
                             </>

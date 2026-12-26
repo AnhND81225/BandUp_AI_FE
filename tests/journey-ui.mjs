@@ -53,12 +53,14 @@ const profile = {
   examDateStatus: "NOT_BOOKED",
 };
 let mode = "active";
+let assignmentVersion = 1;
+let assignmentAttempt = "transfer-3";
 let advice;
 let release;
 const task = (state, n) => ({
   id: `task-${n}`,
   state,
-  attemptId: null,
+  attemptId: state === "ACTIVE" ? assignmentAttempt : null,
   minutes: 5,
   content: {
     id: `content-${n}`,
@@ -115,6 +117,17 @@ await context.route("**/*", async (route) => {
   if (path === "/profile/study-time") return json({pulseId:crypto.randomUUID()});
   if (path === "/profile/me") return json(profile);
   if (path === "/auth/csrf") return json({ token: "synthetic-csrf", headerName: "X-CSRF-TOKEN" });
+  if (path === "/content/items") return json({ items: [] });
+  if (path === "/practice/attempts/transfer-3")
+    return json({
+      id: "transfer-3", state: "SUBMITTED", revision: 1, text: "",
+      content: { ...task("ACTIVE", 3).content, questions: [] },
+    });
+  if (path === "/assessments/by-attempt/transfer-3")
+    return json({
+      status: "COMPLETED", projectionStatus: "APPLIED",
+      feedback: { status: "COMPLETED", coverage: [], findings: [] },
+    });
   if (path === "/practice/attempts") return json([]);
   if (path === "/practice/diagnostics") return json(mode === "new" ? [] : [{ state: "SUBMITTED" }]);
   if (path === "/practice/exams") {
@@ -273,7 +286,7 @@ await context.route("**/*", async (route) => {
     assert.ok(request.headers()["idempotency-key"]);
     return json(makePlan(request.postDataJSON().minutes));
   }
-  if (path === "/profile/plans/journey-plan") return json(makePlan(30));
+  if (path === "/profile/plans/journey-plan") return json({ ...makePlan(30), version: assignmentVersion });
   if (url.pathname.startsWith("/api/")) {
     const reply = fixture(request, url);
     if (reply) return json(reply.body, reply.status);
@@ -375,8 +388,25 @@ try {
         sessionStorage.getItem("bandup_adaptive_selection:journey-fixture"),
       ),
     ),
-    { planId: "journey-plan", taskId: "task-3",version:1,attemptId:null,state:"ACTIVE" },
+    { planId: "journey-plan", taskId: "task-3",version:1,attemptId:"transfer-3",state:"ACTIVE" },
   );
+  const resume = page.getByRole("button", { name: "Resume attempt" });
+  const back = page.getByRole("button", { name: "Return to assigned lesson" });
+  await resume.click();
+  await back.waitFor();
+  assignmentVersion++;
+  await back.click();
+  await resume.waitFor();
+  await resume.click();
+  await back.waitFor();
+  assignmentAttempt = "different-attempt";
+  await back.click();
+  await page.getByText("Check your current assignment in Learning Journey.").waitFor();
+  await page.getByText("Supported sub-skill results").waitFor();
+  assert.equal(await back.count(), 0);
+  assignmentAttempt = "transfer-3";
+  assignmentVersion = 1;
+  console.log("PASS Refreshed plan version accepted only for the same active attempt");
   await home();
   await loaded();
   await page.getByRole("button", { name: "15 min", exact: true }).click();

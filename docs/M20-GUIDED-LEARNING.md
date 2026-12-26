@@ -38,6 +38,8 @@ The browser sends only the previous server cursor. No typed text, audio, task ID
 
 ## Browser checks
 
+The paired backend’s `python3 scripts/local-check.py --adaptive-e2e` exercises a five-minute daily preference and a separate fifteen-minute session. Today counts the planned duration of verified lessons. Progress shows recorded active time from study pulses. Completing a lesson does not credit its planned minutes as elapsed time.
+
 Run `node tests/settings-ui.mjs --progress` for both ranges, keyboard selection, totals, goals, responsive layouts and invalid history. Use `node tests/settings-ui.mjs --m10e` for keyboard and pointer flips and all four due ratings. Run `npm run test:study-ui` for both that suite and the Playwright clock, CSRF, idle, blur, conflict, offline recovery and chart tests. Use `--exam` to exercise Escape, Cancel, explicit start and resume. Run `npm run test:journey-ui` for an incomplete week and `npm run test:rounded-ui` for a complete week across six widths.
 
 After building, run `node tests/settings-ui.mjs --m20` with the existing Chrome and Playwright configuration. Synthetic cases cover language save failure and retry, switching with unsaved text, planning failure and retry, free practice, saved essays, library navigation, four skill links, saved voice sessions, scenario selection and horizontal overflow at 320, 390 and 1440 pixels. The paired backend acceptance flow checks the persisted plan, language across two sessions and a saved draft with disposable accounts.

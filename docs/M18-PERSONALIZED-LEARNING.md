@@ -26,6 +26,10 @@ Reuse one Coach conversation. Offer an editable question for eligible guided Wri
 
 ## Recovery and acceptance
 
+Returning from a scored diagnostic or transfer rechecks the current plan. The shortcut requires the same saved selection, active task and attempt. A refresh can change future lessons while the learner reads feedback. The session still checks the selected version before showing actions. If the return check fails, go back to Today to review the assignment. The Playwright fixture in `npm run test:journey-ui` changes the plan version and then replaces the attempt while the result stays open. Only the first change permits the return.
+
+Run `python3 scripts/local-check.py --adaptive-e2e` in the paired backend. Follow the [new plan](screenshots/adaptive-plan.png), [weekly progress](screenshots/adaptive-week.png) [mobile calendar](screenshots/adaptive-month-mobile.png) and [recurring mistakes](screenshots/adaptive-mistakes.png). The fixture uses one grammar question per attempt. It tests the same-day mastery guard, without establishing long-term mastery or an IELTS band.
+
 - On stale evidence allow only confirmed resume. On unknown actions, missing tasks or conflicts, request a fresh snapshot and never replay a write. Distinguish loading, unavailable and genuinely empty states. Never present an unavailable bank as completed work.
 - After review, refresh the queue and dashboard. A review conflict triggers one queue reload. An empty queue offers a return link to Journey, which reloads the dashboard. After submission show pending assessment until projection catches up. Ignore late responses after account or track changes.
 - Exercise a new learner, an active task with due cards, a repeated independent error, depleted or revoked content, an offline return, session expiry and two accounts. Verify old dashboard payloads, version conflicts and no automated Coach send.

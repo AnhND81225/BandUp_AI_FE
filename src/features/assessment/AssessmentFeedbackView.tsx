@@ -165,7 +165,7 @@ export function AssessmentFeedbackView() {
       ? navigate(attempt.content.type === "WRITING_TASK_1" ? "writing-task1" : "writing-studio", {
           attempt: attempt.id,
         })
-      : navigate("learning-hub");
+      : navigate("learning-hub", { skill: "writing" });
   const waiting =
     !error &&
     (value?.status === "QUEUED" ||

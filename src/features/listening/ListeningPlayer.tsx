@@ -103,7 +103,7 @@ function Track({
       />
       <button
         className="listen-toggle"
-        aria-label={(playing ? "Pause " : "Play ") + label}
+        aria-label={tr(playing ? "Pause" : "Play") + " " + label}
         onClick={toggle}
       >
         <Icon size={18} fill="currentColor" />
@@ -125,7 +125,7 @@ function Track({
         )}
         <input
           type="range"
-          aria-label={"Seek " + label}
+          aria-label={tr("Seek") + " " + label}
           min={0}
           max={duration}
           step={0.05}
@@ -136,7 +136,7 @@ function Track({
           }
           value={position}
           disabled={!duration}
-          aria-valuetext={clock(position) + " of " + clock(duration)}
+          aria-valuetext={clock(position) + " " + tr("of") + " " + clock(duration)}
           onChange={(e) => {
             if (audio.current) {
               setPosition(e.target.valueAsNumber);
@@ -151,7 +151,7 @@ function Track({
       </div>
       <button
         className="listen-volume"
-        aria-label={(muted ? "Unmute " : "Mute ") + label}
+        aria-label={tr(muted ? "Unmute" : "Mute") + " " + label}
         onClick={() => {
           if (audio.current) audio.current.muted = !muted;
           setMuted(!muted);
@@ -224,7 +224,7 @@ export function ListeningPlayer({
                 <button
                   key={delta}
                   type="button"
-                  aria-label={delta < 0 ? "Back 10 seconds" : "Forward 10 seconds"}
+                  aria-label={tr(delta < 0 ? "Back 10 seconds" : "Forward 10 seconds")}
                   onClick={() => {
                     const el = audio.current;
                     if (!el || !Number.isFinite(el.duration)) return;
@@ -311,7 +311,7 @@ export function ListeningPlayer({
                   <button
                     key={cue.startMs}
                     aria-current={active === i ? "true" : undefined}
-                    aria-label={"Replay segment " + (i + 1) + ", " + cue.text}
+                    aria-label={tr("Replay segment") + " " + (i + 1) + ", " + cue.text}
                     onClick={() => play(i)}
                   >
                     <span>

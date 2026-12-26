@@ -130,6 +130,21 @@ export function pause(milliseconds: number, signal: AbortSignal) {
     signal.addEventListener("abort", abort, { once: true });
   });
 }
+// Two concurrent first reads can each set a different CSRF cookie. Wait only
+// for response headers so each caller still gets its own token and abort signal.
+let csrfReady = Promise.resolve();
+function fetchCsrf(init: RequestInit) {
+  const response = csrfReady.then(() => {
+    init.signal?.throwIfAborted();
+    return fetch("/api/v1/auth/csrf", init);
+  });
+  csrfReady = response.then(
+    () => undefined,
+    () => undefined,
+  );
+  return response;
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//"))
     throw new Error("Use an application API path.");
@@ -153,7 +168,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     : "Unable to confirm this change. Check its current state before retrying.";
   try {
     if (!read) {
-      const response = await fetch("/api/v1/auth/csrf", {
+      const response = await fetchCsrf({
         credentials: "same-origin",
         cache: "no-store",
         signal,
@@ -176,13 +191,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted();
-      const response = await fetch(`/api/v1${path}`, {
+      const options: RequestInit = {
         ...init,
         signal,
         headers,
         credentials: "same-origin",
         cache: read ? "no-store" : init.cache,
-      });
+      };
+      const response =
+        path === "/auth/csrf" && method === "GET"
+          ? await fetchCsrf(options)
+          : await fetch(`/api/v1${path}`, options);
       const wait = retryAfter(response.headers.get("Retry-After"));
       // One transient read retry; long server waits stay visible instead of retrying early.
       if (

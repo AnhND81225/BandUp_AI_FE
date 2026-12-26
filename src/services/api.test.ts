@@ -175,3 +175,54 @@ test("a native request deadline reports TIMEOUT without fabricating HTTP or repl
   );
   assert.equal(calls, 1);
 });
+
+test("overlapping study and submit requests establish one CSRF cookie without replay", async (t) => {
+  let cookie = "";
+  let issued = 0;
+  const writes: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url === "/api/v1/auth/csrf") {
+      const token = cookie || "fresh-" + ++issued;
+      await Promise.resolve();
+      cookie = token;
+      return Response.json({ token, headerName: "X-XSRF-TOKEN" });
+    }
+    writes.push(url);
+    const valid = new Headers(init.headers).get("X-XSRF-TOKEN") === cookie;
+    return Response.json({}, { status: valid ? 200 : 403 });
+  });
+  await Promise.all([
+    api("/profile/study-time", { method: "POST" }),
+    api("/practice/attempts/example/submit", { method: "POST" }),
+  ]);
+  assert.equal(issued, 1);
+  assert.deepEqual(writes.sort(), [
+    "/api/v1/practice/attempts/example/submit",
+    "/api/v1/profile/study-time",
+  ]);
+});
+
+test("a failed CSRF read releases the queue and a cancelled write stays cancelled", async (t) => {
+  let reads = 0;
+  const writes: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url === "/api/v1/auth/csrf") {
+      if (++reads === 1) throw new TypeError("connection lost");
+      return Response.json({ token: "ready", headerName: "X-XSRF-TOKEN" });
+    }
+    writes.push(url);
+    return Response.json({});
+  });
+  const controller = new AbortController();
+  const failed = api("/profile/study-time", { method: "POST" });
+  const cancelled = api("/practice/attempts", { method: "POST", signal: controller.signal });
+  controller.abort();
+  const next = api("/profile/preferences", { method: "PATCH" });
+  await Promise.all([
+    assert.rejects(failed, NetworkError),
+    assert.rejects(cancelled, { name: "AbortError" }),
+    next,
+  ]);
+  assert.equal(reads, 2);
+  assert.deepEqual(writes, ["/api/v1/profile/preferences"]);
+});

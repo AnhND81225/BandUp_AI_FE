@@ -1,3 +1,4 @@
+import { Benchmark, DatasetManager } from "./RagBenchmark";
 import { tr } from "../../i18n";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
 import { useState } from "react";
@@ -102,6 +103,7 @@ function ReviewAction({
       <button disabled={busy} className="ui-button self-start">
         {tr("Submit assigned review")}
       </button>
+
       {message ? <p role="alert">{message}</p> : null}
     </form>
   );
@@ -165,6 +167,13 @@ export function RagEvaluationPanel({
         only and cannot approve production activation.
       </p>
       {message ? <p role="status">{message}</p> : null}
+      <DatasetManager
+        author={canAuthor}
+        publish={canPublish}
+        review={canReview}
+        select={setSelected}
+        refresh={onSaved}
+      />{" "}
       {canAuthor ? (
         <details>
           <summary>Add evaluation case for independent review</summary>
@@ -347,15 +356,9 @@ export function RagEvaluationPanel({
           <p className="break-all">
             {tr("Target")} {report.target_index || "Current corpus"} · {report.model}
           </p>
-          <pre className="text-body-sm whitespace-pre-wrap break-words max-h-96 overflow-auto">
-            {JSON.stringify(report.metrics, null, 2)}
-          </pre>
-          <details>
-            <summary>{tr("Per-case result IDs")}</summary>
-            <pre className="text-body-sm overflow-auto max-h-80">
-              {JSON.stringify(report.outcomes, null, 2)}
-            </pre>
-          </details>
+          {["COMPLETED", "APPROVED", "REJECTED"].includes(report.state) && (
+            <Benchmark id={report.id} detail review={canReview && report.state === "COMPLETED"} />
+          )}
           {canReview && report.state === "COMPLETED" ? (
             <ReviewAction
               path={`/rag/reports/${report.id}/review`}

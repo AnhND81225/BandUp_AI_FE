@@ -8,12 +8,15 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
 const artifacts = fileURLToPath(new URL("../artifacts/rag-upload/", import.meta.url));
 const { chromium } = await import(process.env.BANDUP_PLAYWRIGHT_MODULE || "playwright");
+let exportHandler;
 const server = createServer(async (request, response) => {
+  if (exportHandler && request.url.includes("/export?")) return exportHandler(request, response);
   const path = resolve(root, "." + new URL(request.url, "http://localhost").pathname);
   if (path !== root && !path.startsWith(root + "/")) return response.writeHead(403).end();
   try {
+    const file = await readFile(path === root ? resolve(root, "index.html") : path);
     response.writeHead(200, { "Content-Type": ({ ".js": "text/javascript", ".css": "text/css", ".html": "text/html" })[extname(path)] || (path === root ? "text/html" : "application/octet-stream") });
-    response.end(await readFile(path === root ? resolve(root, "index.html") : path));
+    response.end(file);
   } catch { response.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -91,6 +94,11 @@ async function open(query="") {
 }
 try {
   await mkdir(artifacts,{recursive:true});
+  if(process.argv.includes("--benchmark")){
+    const {benchmark}=await import("./rag-benchmark.mjs");
+    await benchmark(page,open,artifacts,uuid,handler=>{exportHandler=handler;});
+    assert.deepEqual(errors,[]);
+  }else{
   for(const width of [320,390,768,1024,1440,1680]) {
     await page.setViewportSize({width,height:1000});
     await open("width="+width); await panel.getByText("No documents uploaded yet.").waitFor();
@@ -202,5 +210,5 @@ try {
   assert.equal(await page.getByRole("button",{name:"Upload and index",exact:true}).count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
   console.log("PASS direct RAG upload UI: file-only form, six responsive widths, CSRF, polling, retrieval eligibility and version, late response, invalidation and no context after removal, explicit retry/removal/cancel, failed-write recovery, malformed status rejection and viewer denial.");
-} catch(error) {console.error("Synthetic UI:",await page.locator("body").innerText(),errors,unexpected);throw error;}
+} } catch(error) {console.error("Synthetic UI:",await page.locator("body").innerText(),errors,unexpected);throw error;}
 finally {await context.unrouteAll({behavior:"ignoreErrors"});await context.close();await browser.close();server.close();}

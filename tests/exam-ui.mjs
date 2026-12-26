@@ -112,7 +112,9 @@ export function fixture(request, url) {
       const input = request.postDataJSON();
       assert.equal(input.expectedRevision, exam.section.revision);
       if (method === "PATCH") {
-        exam.section.answers = input.answers;
+        exam.section.answers = exam.section.position === 3
+          ? (input.writing?.trim() ? { writing: input.writing } : {})
+          : input.answers;
         exam.section.revision++;
       } else if (exam.section.position === 1) exam.section = current(2);
       else {
@@ -231,6 +233,39 @@ export async function check(page, origin, artifacts) {
   await click("Exam Center");
   await click("Exam results");
   await page.getByText("1 / 2 correct overall").waitFor();
+  // Resume a four-section attempt directly in Writing with an existing revision.
+  const completed = exam;
+  exam = {
+    ...exam,
+    state: "ACTIVE",
+    results: undefined,
+    sectionCount: 4,
+    section: {
+      position: 3,
+      revision: 4,
+      answers: { writing: "Existing draft" },
+      content: { type: "WRITING", title: "Public spaces", prompt: "Describe your town.", questions: [] },
+    },
+  };
+  await page.reload();
+  const essay = page.getByLabel("Your essay");
+  await essay.waitFor();
+  assert.equal(await essay.inputValue(), "Existing draft");
+  await essay.fill("First change");
+  await essay.fill("Second change");
+  await page.getByText(/No unsaved edits/).waitFor();
+  assert.equal(exam.section.revision, 5);
+  assert.equal(exam.section.answers.writing, "Second change");
+  await essay.fill("");
+  await click("Save essay");
+  await page.getByText("No saved response", { exact: true }).waitFor();
+  assert.equal(exam.section.revision, 6);
+  await essay.fill("   ");
+  await page.waitForTimeout(1100);
+  assert.equal(exam.section.revision, 6, "Empty drafts must not trigger a save loop");
+  assert.equal(await page.getByRole("button", { name: "Submit Writing" }).isEnabled(), true);
+  console.log("PASS Writing debounce, explicit clear and blank draft stability");
+  exam = completed;
   timeoutAt = "start";
   await page.reload();
   await page.getByRole("timer").waitFor();

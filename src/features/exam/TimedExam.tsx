@@ -52,6 +52,7 @@ export function TimedExam({ id }: { id: string }) {
     [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false),
     [remaining, setRemaining] = useState(0);
+  const [savingDraft, setSavingDraft] = useState(false);
   const deadline = useRef(0);
   const intent = useRef({ token: "", key: "" });
   function accept(data: Exam) {
@@ -76,11 +77,11 @@ export function TimedExam({ id }: { id: string }) {
     return () => c.abort();
   }, [id, reload]);
   useEffect(() => {
-    if (exam?.state !== "ACTIVE" || error) return;
+    if (exam?.state !== "ACTIVE") return;
     const timer = setInterval(() => {
       const left = Math.max(0, Math.ceil((deadline.current - performance.now()) / 1000));
       setRemaining(left);
-      if (!left && !busy) {
+      if (!left && !busy && !error) {
         clearInterval(timer);
         setReload((n) => n + 1);
       }
@@ -109,6 +110,7 @@ export function TimedExam({ id }: { id: string }) {
       setExam({ ...exam, section: { ...section, answers } });
     const token = section.position + "-" + section.revision;
     if (intent.current.token !== token) intent.current = { token, key: crypto.randomUUID() };
+    setSavingDraft(!submit && section.position === 3);
     setBusy(true);
     try {
       const data = await api<Exam>(
@@ -130,6 +132,7 @@ export function TimedExam({ id }: { id: string }) {
         setReload((n) => n + 1);
       else setError((err as Error).message);
     } finally {
+      setSavingDraft(false);
       setBusy(false);
     }
   }
@@ -203,6 +206,7 @@ export function TimedExam({ id }: { id: string }) {
                 <ExamResponse
                   id={id}
                   speaking={section.position === 4}
+                  savingDraft={savingDraft && !!remaining}
                   saved={section.answers as unknown as { writing?: string; mediaId?: string }}
                   disabled={busy || !!error || !remaining}
                   onChange={(value, submit) => change(section, submit ? undefined : {}, value)}

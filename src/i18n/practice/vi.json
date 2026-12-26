@@ -325,5 +325,16 @@
   "· assisted practice": "· luyện có hỗ trợ",
   "· projection": "· cập nhật",
   "· recognition confidence": "· độ tin cậy nhận dạng",
-  "· revision": "· phiên bản"
+  "· revision": "· phiên bản",
+  "Describe a place you enjoy visiting, and explain why.": "Hãy mô tả một nơi bạn thích đến và giải thích lý do.",
+  "Discard your unconfirmed transcript edits?": "Bỏ các chỉnh sửa chưa xác nhận trong bản chép lời?",
+  "Microphone permission was denied. Allow it in browser settings or use text practice below.": "Bạn đã từ chối quyền dùng micrô. Hãy cấp quyền trong cài đặt trình duyệt hoặc luyện tập bằng văn bản bên dưới.",
+  "The microphone is unavailable.": "Không thể dùng micrô.",
+  "Delete this recording, its transcript and related derived voice feedback?": "Xóa bản ghi này cùng bản chép lời và các nhận xét liên quan?",
+  "Your correction is stored separately from the original STT transcript.": "Bản chỉnh sửa của bạn được lưu riêng với bản chép lời tự động ban đầu.",
+  "The original STT transcript is retained.": "Bản chép lời tự động ban đầu vẫn được lưu.",
+  "corrected transcript": "đã sửa bản chép lời",
+  "original transcript confirmed": "đã xác nhận bản chép lời gốc",
+  "Open saved language review": "Mở nhận xét ngôn ngữ đã lưu",
+  "Open saved follow-up": "Mở câu hỏi tiếp nối đã lưu"
 }

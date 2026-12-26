@@ -325,5 +325,16 @@
   "· assisted practice": "· assisted practice",
   "· projection": "· projection",
   "· recognition confidence": "· recognition confidence",
-  "· revision": "· revision"
+  "· revision": "· revision",
+  "Describe a place you enjoy visiting, and explain why.": "Describe a place you enjoy visiting, and explain why.",
+  "Discard your unconfirmed transcript edits?": "Discard your unconfirmed transcript edits?",
+  "Microphone permission was denied. Allow it in browser settings or use text practice below.": "Microphone permission was denied. Allow it in browser settings or use text practice below.",
+  "The microphone is unavailable.": "The microphone is unavailable.",
+  "Delete this recording, its transcript and related derived voice feedback?": "Delete this recording, its transcript and related derived voice feedback?",
+  "Your correction is stored separately from the original STT transcript.": "Your correction is stored separately from the original STT transcript.",
+  "The original STT transcript is retained.": "The original STT transcript is retained.",
+  "corrected transcript": "corrected transcript",
+  "original transcript confirmed": "original transcript confirmed",
+  "Open saved language review": "Open saved language review",
+  "Open saved follow-up": "Open saved follow-up"
 }

@@ -285,7 +285,7 @@ export function RecordedSpeaking() {
     setSnapshot(null);
   }
   function canLeaveDraft() {
-    return !latestDirty.current || window.confirm("Discard your unconfirmed transcript edits?");
+    return !latestDirty.current || window.confirm(tr("Discard your unconfirmed transcript edits?"));
   }
   async function record() {
     setError("");
@@ -331,10 +331,12 @@ export function RecordedSpeaking() {
       if (!pending.signal.aborted)
         setError(
           reason instanceof DOMException && reason.name === "NotAllowedError"
-            ? "Microphone permission was denied. Allow it in browser settings or use text practice below."
+            ? tr(
+                "Microphone permission was denied. Allow it in browser settings or use text practice below.",
+              )
             : reason instanceof Error
               ? reason.message
-              : "The microphone is unavailable.",
+              : tr("The microphone is unavailable."),
         );
     }
   }
@@ -509,7 +511,7 @@ export function RecordedSpeaking() {
                 value={topic}
                 maxLength={500}
                 onChange={(event) => setTopic(event.target.value)}
-                placeholder="Describe a place you enjoy visiting, and explain why."
+                placeholder={tr("Describe a place you enjoy visiting, and explain why.")}
               />
               <div className="voice-actions">
                 <div>
@@ -618,7 +620,7 @@ export function RecordedSpeaking() {
                   )}
                   {(capturing || blob) && (
                     <button className="ui-button" onClick={discard} disabled={busy}>
-                      Discard recording
+                      {tr("Discard recording")}
                     </button>
                   )}
                 </div>
@@ -725,7 +727,9 @@ export function RecordedSpeaking() {
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Delete this recording, its transcript and related derived voice feedback?",
+                      tr(
+                        "Delete this recording, its transcript and related derived voice feedback?",
+                      ),
                     )
                   )
                     void action(async () => {
@@ -815,8 +819,10 @@ export function RecordedSpeaking() {
                       />
                       <p>
                         {edited
-                          ? "Your correction is stored separately from the original STT transcript."
-                          : "The original STT transcript is retained."}
+                          ? tr(
+                              "Your correction is stored separately from the original STT transcript.",
+                            )
+                          : tr("The original STT transcript is retained.")}
                       </p>
                       <button
                         className="ui-button"
@@ -837,7 +843,8 @@ export function RecordedSpeaking() {
               <li key={turn.mediaId}>
                 <strong>
                   {tr("Turn")} {i + 1}
-                  {turn.edited ? " · corrected transcript" : " · original transcript confirmed"}
+                  {" · "}
+                  {turn.edited ? tr("corrected transcript") : tr("original transcript confirmed")}
                 </strong>
                 <p className="whitespace-pre-wrap">{turn.transcript}</p>
               </li>
@@ -885,7 +892,9 @@ export function RecordedSpeaking() {
                 })
               }
             >
-              {tr("Open saved")} {saved.phase === "FINAL" ? "language review" : "follow-up"}{" "}
+              {saved.phase === "FINAL"
+                ? tr("Open saved language review")
+                : tr("Open saved follow-up")}{" "}
               {tr("· version")} {saved.version}
             </button>
           ))}

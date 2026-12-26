@@ -8,12 +8,14 @@ export function ExamResponse({
   speaking,
   saved,
   disabled,
+  savingDraft,
   onChange,
 }: {
   id: string;
   speaking: boolean;
   saved: ResponseData;
   disabled: boolean;
+  savingDraft: boolean;
   onChange: (value: ResponseData, submit: boolean) => Promise<void>;
 }) {
   const [text, setText] = useState(saved.writing ?? "");
@@ -29,6 +31,17 @@ export function ExamResponse({
     },
     [],
   );
+  // The room clock re-renders every second. It must not restart the debounce.
+  const save = useRef(onChange);
+  useEffect(() => {
+    save.current = onChange;
+  }, [onChange]);
+  const dirty = text !== (saved.writing ?? "") && !!(text.trim() || saved.writing);
+  useEffect(() => {
+    if (speaking || disabled || !dirty) return;
+    const timer = window.setTimeout(() => void save.current({ writing: text }, false), 800);
+    return () => window.clearTimeout(timer);
+  }, [speaking, disabled, dirty, text]);
   async function record() {
     const c = new AbortController();
     controller.current = c;
@@ -59,7 +72,7 @@ export function ExamResponse({
     }
   }
   return (
-    <fieldset className="reading-stack" disabled={disabled}>
+    <fieldset className="reading-stack" disabled={disabled && !savingDraft}>
       {speaking ? (
         <>
           <legend>{tr("Discuss the topic aloud in your own words")}</legend>
@@ -116,16 +129,20 @@ export function ExamResponse({
           </label>
           <p>
             {text.trim() ? text.trim().split(/\s+/).length : 0} {tr("words ·")}{" "}
-            {text === (saved.writing ?? "") ? "No unsaved edits" : "Unsaved edits"}
+            {dirty ? "Unsaved edits" : "No unsaved edits"}
           </p>
-          <button className="ui-button" onClick={() => onChange({ writing: text }, false)}>
+          <button
+            className="ui-button"
+            disabled={disabled}
+            onClick={() => onChange({ writing: text }, false)}
+          >
             {tr("Save essay")}
           </button>
         </>
       )}
       <button
         className="ui-button"
-        disabled={state !== "idle"}
+        disabled={disabled || state !== "idle"}
         onClick={() => onChange(speaking ? { mediaId: saved.mediaId } : { writing: text }, true)}
       >
         {speaking ? (saved.mediaId ? "Finish exam" : "Skip Speaking and finish") : "Submit Writing"}

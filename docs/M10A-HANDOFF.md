@@ -17,3 +17,9 @@ No FE API key/env needed; owner supplies keys only to ignored BE env. Personal t
 The topic and recorder share a responsive workspace. The timer uses the existing 180-second capture limit. Changing sessions resets consent. Save or discard the local preview before switching sessions. Refreshing the same completed transcription retains edits in memory. Changing recordings or sessions asks before dropping those edits. Reloading the browser still loses unsaved work.
 
 The full route browser suite covers consent, denial, generated audio through MediaRecorder, preview and track cleanup. The focused Speaking check also verifies transcript refresh and cancelled navigation with synthetic API responses. No provider or backend contract changed.
+
+Run `python3 scripts/local-check.py --speaking-e2e` alone in the sibling backend with Docker and dependencies installed in this checkout and the backend’s `scripts/browser`. The paired Playwright check signs in through Keycloak and opens Practice → Speaking → Part 2. The timer never requests microphone access. Record and review requires consent before recording and again checks it before saving. Denial, discard and local preview precede a single private upload. Leaving an active session releases the microphone without saving.
+
+The check reviews a simulated transcript, confirms an edit, asks a follow-up, opens cited language feedback and reloads the saved session. It checks English and Vietnamese review labels, private playback, access restrictions, cancellation and confirmed deletion. Browser recording and private storage run locally with a virtual microphone. The test does not measure real speech recognition or grading quality.
+
+The backend writes 13 pairs of full-page views to `artifacts/speaking/`. Examples include [recording](screenshots/speaking-e2e-recording.png), [mobile preview](screenshots/speaking-e2e-preview-mobile.png) and [Vietnamese review](screenshots/speaking-e2e-review-vi.png).

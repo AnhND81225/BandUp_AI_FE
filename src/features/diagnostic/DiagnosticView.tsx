@@ -20,8 +20,6 @@ import {
   saveAnswers,
   decodeAnswers,
   bankOutcome,
-  type Plan,
-  type Task,
   type BankContent,
   type BankOutcome,
 } from "../../services/adaptive";
@@ -31,32 +29,48 @@ import { commandKey } from "../../services/ai";
 function AssignedLessonLink({ attemptId }: { attemptId: string }) {
   const subject = useSessionSubject();
   const { navigate } = useAppStore();
-  const [assignment, setAssignment] = useState<{ plan: Plan; task: Task } | null>(null);
+  const [status, setStatus] = useState<"checking" | "ready" | "returning" | "failed">("checking");
   useEffect(() => {
+    if (status === "ready" || status === "failed") return;
+    const returning = status === "returning";
     const controller = new AbortController();
     async function check() {
-      const saved = JSON.parse(sessionRecovery.getItem(adaptiveSelectionKey(subject)) ?? "null");
-      if (saved?.attemptId !== attemptId || typeof saved.planId !== "string") return;
+      const key = adaptiveSelectionKey(subject);
+      const raw = sessionRecovery.getItem(key);
+      const saved = JSON.parse(raw ?? "null");
+      if (saved?.attemptId !== attemptId || typeof saved.planId !== "string") return false;
+      // Assessment can refresh other tasks while the learner reads the result.
       const plan = await getPlan(saved.planId, controller.signal);
       const task = plan.tasks.find(
         (t) => t.id === saved.taskId && t.attemptId === attemptId && t.state === "ACTIVE",
       );
-      if (!controller.signal.aborted && task && plan.id === saved.planId) {
-        setAssignment({ plan, task });
-      }
-    }
-    // This shortcut is optional. A missing assignment must not hide a scored result.
-    check().catch(() => {});
-    return () => controller.abort();
-  }, [attemptId, subject]);
-  if (!assignment) return null;
-  return (
-    <ActionPillButton
-      onClick={() => {
-        rememberAssignment(subject, assignment.plan, assignment.task);
+      if (
+        controller.signal.aborted ||
+        !task ||
+        plan.id !== saved.planId ||
+        raw !== sessionRecovery.getItem(key)
+      )
+        return false;
+      if (returning) {
+        rememberAssignment(subject, plan, task);
         navigate("learning-session");
-      }}
-    >
+      }
+      return true;
+    }
+    check()
+      .catch(() => false)
+      .then((ok) => {
+        if (controller.signal.aborted) return;
+        if (ok) setStatus("ready");
+        else if (returning) setStatus("failed");
+      });
+    return () => controller.abort();
+  }, [attemptId, subject, status, navigate]);
+  if (status === "failed")
+    return <p role="status">{tr("Check your current assignment in Learning Journey.")}</p>;
+  if (status === "checking") return null;
+  return (
+    <ActionPillButton loading={status === "returning"} onClick={() => setStatus("returning")}>
       {tr("Return to assigned lesson")}
     </ActionPillButton>
   );

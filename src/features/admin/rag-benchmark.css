@@ -1,0 +1,86 @@
+.rag-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+  padding: clamp(12px, 2vw, 26px);
+  background: #f5f8fd;
+  color: #11284a;
+  border: 1px solid #e0e8f5;
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.rag-bench :is(header, form, footer) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rag-bench header {
+  justify-content: space-between;
+}
+.rag-bench h3 {
+  font-size: 26px;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.rag-bench h4 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.rag-bench :is(small, span) {
+  font-size: 13px;
+  color: #486081;
+}
+.rag-bench :is(input, select, label, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.rag-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+.rag-bench article {
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  border: 1px solid #e2e9f4;
+}
+.rag-values article > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 12px;
+}
+.rag-values progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 6px;
+  margin-top: 5px;
+  accent-color: #5673e9;
+}
+.rag-values article > div:last-child progress {
+  accent-color: #128375;
+}
+.rag-scroll {
+  overflow: auto;
+}
+.rag-bench table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.rag-bench :is(th, td) {
+  padding: 9px;
+  text-align: right;
+  border-bottom: 1px solid #dce5f4;
+}
+.rag-bench tr th:first-child {
+  text-align: left;
+}
+.rag-bench blockquote {
+  padding: 12px;
+  border-left: 3px solid #5979fa;
+  margin: 12px 0;
+}

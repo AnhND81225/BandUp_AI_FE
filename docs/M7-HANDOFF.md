@@ -28,3 +28,11 @@ Use Advanced content workflows → Test retrieval with a publisher grant. Confir
 Run `node tests/rag-upload-ui.mjs` and `node tests/settings-ui.mjs --coach` with the README browser setup. The first checks publisher access, upload, indexing, query confirmation, document version, delayed results and removal. The second uses a separate learner fixture for saved citations and unavailable evidence. The [backend CI run](https://github.com/AnhND81225/BandUp_AI_BE/actions/runs/51358652062) on 3bbda7d exercised direct upload and revocation before the separate saved Coach check. [Backend PR 60](https://github.com/AnhND81225/BandUp_AI_BE/pull/60) adds a check for the same upload in a saved Coach reply before and after revocation. The provider is simulated. No live model quality claim follows from this check.
 
 Verification uses tests/rag-upload-ui.mjs against synthetic data at six widths, the Admin presentation and full route suites, and the backend RAG, parser, assessment and AI integration suites. It does not measure live retrieval relevance or certify production quality.
+
+## RAG benchmark
+
+Use the paired backend's `docs/engineering/RAG-BENCHMARK.md` and offline inventory check. The JSON importer accepts up to 4 MB. Browse datasets loads pages of 50 and checks the ID count before selection. Confirm each review with evidence. The server checks assignment, current version and corpus eligibility. Refresh after a conflict before deciding again.
+
+Compare retrieval shows Recall@5, Precision@5, MRR, nDCG@10, Faithfulness, Citation Accuracy, per-stage latency and cost estimates. Apply filters before exporting. Match the report ID and both report and review versions. Missing observations display a dash. Learner timing covers server jobs, including queue and retries. Benchmark ranking time measures extra evaluation work.
+
+After the envDir-disabled build, run `node tests/rag-upload-ui.mjs --benchmark` with the existing Playwright setup, then `node tests/rag-upload-ui.mjs` and `npm run test:rounded-ui`. Screenshots show synthetic fixtures for [desktop](screenshots/rag-benchmark.png), [mobile](screenshots/rag-benchmark-mobile.png) and [review](screenshots/rag-review.png). They do not establish model quality.

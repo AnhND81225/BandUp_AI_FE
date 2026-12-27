@@ -1,3 +1,4 @@
+import { Benchmark, JobLatency } from "./RagBenchmark";
 import { tr } from "../../i18n";
 import { RetrievalMetrics } from "./RetrievalMetrics";
 import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
@@ -95,6 +96,7 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
       ) : metrics ? (
         <>
           <RetrievalMetrics retrieval={metrics.retrieval} />
+          <JobLatency />
           <p>
             Provider usage and estimated cost appear in the AI ledger. Simulated reports do not
             certify production quality.
@@ -105,9 +107,9 @@ export function RagMetricsView({ operate }: { operate: boolean }) {
                 {report.id} · <StatusBadge state={report.state} /> ·{" "}
                 {displayLabel(report.providerMode || "Pending")}
               </summary>
-              <pre className="text-body-sm max-h-80 overflow-auto">
-                {JSON.stringify(report.metrics, null, 2)}
-              </pre>
+              {["COMPLETED", "APPROVED", "REJECTED"].includes(report.state) && (
+                <Benchmark id={report.id} />
+              )}
             </details>
           ))}
         </>

@@ -4,7 +4,8 @@ const attempt = "10000000-0000-4000-8000-000000000001";
 const thread = { id: "thread", kind: "COACH", attempt_id: attempt };
 const messages = [];
 const job = { id: "job", state: "QUEUED", errorCode: null, result: null, version: 1 };
-let posts = 0,
+let unavailable = false,
+  posts = 0,
   polls = 0,
   finish = false;
 export function fixture(request, url) {
@@ -33,6 +34,7 @@ export function fixture(request, url) {
     assert.equal(url.searchParams.get("attemptId"), attempt);
     return { body: [thread] };
   }
+  if (unavailable && path === "/ai/coach/threads/thread") return { status: 503, body: {} };
   if (path === "/ai/coach/threads/thread")
     return { body: { ...thread, messages, jobs: posts ? [job] : [] } };
   if (path === "/ai/coach/threads/thread/messages" && request.method() === "POST") {
@@ -135,6 +137,17 @@ export async function check(page, origin, artifacts) {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1280, height: 800 });
+  unavailable = true;
+  await input.fill("Keep this draft");
+  await button("Refresh saved conversation").click();
+  await page.getByText(/Could not verify saved replies/).waitFor();
+  await page.getByRole("log").getByText(question).waitFor();
+  assert.equal(await page.getByText(/Start with your position|Sources \(1\)/).count(), 0);
+  assert.equal(await input.inputValue(), "Keep this draft");
+  unavailable = false;
+  await button("Refresh saved conversation").click();
+  await page.getByText(/Start with your position/).waitFor();
+  assert.equal(posts, 1);
   messages[1].groundingStatus = "UNAVAILABLE";
   job.state = "REVIEW_NEEDED";
   await button("Refresh saved conversation").click();

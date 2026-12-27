@@ -12,4 +12,8 @@ The sidebar and expanded view share source excerpts, attribution, HTTPS links an
 
 ## Verification
 
+From the paired backend, run `python3 scripts/local-check.py --coach-e2e` with Docker and the existing browser dependencies. It signs in two disposable learners, opens Coach before a draft exists, saves a guided Writing draft, sends one question and compares the displayed quote with the job and saved thread. A peer cannot read the conversation. After the disposable publisher revokes the evidence, refresh must keep the question and remove the answer and citation. Desktop and mobile screenshots go to `artifacts/coach/`.
+
+On a failed conversation read, the panel retains user messages and the unsent draft and hides assistant replies. Refresh again to load the latest verified history. The browser fixture injects HTTP 503 and checks recovery without a second send.
+
 Build with Vite and `envDir: false`. With the existing browser harness configured, run `node tests/settings-ui.mjs --coach`. The isolated Chrome fixture covers missing context, switching views with a draft, a pending reply across reload, a single message POST, manual refresh, review status and the 320px layout. It uses synthetic responses and makes no live provider call.

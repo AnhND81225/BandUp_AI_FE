@@ -153,6 +153,8 @@
   "Revisit recurring mistakes from saved attempts and find relevant practice.": "Revisit recurring mistakes from saved attempts and find relevant practice.",
   "Running": "Running",
   "Save Changes": "Save Changes",
+  "We can’t verify the sources for this reply. Refresh the conversation to check again.": "We can’t verify the sources for this reply. Refresh the conversation to check again.",
+  "Could not verify saved replies. Refresh the conversation to try again.": "Could not verify saved replies. Refresh the conversation to try again.",
   "Saved conversation": "Saved conversation",
   "Saved on server": "Saved on server",
   "Saved writing work": "Saved writing work",

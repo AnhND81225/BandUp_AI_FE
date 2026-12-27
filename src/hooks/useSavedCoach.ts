@@ -10,6 +10,7 @@ import {
   type AiJob,
   type Thread,
 } from "../services/ai";
+import { tr } from "../i18n";
 import { recoveryGet } from "../services/recoveryStorage";
 import { appLocation } from "../services/routes";
 import type { CoachMessage } from "../types/bandup";
@@ -36,7 +37,9 @@ export function useSavedCoach(subject: string, locationKey: string) {
         role: message.role === "USER" ? "user" : "assistant",
         text:
           message.groundingStatus === "UNAVAILABLE"
-            ? "We can’t verify the sources for this reply. Refresh the conversation to check again."
+            ? tr(
+                "We can’t verify the sources for this reply. Refresh the conversation to check again.",
+              )
             : message.text,
         ...(message.role === "ASSISTANT" && message.groundingStatus === "GROUNDED"
           ? {
@@ -94,11 +97,13 @@ export function useSavedCoach(subject: string, locationKey: string) {
           if (thread) return syncThread(thread.id, signal);
           setMessages({});
         })
-        .catch((error) => {
-          if (!signal.aborted)
-            showError(
-              error instanceof Error ? error.message : "Could not load the saved conversation.",
-            );
+        .catch(() => {
+          if (signal.aborted) return;
+          // A failed read cannot reconfirm that previously cited sources are still available.
+          setMessages((rows) => ({
+            saved: (rows.saved ?? []).filter((message) => message.role === "user"),
+          }));
+          showError(tr("Could not verify saved replies. Refresh the conversation to try again."));
         })
         .finally(() => {
           if (!signal.aborted) {

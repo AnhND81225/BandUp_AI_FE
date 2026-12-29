@@ -56,6 +56,11 @@ export function useSavedCoach(subject: string, locationKey: string) {
       ...rows,
       saved: [...(rows.saved ?? []), { id: crypto.randomUUID(), role: "error", text: message }],
     }));
+  function hideUnverifiedReplies() {
+    setMessages((rows) => ({
+      saved: (rows.saved ?? []).filter((message) => message.role === "user"),
+    }));
+  }
   async function syncThread(id: string, signal: AbortSignal, submitted?: AiJob) {
     const thread = await getThread(id, signal);
     signal.throwIfAborted();
@@ -100,9 +105,7 @@ export function useSavedCoach(subject: string, locationKey: string) {
         .catch(() => {
           if (signal.aborted) return;
           // A failed read cannot reconfirm that previously cited sources are still available.
-          setMessages((rows) => ({
-            saved: (rows.saved ?? []).filter((message) => message.role === "user"),
-          }));
+          hideUnverifiedReplies();
           showError(tr("Could not verify saved replies. Refresh the conversation to try again."));
         })
         .finally(() => {
@@ -138,10 +141,12 @@ export function useSavedCoach(subject: string, locationKey: string) {
       onSaved?.();
       await syncThread(thread, signal, job);
     } catch (error) {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        if (accepted) hideUnverifiedReplies();
         showError(
           `${accepted ? "Your message is saved; its response could not be confirmed. " : ""}${error instanceof Error ? error.message : "Check the saved conversation before retrying."}`,
         );
+      }
     } finally {
       if (!signal.aborted) {
         setLoading(false);

@@ -1,3 +1,4 @@
+import { ingestionMessage } from "./ingestionMessage";
 import { ContentLibrary } from "./ContentLibrary";
 import { tr } from "../../i18n";
 import { DiagnosticBank } from "./DiagnosticBank";
@@ -420,7 +421,8 @@ export function ContentAdminView({ permissions }: { permissions: string[] }) {
               {ingest.map((job) => (
                 <article key={job.id} className="ui-panel border border-border p-md">
                   <p>
-                    {job.id} · <StatusBadge state={job.state} /> · {job.error_code}
+                    {job.id} · <StatusBadge state={job.state} />{" "}
+                    {job.error_code && ingestionMessage(job.error_code)}
                   </p>
                   {["FAILED", "CANCELLED"].includes(job.state) ? (
                     <button

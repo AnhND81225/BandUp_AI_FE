@@ -239,6 +239,11 @@ try {
     extraFixture = suite.fixture;
     await suite.check(page, origin);
     assert.deepEqual(errors, []);
+  } else if (process.argv.includes("--coach-v5")) {
+    const suite = await import("./coach-v5.mjs");
+    extraFixture = suite.fixture;
+    await suite.check(page, origin);
+    assert.deepEqual(errors, []);
   } else if (process.argv.includes("--coach")) {
     const coach = await import("./coach-ui.mjs");
     extraFixture = coach.fixture;

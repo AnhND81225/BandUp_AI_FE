@@ -188,6 +188,14 @@ try {
   assert.equal(mutations.length,3,"Failed writes are not retried automatically");
   assert.ok(await panel.getByRole("button",{name:"Upload and index",exact:true}).isDisabled());
   failUpload=false;
+  for (const [code,text] of [["AI_EMBEDDING_TIMEOUT","embedding provider timed out"],["RAG_EMBEDDING_SERVICE_TIMEOUT","internal indexing request timed out"],["AI_EMBEDDING_IO_UNKNOWN","connection was interrupted"]]) {
+    rows=[{...document,state:"FAILED",jobState:"FAILED",jobVersion:2,errorCode:code}];
+    await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
+    await panel.getByText(text,{exact:false}).waitFor();
+    await panel.getByText("The charge is unknown.",{exact:false}).waitFor();
+    assert.equal(await panel.getByText(code,{exact:false}).count(),0);
+    assert.equal(mutations.length,3);
+  }
   rows=[{...document,state:"FAILED",jobState:"FAILED",jobVersion:2,errorCode:"RAG_INGESTION_FAILED"}];
   await panel.getByRole("button",{name:"Refresh documents",exact:true}).click();
   await checkPresentation(page);

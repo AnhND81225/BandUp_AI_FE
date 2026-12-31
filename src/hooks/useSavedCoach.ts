@@ -7,13 +7,99 @@ import {
   ownCoach,
   sendMessage,
   waitForJob,
-  type AiJob,
+  type CoachJob,
   type Thread,
 } from "../services/ai";
 import { tr } from "../i18n";
 import { recoveryGet } from "../services/recoveryStorage";
 import { appLocation } from "../services/routes";
 import type { CoachMessage } from "../types/bandup";
+
+function coachReviewMessage(code: string | null) {
+  switch (code) {
+    case "COACH_PROVIDER_TIMEOUT":
+      return tr(
+        "Your question was saved. The reply needs review. The provider timed out. Refresh the conversation instead of resending.",
+      );
+    case "COACH_PROVIDER_IO_UNKNOWN":
+      return tr(
+        "Your question was saved. The reply needs review. The provider connection was interrupted. Refresh the conversation instead of resending.",
+      );
+    case "AI_CALL_OUTCOME_UNKNOWN":
+      return tr(
+        "Your question was saved. The reply needs review. The provider outcome is unknown. Refresh the conversation instead of resending.",
+      );
+    case "COACH_LANGUAGE_MISMATCH":
+      return tr(
+        "Your question was saved. The reply needs review because its language did not match your request.",
+      );
+    case "COACH_AGREEMENT_UNVERIFIED":
+      return tr(
+        "Your question was saved. We could not verify how the reply explains subject-verb agreement. It needs review.",
+      );
+    case "COACH_AGREEMENT_INCONSISTENT":
+      return tr(
+        "Your question was saved. The reply needs review because it may give conflicting advice about subject-verb agreement.",
+      );
+    case "COACH_REFERENCE_MISMATCH":
+      return tr(
+        "Your question was saved. The reply needs review because it may refer to the wrong example or topic.",
+      );
+    case "COACH_EDIT_SCOPE_INVALID":
+      return tr(
+        "Your question was saved. The reply needs review because it changed more than you requested.",
+      );
+    case "COACH_CITATION_NULL":
+      return tr("Your question was saved. The reply needs review because a citation was missing.");
+    case "COACH_CITATION_SOURCE_MISSING":
+      return tr(
+        "Your question was saved. The reply needs review because a source reference was missing.",
+      );
+    case "COACH_EVIDENCE_ID_MISSING":
+      return tr(
+        "Your question was saved. The reply needs review because no evidence reference was provided.",
+      );
+    case "COACH_EVIDENCE_ID_UNKNOWN":
+      return tr(
+        "Your question was saved. The reply needs review because the evidence reference did not match a passage.",
+      );
+    case "COACH_REWRITE_FORMAT_INVALID":
+      return tr(
+        "Your question was saved. The reply needs review because the rewritten example did not follow the requested format.",
+      );
+    case "COACH_CITATION_SOURCE_UNKNOWN":
+      return tr(
+        "Your question was saved. The reply needs review because the source reference was invalid for this question.",
+      );
+    case "COACH_CITATION_CHUNK_UNKNOWN":
+      return tr(
+        "Your question was saved. The reply needs review because the cited passage was not retrieved.",
+      );
+    case "COACH_CITATION_VERSION_MISMATCH":
+      return tr(
+        "Your question was saved. The reply needs review because the source version did not match.",
+      );
+    case "COACH_CITATION_QUOTE_EMPTY":
+      return tr("Your question was saved. The reply needs review because the quotation was empty.");
+    case "COACH_CITATION_QUOTE_MISMATCH":
+      return tr(
+        "Your question was saved. The reply needs review because the quotation did not match the source exactly.",
+      );
+    case "COACH_CITATION_SOURCE_REJECTED":
+      return tr(
+        "Your question was saved. The reply needs review because the source could not be reverified.",
+      );
+    case "COACH_CITATIONS_MISSING":
+    case "COACH_CITATIONS_EXCESS":
+    case "RAG_CITATION_INVALID":
+    case "COACH_REFUSAL_SCOPE_INVALID":
+      return tr(
+        "Your question was saved. The reply needs review because its sources could not be verified.",
+      );
+    default:
+      return tr("Your question was saved. The reply needs review.");
+  }
+}
 
 export function useSavedCoach(subject: string, locationKey: string) {
   const [coachMessages, setMessages] = useState<Record<string, CoachMessage[]>>({});
@@ -44,6 +130,8 @@ export function useSavedCoach(subject: string, locationKey: string) {
         ...(message.role === "ASSISTANT" && message.groundingStatus === "GROUNDED"
           ? {
               groundingStatus: message.groundingStatus,
+              responseLanguage: message.responseLanguage,
+              responseKind: message.responseKind,
               citations: message.citations,
               providerMode: message.providerMode,
               learnerContextNotice: message.learnerContextNotice,
@@ -61,11 +149,11 @@ export function useSavedCoach(subject: string, locationKey: string) {
       saved: (rows.saved ?? []).filter((message) => message.role === "user"),
     }));
   }
-  async function syncThread(id: string, signal: AbortSignal, submitted?: AiJob) {
+  async function syncThread(id: string, signal: AbortSignal, submitted?: CoachJob) {
     const thread = await getThread(id, signal);
     signal.throwIfAborted();
     show(thread);
-    let job = submitted ?? thread.jobs[0];
+    let job: Pick<CoachJob, "id" | "state" | "errorCode"> = submitted ?? thread.jobs[0];
     if (!job) return;
     if (["QUEUED", "RUNNING", "CANCEL_REQUESTED"].includes(job.state)) {
       job = await waitForJob(job.id, signal);
@@ -75,13 +163,13 @@ export function useSavedCoach(subject: string, locationKey: string) {
     }
     if (job.state !== "COMPLETED") {
       showError(
-        "Your question was saved. " +
-          (job.state === "REVIEW_NEEDED"
-            ? "The reply needs review."
-            : job.state === "CANCELLED"
-              ? "The reply was cancelled."
-              : "The coach could not respond.") +
-          (job.errorCode ? " (" + job.errorCode + ")" : ""),
+        job.state === "REVIEW_NEEDED"
+          ? coachReviewMessage(job.errorCode)
+          : job.state === "CANCELLED"
+            ? tr("Your question was saved. The reply was cancelled.")
+            : job.errorCode === "RAG_NO_CONTEXT"
+              ? tr("Your question was saved. No verified source is available for this task.")
+              : tr("Your question was saved. The coach could not respond."),
       );
     }
   }
@@ -140,11 +228,13 @@ export function useSavedCoach(subject: string, locationKey: string) {
       accepted = true;
       onSaved?.();
       await syncThread(thread, signal, job);
-    } catch (error) {
+    } catch {
       if (!signal.aborted) {
         if (accepted) hideUnverifiedReplies();
         showError(
-          `${accepted ? "Your message is saved; its response could not be confirmed. " : ""}${error instanceof Error ? error.message : "Check the saved conversation before retrying."}`,
+          accepted
+            ? tr("Your message is saved. Refresh the conversation to check for a reply.")
+            : tr("Check the saved conversation before retrying."),
         );
       }
     } finally {

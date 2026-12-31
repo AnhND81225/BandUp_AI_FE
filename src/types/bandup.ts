@@ -34,8 +34,10 @@ export interface LearnerProfile {
 }
 
 export interface CoachEvidence {
+  responseLanguage?: "en" | "vi";
+  responseKind?: "ANSWER" | "INSUFFICIENT_EVIDENCE" | "PRIVACY" | "FABRICATION";
   groundingStatus?: "GROUNDED" | "UNAVAILABLE";
-  providerMode?: "OPENAI" | "SIMULATED";
+  providerMode?: "OPENAI" | "SIMULATED" | "POLICY";
   learnerContextNotice?: string;
   citations?: {
     chunkId: string;

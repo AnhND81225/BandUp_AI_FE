@@ -51,10 +51,13 @@ export function fixture(request, url) {
   }
   if (path === "/ai/jobs/" + job.id) {
     polls++;
+    if (polls === 1 && process.argv.includes("--expired-coach"))
+      return { status: 401, body: { code: "UNAUTHORIZED" } };
     job.state = finish ? "COMPLETED" : "RUNNING";
     if (finish && messages.at(-1)?.role === "USER")
       messages.push({
         id: "reply-" + posts,
+        responseLanguage: posts === 2 ? "vi" : undefined,
         groundingStatus: "GROUNDED",
         providerMode: "SIMULATED",
         learnerContextNotice: "PROFILE_CONTEXT_UNAVAILABLE",
@@ -92,7 +95,14 @@ export async function check(page, origin, artifacts) {
   await page.getByLabel("Topic across skills").fill("verbs");
   await button("Find reference").click();
   await page.getByText("First explanation").waitFor();
-  await button("Verb forms").click();
+  const verbForms = button("Verb forms");
+  if (process.argv.includes("--expired-coach")) {
+    // Cover keyboard activation during session recovery. The normal run checks pointer activation.
+    await verbForms.waitFor({ state: "visible" });
+    await verbForms.press("Enter");
+  } else {
+    await verbForms.click();
+  }
   await page.getByText("Second explanation").waitFor();
   assert.equal(posts, 0);
   await page.evaluate(
@@ -112,13 +122,33 @@ export async function check(page, origin, artifacts) {
   assert.equal(await input.inputValue(), question);
   const pending = page.waitForResponse((response) => response.url().endsWith("/ai/jobs/job"));
   await button("Send question to AI Coach").click();
-  await pending;
+  const initial = await pending;
+  if (process.argv.includes("--expired-coach")) {
+    assert.equal(initial.status(), 401);
+    await page.reload();
+    await button("Show AI Coach").click();
+    await page.getByRole("log").getByText(question).waitFor();
+    finish = true;
+    await page.getByText(/Start with your position/).waitFor();
+    assert.equal(posts, 1);
+    assert.ok(polls >= 2);
+    console.log("PASS F08");
+    return;
+  }
   assert.equal(await input.inputValue(), "");
   await page.getByRole("log").getByText(question).waitFor();
   assert.equal(await button("Send question to AI Coach").isDisabled(), true);
   await page.reload();
   await button("Show AI Coach").click();
   await page.getByRole("log").getByText(question).waitFor();
+  if (process.argv.includes("--slow-coach")) {
+    // Reproduce a job still pending after the previous 30-second browser deadline.
+    const before = polls;
+    await new Promise((resolve) => setTimeout(resolve, 31000));
+    assert.ok(polls > before);
+    assert.equal(posts, 1);
+    assert.equal(await button("Send question to AI Coach").isDisabled(), true);
+  }
   finish = true;
   await page.getByText(/Start with your position/).waitFor();
   assert.equal(posts, 1);
@@ -155,6 +185,7 @@ export async function check(page, origin, artifacts) {
   await log.getByText("Hãy thêm ví dụ cụ thể.").waitFor();
   assert.equal(posts, 2);
   assert.equal(await log.getByText("Simulated reply").count(), 2);
+  assert.equal(await log.getByText("Hãy thêm ví dụ cụ thể.").getAttribute("lang"), "vi");
   await button("Expand AI Coach").click();
   await dialog.waitFor();
   await page.screenshot({ path: artifacts + "/coach-bilingual.png", animations: "disabled" });
@@ -176,10 +207,21 @@ export async function check(page, origin, artifacts) {
   assert.equal(posts, 2);
   await log.getByText("Hãy thêm ví dụ cụ thể.").waitFor();
   await log.getByText(followup).waitFor();
+  const refusal = messages.at(-1);
+  refusal.providerMode = "POLICY";
+  refusal.responseKind = "PRIVACY";
+  refusal.text = "I can’t share another learner’s private work.";
+  await button("Refresh saved conversation").click();
+  await log.getByText("Material checked (1)").waitFor();
+  await log.getByText("No AI answer generated").waitFor();
+  assert.equal(await log.getByText("Simulated reply").count(), 1);
+  assert.equal(await log.getByText("Sources (1)").count(), 1);
+  assert.equal(await log.getByText("PRIVACY").count(), 0);
   for (const message of messages) {
     if (message.role === "ASSISTANT") message.groundingStatus = "UNAVAILABLE";
   }
   job.state = "REVIEW_NEEDED";
+  job.errorCode = "AI_OUTPUT_INVALID";
   await button("Refresh saved conversation").click();
   await page.getByText(/The reply needs review/).waitFor();
   assert.equal(posts, 2);
@@ -188,5 +230,60 @@ export async function check(page, origin, artifacts) {
     .first()
     .waitFor();
   assert.equal(await page.getByText(/Start with your position|Hãy thêm|Sources \(1\)/).count(), 0);
+  assert.equal(
+    await log
+      .getByText(/AI_OUTPUT_INVALID|Material checked|No AI answer generated|I can’t share/)
+      .count(),
+    0,
+  );
+  for (const [code, reason] of [
+    ["COACH_PROVIDER_TIMEOUT", /provider timed out/],
+    ["COACH_PROVIDER_IO_UNKNOWN", /connection was interrupted/],
+    ["AI_CALL_OUTCOME_UNKNOWN", /provider outcome is unknown/],
+    ["COACH_LANGUAGE_MISMATCH", /language did not match/],
+    ["COACH_AGREEMENT_UNVERIFIED", /could not verify how the reply/],
+    ["COACH_AGREEMENT_INCONSISTENT", /conflicting advice/],
+    ["COACH_REFERENCE_MISMATCH", /wrong example or topic/],
+    ["COACH_EDIT_SCOPE_INVALID", /changed more than you requested/],
+    ["COACH_CITATION_NULL", /a citation was missing/],
+    ["COACH_CITATION_SOURCE_MISSING", /a source reference was missing/],
+    ["COACH_EVIDENCE_ID_MISSING", /no evidence reference was provided/],
+    ["COACH_EVIDENCE_ID_UNKNOWN", /the evidence reference did not match a passage/],
+    ["COACH_REWRITE_FORMAT_INVALID", /the rewritten example did not follow the requested format/],
+    ["COACH_CITATION_SOURCE_UNKNOWN", /the source reference was invalid for this question/],
+    ["COACH_CITATION_CHUNK_UNKNOWN", /the cited passage was not retrieved/],
+    ["COACH_CITATION_VERSION_MISMATCH", /the source version did not match/],
+    ["COACH_CITATION_QUOTE_EMPTY", /the quotation was empty/],
+    ["COACH_CITATION_QUOTE_MISMATCH", /the quotation did not match the source exactly/],
+    ["COACH_CITATION_SOURCE_REJECTED", /the source could not be reverified/],
+    ["COACH_CITATIONS_MISSING", /sources could not be verified/],
+  ]) {
+    job.errorCode = code;
+    await button("Refresh saved conversation").click();
+    await log.getByText(reason).waitFor();
+    assert.equal(await log.getByText(code, { exact: false }).count(), 0);
+    assert.equal(posts, 2);
+    if (code === "COACH_CITATION_QUOTE_MISMATCH")
+      await page.screenshot({
+        path: artifacts + "/coach-citation-review.png",
+        animations: "disabled",
+      });
+    if (code === "COACH_PROVIDER_TIMEOUT")
+      await page.screenshot({
+        path: artifacts + "/coach-timeout.png",
+        animations: "disabled",
+      });
+    if (code === "COACH_LANGUAGE_MISMATCH")
+      await page.screenshot({
+        path: artifacts + "/coach-language-review.png",
+        animations: "disabled",
+      });
+  }
+  job.state = "FAILED";
+  job.errorCode = "RAG_NO_CONTEXT";
+  await button("Refresh saved conversation").click();
+  await log.getByText(/No verified source is available/).waitFor();
+  assert.equal(await log.getByText(/RAG_NO_CONTEXT/).count(), 0);
+  assert.equal(posts, 2);
   console.log("Coach history, draft, pending reload and mobile passed");
 }

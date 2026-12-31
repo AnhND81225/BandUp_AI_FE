@@ -1,6 +1,7 @@
+import { ingestionMessage } from "./ingestionMessage";
 import { tr } from "../../i18n";
 import { ActionPillButton } from "../../components/common/ActionPillButton";
-import { StatusBadge, displayLabel } from "../../components/common/StatusBadge";
+import { StatusBadge } from "../../components/common/StatusBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   knowledgeUploads,
@@ -276,10 +277,7 @@ export function KnowledgeUploadPanel({ invalidateRetrieval }: { invalidateRetrie
               />
             )}
             {row.errorCode ? (
-              <p className="break-words">
-                {displayLabel(row.errorCode)}. Check AI service availability before requesting a
-                retry.
-              </p>
+              <p className="break-words">{ingestionMessage(row.errorCode)}</p>
             ) : null}
             <div className="flex flex-wrap gap-md">
               {row.state === "FAILED" ? (

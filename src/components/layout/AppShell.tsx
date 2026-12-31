@@ -373,12 +373,17 @@ export function AppShell({
                 <div key={m.id} className={"coach-message coach-" + m.role}>
                   <strong className="font-label text-label-sm">
                     {m.role === "user"
-                      ? "You"
+                      ? tr("You")
                       : m.role === "error"
-                        ? "Conversation update"
+                        ? tr("Conversation update")
                         : "AI Coach"}
                   </strong>
-                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+                  <p
+                    lang={m.responseLanguage}
+                    className="whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  >
+                    {m.text}
+                  </p>
                   {m.role === "assistant" && <ReplySources reply={m} />}
                 </div>
               ))}

@@ -16,6 +16,10 @@ export interface AiJob {
   result: Feedback | null;
   version: number;
 }
+// Coach renders reverified messages from the thread, never the raw model result.
+export type CoachJob = Omit<AiJob, "result"> & {
+  result?: (CoachEvidence & { reply: string }) | null;
+};
 export interface Thread {
   id: string;
   attempt_id: string;
@@ -48,14 +52,14 @@ export const createThread = (
     body: JSON.stringify({ attemptId, kind }),
   });
 export const sendMessage = (id: string, text: string, key: string, signal?: AbortSignal) =>
-  api<AiJob>(`/ai/coach/threads/${encodeURIComponent(id)}/messages`, {
+  api<CoachJob>(`/ai/coach/threads/${encodeURIComponent(id)}/messages`, {
     method: "POST",
     signal,
     headers: { "Idempotency-Key": key },
     body: JSON.stringify({ text }),
   });
 export const getAiJob = (id: string, signal?: AbortSignal) =>
-  api<AiJob>(`/ai/jobs/${encodeURIComponent(id)}`, { signal });
+  api<CoachJob>(`/ai/jobs/${encodeURIComponent(id)}`, { signal });
 export const lastAttemptKey = (subject: string) =>
   `bandup_last_attempt:${encodeURIComponent(subject)}`;
 export function commandKey(storageKey: string, body: string) {

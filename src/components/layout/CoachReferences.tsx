@@ -138,6 +138,7 @@ export function ReplySources({ reply }: { reply: CoachEvidence }) {
   if (reply.groundingStatus !== "GROUNDED") return null;
   return (
     <div className="mt-sm flex flex-col gap-xs text-body-sm [overflow-wrap:anywhere]">
+      {reply.providerMode === "POLICY" && <strong>{tr("No AI answer generated")}</strong>}
       {reply.providerMode === "SIMULATED" && <strong>{tr("Simulated reply")}</strong>}
       {reply.learnerContextNotice === "PROFILE_CONTEXT_UNAVAILABLE" && (
         <small>{tr("Your progress data was unavailable for this reply.")}</small>
@@ -148,7 +149,9 @@ export function ReplySources({ reply }: { reply: CoachEvidence }) {
       {!!reply.citations?.length && (
         <details>
           <summary className="cursor-pointer font-semibold">
-            {tr("Sources (")}
+            {reply.responseKind && reply.responseKind !== "ANSWER"
+              ? tr("Material checked (")
+              : tr("Sources (")}
             {reply.citations.length})
           </summary>
           {reply.citations.map((c, i) => (
